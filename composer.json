@@ -3,11 +3,14 @@
     "name": "bherila/kath",
     "type": "project",
     "description": "Katherine Herila's personal website.",
-    "keywords": ["laravel", "framework"],
+    "keywords": [
+        "laravel",
+        "framework"
+    ],
     "license": "MIT",
     "require": {
         "php": "^8.5",
-        "laravel/framework": "^13.44.1",
+        "laravel/framework": "^13.45.0",
         "league/flysystem-aws-s3-v3": "^3.35.3",
         "spatie/laravel-csp": "^3.32"
     },
@@ -16,7 +19,7 @@
         "laravel/pint": "^1.32.3",
         "mockery/mockery": "^1.6.15",
         "nunomaduro/collision": "^8.9.6",
-        "phpunit/phpunit": "^13.4.8"
+        "phpunit/phpunit": "^13.5.1"
     },
     "autoload": {
         "psr-4": {
