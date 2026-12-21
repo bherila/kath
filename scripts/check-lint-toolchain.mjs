@@ -10,7 +10,7 @@ export function assertPackageIdentity(manifest) {
     assert.notEqual(manifest.name, 'eslint', 'The installed ESLint engine must not return.');
     assert.ok(!/^@typescript\/(?:typescript[0-6]|old)$/.test(manifest.name), `Classic compiler installed: ${manifest.name}`);
     if (manifest.name === 'typescript') {
-        assert.equal(manifest.version, '7.0.2', 'Only the stable native TypeScript 7.0.2 compiler is supported.');
+        assert.equal(manifest.version, '7.1.2', 'Only the stable native TypeScript 7.1.2 compiler is supported.');
         return manifest.version;
     }
     return null;
@@ -44,7 +44,7 @@ export function inspectActiveGraph(graph) {
         }
     }
     for (const project of graph) walk(project);
-    assert.deepEqual([...compilers], ['7.0.2'], 'A native compiler must actually be installed.');
+    assert.deepEqual([...compilers], ['7.1.2'], 'A native compiler must actually be installed.');
     return seen.size;
 }
 
@@ -52,7 +52,7 @@ export function assertLockIdentities(lock) {
     // Frozen pnpm installation validates YAML. Match package/snapshot identity keys,
     // not peer range text: optional mentions of eslint or TS6 are not installations.
     const identities = [...lock.matchAll(/^ {2}['"]?([^\s'"]+?)['"]?:/gm)].map((match) => match[1]);
-    assert.ok(identities.some((identity) => identity.startsWith('typescript@7.0.2')), 'Native compiler missing from the resolved lockfile.');
+    assert.ok(identities.some((identity) => identity.startsWith('typescript@7.1.2')), 'Native compiler missing from the resolved lockfile.');
     for (const identity of identities) {
         assert.ok(!/^eslint@/.test(identity), 'ESLint engine returned to the resolved lockfile.');
         assert.ok(!/^typescript@[0-6](?:\.|$)/.test(identity), 'Classic TypeScript returned to the resolved lockfile.');
@@ -68,5 +68,5 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
     }));
     const count = inspectActiveGraph(graph);
     assertLockIdentities(readFileSync(join(root, 'pnpm-lock.yaml'), 'utf8'));
-    console.log(`Toolchain contract: ${count} reachable package manifests inspected; TypeScript 7.0.2 only, no ESLint engine.`);
+    console.log(`Toolchain contract: ${count} reachable package manifests inspected; TypeScript 7.1.2 only, no ESLint engine.`);
 }

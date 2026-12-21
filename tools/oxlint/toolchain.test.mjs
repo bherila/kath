@@ -24,7 +24,7 @@ void test('fresh reachable graph and lock records contain only the intended comp
     const result = spawnSync(process.execPath, ['scripts/check-lint-toolchain.mjs'], { cwd: root, encoding: 'utf8', timeout: 30_000 });
     assert.ifError(result.error);
     assert.equal(result.status, 0, result.stdout + result.stderr);
-    assert.match(result.stdout, /TypeScript 7\.0\.2 only, no ESLint engine/);
+    assert.match(result.stdout, /TypeScript 7\.1\.2 only, no ESLint engine/);
 });
 
 void test('the ESLint engine cannot resolve from the root or retained rule packages', () => {
@@ -46,7 +46,7 @@ void test('versionless roots admit absent declared optional platforms, refuse mi
     const path = manifest('optional-project', { private: true, optionalDependencies: { platform: '1.0.0' } });
     manifest('unreachable-cache', { name: 'eslint', version: '10.14.0' });
     const graph = [{ path, dependencies: {
-        typescript: { path: join(root, 'node_modules/typescript'), version: '7.0.2' },
+        typescript: { path: join(root, 'node_modules/typescript'), version: '7.1.2' },
         platform: { path: join(directory, 'missing-platform'), version: '1.0.0' },
     } }];
     assert.equal(inspectActiveGraph(graph), 2);
@@ -55,7 +55,7 @@ void test('versionless roots admit absent declared optional platforms, refuse mi
 });
 
 void test('lock package and snapshot keys reject legacy identities but optional peer declarations are harmless', () => {
-    const valid = "packages:\n  typescript@7.0.2:\n    peerDependencies:\n      eslint: '>=9'\n  'eslint-plugin-example@1.0.0': {}\nsnapshots:\n  typescript@7.0.2: {}\n";
+    const valid = "packages:\n  typescript@7.1.2:\n    peerDependencies:\n      eslint: '>=9'\n  'eslint-plugin-example@1.0.0': {}\nsnapshots:\n  typescript@7.1.2: {}\n";
     assertLockIdentities(valid);
     for (const key of ['eslint@10.14.0', 'typescript@6.0.2', '@typescript/typescript6@6.0.2', '@typescript/old@6.0.2']) {
         assert.throws(() => assertLockIdentities(valid + `  '${key}': {}\n`));
