@@ -39,8 +39,9 @@ Keep real bucket names, hosts and keys in the private infrastructure notes, not 
   delete them.
 - If a guest asks for something to be deleted, delete the original first, or the next run
   copies it again. Then, by hand and with an admin login, delete everything under
-  `media/<original key>/` and `receipts/<original key>/` in the backup. Their row leaves the dumps within 90 days once it is gone
-  from the table. Delete the receipt with the file, or the next run reports a damaged copy.
+  `media/<original key>/` and `receipts/<original key>/` in the backup.
+  Delete both, or the next run reports a damaged copy. Their row leaves the dumps within
+  90 days once it is gone from the table.
 
 ## Set up
 
