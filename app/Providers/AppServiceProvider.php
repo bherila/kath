@@ -2,10 +2,14 @@
 
 namespace App\Providers;
 
+use App\Services\Wedding\Backup\BackupMonitor;
+use App\Services\Wedding\Backup\StaleBackupException;
 use App\Support\WeddingGuest;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Contracts\Http\Kernel;
+use Illuminate\Foundation\Events\DiagnosingHealth;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 use Spatie\Csp\AddCspHeaders;
@@ -32,6 +36,15 @@ class AppServiceProvider extends ServiceProvider
         }
 
         $this->configureWeddingRateLimits();
+
+        // An overdue backup turns /up red. The scheduled check cannot report
+        // that the scheduler itself has stopped; an uptime monitor on /up can.
+        Event::listen(function (DiagnosingHealth $event): void {
+            $monitor = $this->app->make(BackupMonitor::class);
+            if ($monitor->enabled() && ($reason = $monitor->staleReason()) !== null) {
+                throw new StaleBackupException($reason);
+            }
+        });
     }
 
     /**
