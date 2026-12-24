@@ -92,6 +92,22 @@ return [
             'report' => false,
         ],
 
+        // Second copy of the guest uploads (docs/wedding-backup.md): any
+        // private S3-compatible bucket, preferably with another provider.
+        // Only the wedding:backup and wedding:restore commands use it, and
+        // the credentials need no delete permission.
+        'wedding_backup' => [
+            'driver' => 's3',
+            'key' => env('WEDDING_BACKUP_ACCESS_KEY_ID'),
+            'secret' => env('WEDDING_BACKUP_SECRET_ACCESS_KEY'),
+            'region' => env('WEDDING_BACKUP_REGION'),
+            'bucket' => env('WEDDING_BACKUP_BUCKET'),
+            'endpoint' => env('WEDDING_BACKUP_ENDPOINT'),
+            'use_path_style_endpoint' => env('WEDDING_BACKUP_USE_PATH_STYLE_ENDPOINT', false),
+            'throw' => true,
+            'report' => false,
+        ],
+
     ],
 
     /*

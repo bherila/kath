@@ -89,4 +89,30 @@ return [
 
     'gallery_page_size' => 30,
 
+    /*
+    |--------------------------------------------------------------------------
+    | Backup
+    |--------------------------------------------------------------------------
+    |
+    | One-way, additive copy of `disk` plus a dump of wedding_uploads to the
+    | `wedding_backup` disk. See docs/wedding-backup.md. It keeps running while
+    | the hub is frozen or retired: it only reads the originals.
+    |
+    */
+
+    'backup' => [
+        'enabled' => (bool) env('WEDDING_BACKUP_ENABLED', false),
+        'disk' => 'wedding_backup',
+        // A run starts no new file after this long; the next run carries on.
+        'max_run_minutes' => (int) env('WEDDING_BACKUP_MAX_RUN_MINUTES', 20),
+        // Alert when no run has completed for this long.
+        'max_age_hours' => (int) env('WEDDING_BACKUP_MAX_AGE_HOURS', 26),
+        // Must match the lifecycle rule that expires db/ in the backup bucket:
+        // the app cannot delete there, it only alerts if the rule isn't working.
+        'dump_retention_days' => (int) env('WEDDING_BACKUP_DUMP_RETENTION_DAYS', 90),
+        // Log channel (config/logging.php) that also gets alerts, e.g. "slack".
+        // Alerts always go to the default log.
+        'alert_channel' => env('WEDDING_BACKUP_ALERT_CHANNEL'),
+    ],
+
 ];
