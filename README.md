@@ -164,13 +164,6 @@ dropping the site to the account-default PHP and 500ing every page while the
 workflow still reports success. `htaccess-append.txt` holds the handler
 block that must be appended after every deploy to avoid that trap.
 
-## Wedding upload backup
-
-`wedding:backup` keeps a second copy of the guest photos and videos and of the
-`wedding_uploads` table in a bucket you choose. It is off until configured.
-Setup, alerts, retention and restore steps are in
-[docs/wedding-backup.md](docs/wedding-backup.md).
-
 ## Independent Event gallery
 
 The **Deploy Event gallery** workflow deploys a pinned Vora release using the
@@ -192,9 +185,7 @@ Import and verify originals, hidden records, and the ceremony in the new app.
 Then set `WEDDING_EXTERNAL_URL` to its HTTPS origin and refresh the configuration
 cache. Legacy pages redirect to `/events`, old API/write requests return 410
 with the new location, and legacy maintenance stays disabled. Other site pages
-continue normally. Leave these flags unset on development/test installations. The wedding backup
-carries on after both steps, but does not cover files or records the new app creates
-outside `videos/`, `photos/` and `derived/`; the new app needs a backup of its own.
+continue normally. Leave these flags unset on development/test installations.
 
 ## License
 
