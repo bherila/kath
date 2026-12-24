@@ -44,12 +44,3 @@ Artisan::command('wedding:recluster-photos', function (PhotoClusterService $clus
     }
     $this->info($clusters->rebuild().' photo(s) shown under a better copy.');
 })->purpose('Rebuild near-identical photo clusters from stored hashes (e.g. after changing the match distance)');
-
-// The backup and restore commands are classes in app/Console/Commands. The
-// backup only reads the originals, so it carries on through a migration freeze
-// and after retirement. Off the other jobs' minutes, since it can run a while.
-Schedule::command('wedding:backup')->hourlyAt(17)
-    ->when(fn (): bool => (bool) config('wedding.backup.enabled'));
-
-Schedule::command('wedding:backup-check')->hourlyAt(52)
-    ->when(fn (): bool => (bool) config('wedding.backup.enabled'));
