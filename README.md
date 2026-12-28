@@ -24,9 +24,8 @@ login and no admin area.
 - **Hosting**: a cPanel account behind Cloudflare
 - **Packages**: Composer for PHP and pnpm for JavaScript (never npm)
 
-**Direction:** render pages in Blade, and use React only where a page needs real
-interactivity. The Home, Blog, Contact and navbar components are static or nearly
-so. The only substantial React feature is the retired wedding hub.
+**Direction:** serve public pages as plain HTML from Blade, and use React for the
+planned visual editor and its widgets. See [the plan](docs/cms-plan.md).
 
 ## Getting started
 
@@ -116,11 +115,9 @@ says.
 
 ## Where this is going
 
-Neither of these is built yet:
-
-1. **A Markdown blog** made of photos and videos, with media in R2.
-2. **Optional login and a small CMS**: pages made of text, image and container
-   widgets, where a container (such as "Two columns") can hold other widgets.
+The site will become a blog of Katherine's outdoor adventures, with a drag-and-drop
+editor behind login. None of it is built yet. See
+[the plan](docs/cms-plan.md) for the phases and open decisions.
 
 ## CI and deployment
 
