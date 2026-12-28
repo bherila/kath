@@ -1,6 +1,8 @@
 <?php
 
+use App\Http\Controllers\Admin\DraftController;
 use App\Http\Controllers\Admin\PostController;
+use App\Http\Controllers\Admin\PostVersionController;
 use App\Http\Controllers\BlogController;
 use App\Http\Controllers\SignInController;
 use Illuminate\Support\Facades\Route;
@@ -25,6 +27,14 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'can:edit-site'])->g
     Route::resource('posts', PostController::class)->except('show');
     Route::post('/posts/{post}/publish', [PostController::class, 'publish'])->name('posts.publish');
     Route::post('/posts/{post}/unpublish', [PostController::class, 'unpublish'])->name('posts.unpublish');
+
+    Route::get('/posts/{post}/editor', [DraftController::class, 'edit'])->name('posts.editor');
+    Route::put('/posts/{post}/draft', [DraftController::class, 'update'])->name('posts.draft');
+
+    Route::scopeBindings()->group(function (): void {
+        Route::get('/posts/{post}/versions/{version}', [PostVersionController::class, 'show'])->name('posts.versions.show');
+        Route::post('/posts/{post}/versions/{version}/restore', [PostVersionController::class, 'restore'])->name('posts.versions.restore');
+    });
 });
 
 // Last, because categories sit at the top level: /14ers, /skiing and so on.

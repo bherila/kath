@@ -2,6 +2,8 @@
 
 namespace Tests\Feature;
 
+use App\Models\Post;
+use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
@@ -64,5 +66,19 @@ class ContentSecurityPolicyTest extends TestCase
 
         $this->assertMatchesRegularExpression('/script-src [^;]*static\.cloudflareinsights\.com/', $header);
         $this->assertMatchesRegularExpression('/connect-src [^;]*cloudflareinsights\.com/', $header);
+    }
+
+    /** Puck's own style tags get the nonce from resources/js/editor/signStyles.ts. */
+    public function test_the_editor_has_the_same_policy_as_every_other_page(): void
+    {
+        config(['site.editors' => ['editor-1'], 'bherila-auth.oauth_client.provider' => 'bherila']);
+        $post = Post::factory()->create();
+        $policy = fn (string $uri): string => (string) preg_replace("/'nonce-[^']+'/", 'nonce', (string) $this->get($uri)->assertOk()->headers->get('Content-Security-Policy'));
+        $public = $policy('/');
+
+        $this->actingAs(User::factory()->create(['oauth_subject' => 'editor-1']));
+
+        $this->assertSame($public, $policy("/admin/posts/{$post->slug}/editor"));
+        $this->assertStringNotContainsString('unsafe-inline', $public);
     }
 }

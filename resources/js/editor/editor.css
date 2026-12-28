@@ -1,0 +1,9 @@
+/* Puck draws this arrow from an embedded image, which the security policy blocks. */
+#editor [class*='zoomSelect'] {
+  background-image: url('./chevron.svg?no-inline');
+}
+
+/* Room to write a whole story in. */
+#editor textarea {
+  min-height: 24rem;
+}

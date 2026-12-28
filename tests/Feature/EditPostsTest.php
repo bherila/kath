@@ -31,7 +31,7 @@ class EditPostsTest extends TestCase
 
     public function test_a_new_post_starts_as_a_draft(): void
     {
-        $this->post('/admin/posts', self::FORM)->assertRedirect('/admin/posts/a-long-walk/edit');
+        $this->post('/admin/posts', self::FORM)->assertRedirect('/admin/posts/a-long-walk/editor');
 
         $post = Post::query()->sole();
         $this->assertFalse($post->isPublished());

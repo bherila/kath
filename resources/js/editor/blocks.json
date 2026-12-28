@@ -1,0 +1,62 @@
+{
+  "Markdown": {
+    "label": "Text",
+    "fields": {
+      "text": {
+        "type": "textarea",
+        "label": "Text (Markdown)",
+        "max": 50000,
+        "placeholder": "Leave an empty line between paragraphs.\n\n## Heading\n- List item\n**bold**, *italic*, [link](https://…)"
+      }
+    }
+  },
+  "Columns": {
+    "label": "Columns",
+    "fields": {
+      "layout": {
+        "type": "select",
+        "label": "Layout",
+        "options": [
+          { "value": "equal", "label": "Two, equal" },
+          { "value": "wide-left", "label": "Two, wider left" },
+          { "value": "wide-right", "label": "Two, wider right" },
+          { "value": "three", "label": "Three, equal" }
+        ]
+      },
+      "first": { "type": "slot", "label": "First column", "allow": ["Markdown", "TripFacts"] },
+      "second": { "type": "slot", "label": "Second column", "allow": ["Markdown", "TripFacts"] },
+      "third": { "type": "slot", "label": "Third column", "allow": ["Markdown", "TripFacts"] }
+    }
+  },
+  "Section": {
+    "label": "Section",
+    "fields": {
+      "background": {
+        "type": "radio",
+        "label": "Background",
+        "options": [
+          { "value": "tinted", "label": "Tinted" },
+          { "value": "plain", "label": "Plain" }
+        ]
+      },
+      "width": {
+        "type": "radio",
+        "label": "Width",
+        "options": [
+          { "value": "normal", "label": "Normal" },
+          { "value": "wide", "label": "Wide" }
+        ]
+      },
+      "content": { "type": "slot", "label": "Content", "allow": ["Markdown", "Columns", "TripFacts"] }
+    }
+  },
+  "TripFacts": {
+    "label": "Trip facts",
+    "fields": {
+      "route": { "type": "text", "label": "Route", "max": 200 },
+      "distance": { "type": "number", "label": "Distance (miles)", "min": 0, "max": 10000, "step": 0.1 },
+      "gain": { "type": "number", "label": "Elevation gain (feet)", "min": 0, "max": 500000, "step": 1 },
+      "time": { "type": "text", "label": "Time taken", "max": 100 }
+    }
+  }
+}

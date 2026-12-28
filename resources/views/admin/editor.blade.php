@@ -1,0 +1,31 @@
+@php
+    $settings = [
+        'title' => $post->title,
+        'blocks' => $post->draft ?? [],
+        'revision' => $post->draft_revision,
+        'isPublished' => $post->isPublished(),
+        'saveUrl' => route('admin.posts.draft', $post, false),
+        'previewUrl' => route('blog.show', [$post, 'draft' => 1], false),
+        'detailsUrl' => route('admin.posts.edit', $post, false),
+    ];
+@endphp
+<!DOCTYPE html>
+<html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="robots" content="noindex">
+    <title>Editing {{ $post->title }} · {{ config('site.name') }}</title>
+    @viteReactRefresh
+    @vite(['resources/css/app.css', 'resources/js/editor/main.tsx'])
+</head>
+<body>
+    {{-- The editor also takes the nonce from this tag, for the styles Puck adds. --}}
+    <script type="application/json" id="editor-settings" @cspNonce>{!! json_encode($settings, JSON_HEX_TAG | JSON_THROW_ON_ERROR) !!}</script>
+    <main id="editor">
+        <p class="p-6">Opening the editor…</p>
+    </main>
+    <noscript><p class="p-6">The editor needs JavaScript.</p></noscript>
+    <form id="publish-form" method="POST" action="{{ route('admin.posts.publish', $post) }}" hidden>@csrf</form>
+</body>
+</html>

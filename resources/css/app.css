@@ -155,4 +155,139 @@
   .field[aria-invalid] {
     @apply border-destructive;
   }
+
+  /* Blocks, in the editor and on the page. Markup: resources/js/editor/blocks.tsx */
+
+  .block-text,
+  .block-columns,
+  .block-section,
+  .block-facts,
+  .block-empty {
+    @apply mx-auto my-6 w-full max-w-3xl;
+  }
+
+  .block-text {
+    @apply text-lg leading-relaxed;
+
+    > * + * {
+      @apply mt-4;
+    }
+
+    h2 {
+      @apply mt-8 text-2xl font-semibold tracking-tight;
+    }
+
+    h3,
+    h4,
+    h5,
+    h6 {
+      @apply mt-6 text-xl font-semibold tracking-tight;
+    }
+
+    > :first-child {
+      @apply mt-0;
+    }
+
+    a {
+      @apply text-primary underline underline-offset-4;
+    }
+
+    ul {
+      @apply list-disc pl-6;
+    }
+
+    ol {
+      @apply list-decimal pl-6;
+    }
+
+    blockquote {
+      @apply border-l-4 border-border pl-4 text-muted-foreground;
+    }
+
+    code {
+      @apply rounded bg-muted px-1 text-base;
+    }
+
+    pre {
+      @apply overflow-x-auto rounded bg-muted p-4;
+    }
+
+    hr {
+      @apply border-border;
+    }
+  }
+
+  .block-columns {
+    @apply grid gap-x-8;
+
+    @variant sm {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+
+      &.is-wide-left {
+        grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+      }
+
+      &.is-wide-right {
+        grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+      }
+
+      &.is-three {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+      }
+    }
+  }
+
+  .block-section {
+    &.is-tinted {
+      @apply rounded-lg bg-muted px-5 py-1 sm:px-8;
+    }
+
+    &.is-wide {
+      @apply max-w-none;
+
+      .block-columns {
+        @apply max-w-none;
+      }
+    }
+  }
+
+  .block-facts {
+    @apply grid gap-4 rounded-lg border border-border bg-card p-5 sm:grid-cols-2;
+
+    dt {
+      @apply text-sm text-muted-foreground;
+    }
+
+    dd {
+      @apply font-medium;
+    }
+  }
+
+  .block-columns .block-facts {
+    @apply grid-cols-1;
+  }
+
+  .block-empty {
+    @apply rounded border border-dashed border-field p-4 text-muted-foreground;
+  }
+
+  .post-body.is-editing {
+    @apply px-4;
+  }
+
+  .editor-help {
+    @apply p-4 text-muted-foreground;
+  }
+
+  .editor-actions {
+    @apply flex flex-wrap items-center justify-end gap-2 text-sm;
+  }
+
+  .editor-status {
+    @apply px-2 text-muted-foreground;
+  }
+
+  .editor-problem {
+    @apply max-w-md px-2 text-destructive;
+  }
 }

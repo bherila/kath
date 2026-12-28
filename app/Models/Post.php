@@ -7,7 +7,9 @@ use Illuminate\Database\Eloquent\Attributes\Scope;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 class Post extends Model
@@ -33,6 +35,88 @@ class Post extends Model
     public function isPublished(): bool
     {
         return $this->published_at !== null;
+    }
+
+    /** Whether the draft differs from what readers see. */
+    public function hasUnpublishedChanges(): bool
+    {
+        return $this->isPublished() && $this->draft_revision !== ($this->published_revision ?? 0);
+    }
+
+    /** @return HasMany<PostVersion, $this> */
+    public function versions(): HasMany
+    {
+        return $this->hasMany(PostVersion::class)->latest('id');
+    }
+
+    /**
+     * Saves the editor's work without changing what readers see.
+     *
+     * @param  list<array{type: string, props: array<string, mixed>}>  $blocks
+     * @param  int  $revision  The revision these blocks were based on
+     * @return int|null The new revision, or null if the draft has moved on since
+     */
+    public function saveDraft(array $blocks, string $html, int $revision): ?int
+    {
+        $draft = json_encode($blocks, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE);
+
+        // The base query leaves updated_at alone: readers' copy has not changed.
+        $saved = self::query()->whereKey($this->id)->where('draft_revision', $revision)->toBase()
+            ->update(['draft' => $draft, 'draft_html' => $html, 'draft_revision' => $revision + 1]);
+        if ($saved === 1) {
+            return $revision + 1;
+        }
+
+        // The same save sent twice, because the first reply was lost, is not a conflict.
+        $this->refresh();
+
+        return $this->draft_revision === $revision + 1 && $this->draft === json_decode($draft, true)
+            ? $this->draft_revision
+            : null;
+    }
+
+    /** Shows the draft to readers and keeps a copy of it. */
+    public function publish(User $user): void
+    {
+        DB::transaction(function () use ($user): void {
+            $post = self::query()->lockForUpdate()->findOrFail($this->id);
+            if (($post->draft ?? []) !== [] && $post->published_revision !== $post->draft_revision) {
+                $post->keepDraft($user, published: true);
+            }
+            $post->forceFill([
+                'html' => $post->draft_html,
+                'published_revision' => $post->draft_revision,
+                'published_at' => $post->published_at ?? now(),
+            ])->save();
+        });
+        $this->refresh();
+    }
+
+    /** Puts an earlier version in the draft. Work not kept elsewhere becomes a version first. */
+    public function restore(PostVersion $version, User $user): void
+    {
+        DB::transaction(function () use ($version, $user): void {
+            $post = self::query()->lockForUpdate()->findOrFail($this->id);
+            if (($post->draft ?? []) !== [] && ! $post->versions()->pluck('blocks')->contains(fn (array $blocks): bool => $blocks === $post->draft)) {
+                $post->keepDraft($user, published: false);
+            }
+            $post->forceFill([
+                'draft' => $version->blocks,
+                'draft_html' => $version->html,
+                'draft_revision' => $post->draft_revision + 1,
+            ])->save();
+        });
+        $this->refresh();
+    }
+
+    private function keepDraft(User $user, bool $published): void
+    {
+        $this->versions()->create([
+            'user_id' => $user->id,
+            'published' => $published,
+            'blocks' => $this->draft ?? [],
+            'html' => $this->draft_html ?? '',
+        ]);
     }
 
     /** @param Builder<Post> $query */
@@ -102,6 +186,9 @@ class Post extends Model
             'categories' => 'array',
             'peaks' => 'array',
             'published_at' => 'datetime',
+            'draft' => 'array',
+            'draft_revision' => 'integer',
+            'published_revision' => 'integer',
         ];
     }
 }

@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Post;
 use Illuminate\Contracts\View\View;
+use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Gate;
 
@@ -30,12 +31,18 @@ class BlogController extends Controller
         ]);
     }
 
-    public function show(Post $post): View
+    public function show(Request $request, Post $post): View
     {
-        // Editors can preview a draft at its final address. Everyone else gets a 404.
-        abort_unless($post->isPublished() || Gate::allows('edit-site'), 404);
+        // Editors can see the draft at the post's own address. Everyone else gets what
+        // is published, or a 404.
+        $draft = Gate::allows('edit-site') && (! $post->isPublished() || $request->has('draft'));
+        abort_unless($post->isPublished() || $draft, 404);
 
-        return view('blog.show', ['post' => $post]);
+        return view('blog.show', [
+            'post' => $post,
+            'html' => $draft ? $post->draft_html : $post->html,
+            'viewing' => $draft ? 'draft' : 'published',
+        ]);
     }
 
     public function sitemap(): Response

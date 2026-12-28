@@ -12,10 +12,10 @@ Make the smallest coherent change that solves the problem. Include adjacent low-
 
 - **Stack**: Laravel 13 on PHP 8.5, React 19 + TypeScript, Vite, Tailwind CSS v4.
 - **Package manager**: pnpm — never use npm or npx directly.
-- **Database**: MariaDB in production; SQLite for local development and in-memory for tests. Tables: `users`, `posts`, and `wedding_uploads`, which is kept for the retired wedding hub and is not used by any code.
+- **Database**: MariaDB in production; SQLite for local development and in-memory for tests. Tables: `users`, `posts`, `post_versions`, and `wedding_uploads`, which is kept for the retired wedding hub and is not used by any code.
 - **Dependency management**: Composer (PHP) + pnpm (JS). Do not mix.
 - **Sign-in**: editors sign in at `id.bherila.net` through `bherila/auth-laravel`. `site.editors` (`SITE_EDITORS`) lists the account IDs allowed in; the `edit-site` gate guards `/admin`. Match people by account ID, never by email.
-- **Pages**: public pages are plain Blade. React is for the visual editor only. See `docs/cms-plan.md`.
+- **Pages**: public pages are plain Blade. React is for the visual editor only (`resources/js/editor/`). A block is an entry in `blocks.json` plus a component in `blocks.tsx`; see "How the editor works" in README.md.
 
 ## Commands
 

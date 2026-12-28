@@ -36,6 +36,11 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware) use ($resolveTrustedProxies): void {
+        // The editor saves text exactly as typed, including spaces and empty fields.
+        $savesDraft = static fn (Request $request): bool => $request->is('admin/posts/*/draft');
+        $middleware->trimStrings(except: [$savesDraft]);
+        $middleware->convertEmptyStringsToNull(except: [$savesDraft]);
+
         // Rate limits key on the client IP. Behind Cloudflare
         // that is only correct when Cloudflare's addresses are trusted to
         // forward it; the origin answers direct connections too, so never trust

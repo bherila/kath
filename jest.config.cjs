@@ -6,7 +6,9 @@ const config = {
   moduleNameMapper: {
     '^@/(.*)$': '<rootDir>/resources/js/$1',
   },
-  moduleFileExtensions: ['ts', 'tsx', 'js', 'jsx', 'json', 'node'],
+  // react-markdown and its dependencies ship only as ES modules, which Jest can't load as they are.
+  transformIgnorePatterns: [],
+  moduleFileExtensions: ['ts', 'tsx', 'js', 'mjs', 'jsx', 'json', 'node'],
   transform: {
     '^.+\\.(ts|tsx)$': ['@swc/jest', {
       jsc: {
@@ -15,6 +17,7 @@ const config = {
         target: 'es2022',
       },
     }],
+    '^.+\\.m?js$': ['@swc/jest', { jsc: { target: 'es2022' } }],
   },
 };
 

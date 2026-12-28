@@ -1,6 +1,6 @@
 # Plan: adventure blog and visual editor
 
-Status: drafted on 28 December 2026. Phase 1 is built but not deployed.
+Status: drafted on 28 December 2026. Phases 1 and 2 are built but not deployed.
 
 Agreed so far: React and Laravel, blocks that can hold other blocks, and the block
 tree saved in the database. The database is MariaDB.
@@ -58,15 +58,15 @@ a post a single step; the cost is that finding every use of a block type means
 reading the trees. Title, date and categories get their own columns, so lists and
 category pages stay simple.
 
-The server checks each saved tree: known block types, valid field values, allowed
-nesting, and a limit on depth.
+The server checks each saved tree against the same file the editor reads: known block
+types, valid field values and allowed nesting.
 
 **Readers get plain HTML.** When a post is published, its React blocks are rendered
 to HTML and saved beside the tree, and Laravel serves that inside a Blade layout.
 The server needs no Node.js, and search engines and link previews can read the page.
 A block that must be interactive for readers, such as the map, loads its own small
-script on pages that use it. After a block's design changes, a "republish all"
-action refreshes older posts.
+script on pages that use it. After a block's markup changes, a "republish all"
+action (phase 3) refreshes older posts.
 
 **The database is MariaDB**, which the server already runs. Local development and tests
 use SQLite, so a laptop never needs production credentials.
@@ -81,11 +81,13 @@ Moving to S3-compatible storage later means copying the files and changing setti
 | Markdown text | Text, with headings, lists and links | No | 2 |
 | Columns | Two or three columns and their widths | Yes, one slot per column | 2 |
 | Section | Background and width | Yes | 2 |
-| Trip facts | Date, peaks and elevation, distance, elevation gain, route | No | 2 |
+| Trip facts | Route, distance, elevation gain, time | No | 2 |
 | Image + text | Image, description, caption, position (left, right, above), size | Yes, in the text side | 3 |
 | Gallery | Photos, order, layout | No | 3 |
 | File | Attachment and link text | No | 3 |
 | GPX track | File, map height, elevation profile on or off | No | 4 |
+
+The date and peaks come from the post's details and appear at the top of every post.
 
 Columns cannot hold Columns or Sections at first. That keeps posts readable on phones.
 
@@ -106,7 +108,7 @@ Each phase is a separate pull request that leaves the site working.
 *Done when* an approved editor can sign in, anyone else is refused, and a post
 appears in its categories.
 
-### 2. Editor
+### 2. Editor (built)
 
 - Add Puck with the Markdown text, Columns, Section and Trip facts blocks.
 - Autosave drafts. Add preview, publish, unpublish and earlier versions.
@@ -118,6 +120,7 @@ appears in its categories.
 - Make WebP copies of each photo in several sizes and remove its location data.
 - Add the Image + text, Gallery and File blocks.
 - Accept only listed file types up to a size limit. Always serve attachments as downloads.
+- Add the "republish all" action, because this phase is likely to change existing blocks.
 
 *Done when* a photo uploaded from a phone appears quickly, the right way up, and
 with no location data. This is the first version worth launching.

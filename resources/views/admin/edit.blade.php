@@ -20,7 +20,33 @@
             <p class="notice notice-error mt-6" role="alert">Not saved. Check the fields marked below.</p>
         @endif
 
+        @if ($post->exists)
+            <section class="card mt-6" aria-labelledby="story">
+                <h2 id="story" class="text-xl font-semibold tracking-tight">Story</h2>
+                <p class="mt-1 text-muted-foreground">
+                    @if (! $post->isPublished()) This post is a draft. Readers can’t see it.
+                    @elseif ($post->hasUnpublishedChanges()) The draft has changes that readers can’t see yet.
+                    @else Published. Readers see the latest draft.
+                    @endif
+                </p>
+                <div class="mt-4 flex flex-wrap items-center gap-3">
+                    <a href="{{ route('admin.posts.editor', $post) }}" class="button">Open the editor</a>
+                    @if (! $post->isPublished() || $post->hasUnpublishedChanges())
+                        <form method="POST" action="{{ route('admin.posts.publish', $post) }}">@csrf<button class="button-quiet">{{ $post->isPublished() ? 'Publish changes' : 'Publish' }}</button></form>
+                        <a href="{{ route('blog.show', [$post, 'draft' => 1]) }}" class="link">Preview draft</a>
+                    @endif
+                    @if ($post->isPublished())
+                        <a href="{{ route('blog.show', $post) }}" class="link">View post</a>
+                    @endif
+                </div>
+            </section>
+        @endif
+
         <form method="POST" action="{{ $post->exists ? route('admin.posts.update', $post) : route('admin.posts.store') }}" class="mt-8 space-y-6">
+            @if ($post->exists)
+                <h2 class="text-xl font-semibold tracking-tight">Details</h2>
+                @if ($post->isPublished())<p class="field-hint">Readers see changes to these as soon as you save.</p>@endif
+            @endif
             @csrf
             @if ($post->exists) @method('PUT') @endif
 
@@ -60,18 +86,27 @@
                 @if ($peakError)<p id="peaks-error" class="field-error">{{ $peakError }}</p>@endif
             </div>
 
-            <button class="button">{{ $post->exists ? 'Save changes' : 'Save draft' }}</button>
+            <button class="button">{{ $post->exists ? 'Save details' : 'Continue to the editor' }}</button>
         </form>
 
         @if ($post->exists)
-            <div class="mt-10 flex flex-wrap items-center gap-3 border-t border-border pt-6">
-                @if ($post->isPublished())
-                    <form method="POST" action="{{ route('admin.posts.unpublish', $post) }}">@csrf<button class="button-quiet">Move back to drafts</button></form>
-                @else
-                    <form method="POST" action="{{ route('admin.posts.publish', $post) }}">@csrf<button class="button">Publish</button></form>
-                @endif
-                <a href="{{ route('blog.show', $post) }}" class="link">{{ $post->isPublished() ? 'View post' : 'Preview' }}</a>
-            </div>
+            @if ($versions->isNotEmpty())
+                <section class="mt-10 border-t border-border pt-6" aria-labelledby="versions">
+                    <h2 id="versions" class="text-xl font-semibold tracking-tight">Earlier versions</h2>
+                    <ul class="mt-3 divide-y divide-border">
+                        @foreach ($versions as $version)
+                            <li class="flex flex-wrap justify-between gap-x-6 py-2">
+                                <a href="{{ route('admin.posts.versions.show', [$post, $version]) }}" class="link">{{ $version->created_at->format('M j, Y, g:i a') }} UTC</a>
+                                <span class="text-sm text-muted-foreground">{{ $version->published ? 'Published' : 'Replaced draft' }}{{ $version->user ? ' · '.$version->user->name : '' }}</span>
+                            </li>
+                        @endforeach
+                    </ul>
+                </section>
+            @endif
+
+            @if ($post->isPublished())
+                <form method="POST" action="{{ route('admin.posts.unpublish', $post) }}" class="mt-10 border-t border-border pt-6">@csrf<button class="button-quiet">Move back to drafts</button></form>
+            @endif
             <details class="mt-6">
                 <summary class="cursor-pointer text-muted-foreground">Delete this post</summary>
                 <form method="POST" action="{{ route('admin.posts.destroy', $post) }}" class="mt-3">

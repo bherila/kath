@@ -3,14 +3,20 @@
 @section('title', $post->title)
 @section('description', $post->summary)
 @section('og_type', 'article')
-@if (! $post->isPublished())
+@if ($viewing !== 'published')
     @section('private', 'true')
 @endif
 
 @section('content')
-    <article class="mx-auto max-w-3xl">
-        @if (! $post->isPublished())
-            <p class="notice mb-6">This is a draft. Only editors can see it. <a href="{{ route('admin.posts.edit', $post) }}" class="link">Edit it</a></p>
+    <article>
+        <header class="mx-auto max-w-3xl">
+        @if ($viewing === 'draft')
+            <p class="notice mb-6">This is a draft. Only editors can see it. <a href="{{ route('admin.posts.editor', $post) }}" class="link">Keep editing</a></p>
+        @elseif ($viewing === 'version')
+            <div class="notice mb-6 flex flex-wrap items-center justify-between gap-3">
+                <p>The version from {{ $version->created_at->format('F j, Y, g:i a') }} UTC. Only editors can see this page.</p>
+                <form method="POST" action="{{ route('admin.posts.versions.restore', [$post, $version]) }}">@csrf<button class="button">Use this version</button></form>
+            </div>
         @endif
 
         <p class="text-muted-foreground"><time datetime="{{ $post->happened_on->toDateString() }}">{{ $post->happened_on->format('F j, Y') }}</time></p>
@@ -28,5 +34,9 @@
                 </ul>
             </section>
         @endif
+        </header>
+
+        {{-- Cleaned by App\Blocks\BlockHtml when it was saved. --}}
+        <div class="mt-10">{!! $html !!}</div>
     </article>
 @endsection

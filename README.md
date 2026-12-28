@@ -3,9 +3,8 @@
 Katherine Herila's personal website: a blog of 14ers, trail runs, backpacking, skiing
 and adventure travel. It is live at [katherine.herila.net](https://katherine.herila.net).
 
-The blog and sign-in described here are phase 1 of [the plan](docs/cms-plan.md).
-A post has a title, date, summary, categories and peaks. Post bodies arrive with the
-drag-and-drop editor in phase 2.
+Editors arrange each post from blocks in a drag-and-drop editor. This is phases 1 and 2
+of [the plan](docs/cms-plan.md). Photos, attachments and GPX maps come next.
 
 ## What lives here
 
@@ -23,7 +22,8 @@ drag-and-drop editor in phase 2.
 ## Stack
 
 - **Backend**: Laravel 13 on PHP 8.5
-- **Pages**: Blade, served as plain HTML. React 19 is installed for the visual editor in phase 2
+- **Pages**: Blade, served as plain HTML
+- **Editor**: React 19 and [Puck](https://github.com/puckeditor/puck), loaded only by signed-in editors
 - **Styling**: Tailwind CSS v4, built by Vite
 - **Database**: MariaDB in production, SQLite for local development and tests
 - **Sign-in**: [`bherila/auth-laravel`](https://github.com/bherila/auth-laravel)
@@ -71,16 +71,47 @@ Sign-in happens at `id.bherila.net`; this site stores no usable passwords. To se
 People are matched by account ID, never by email. Removing an ID ends that person's
 access on their next request. Until the client values are set, `/login` returns a 404.
 
+## How the editor works
+
+Each block type has two parts:
+
+1. **An entry in `resources/js/editor/blocks.json`**: its name, the fields an editor can
+   change, and which blocks may go inside it. React builds the editor's forms from this
+   file, and Laravel checks every save against it.
+2. **A React component in `resources/js/editor/blocks.tsx`**, styled in `resources/css/app.css`.
+
+To add a block, add both. If it uses an HTML tag that no block has used before, allow that
+tag in `app/Blocks/BlockHtml.php`.
+
+The editor saves the draft about a second after each change, both as a tree of blocks and
+as HTML. Laravel cleans the HTML and serves it as it is, so the server needs no Node.js.
+
+- Readers see the last published version until someone publishes again.
+- The title, date, summary, categories and peaks are separate. Changes to those show at once.
+- Every publish keeps a version. Bringing one back replaces the draft, not the live post,
+  and keeps the replaced draft as a version too.
+- If a post is open in two tabs, the older tab stops saving instead of overwriting.
+- **Changing a block's component does not change posts already published.** Open and
+  publish them again. Changes to the CSS apply everywhere at once.
+
+Puck adds style tags while it runs. `resources/js/editor/signStyles.ts` gives them the
+page's nonce, so the editor has the same security policy as every other page. Puck is not
+yet at 1.0, so its version is pinned. After upgrading it, drag a few blocks and check the
+browser console for policy errors.
+
 ## Project structure
 
 - `config/site.php` - the site's name, tagline, categories and editors
 - `routes/web.php` - every page
 - `app/Models/Post.php` - posts, and the list of 14ers climbed
+- `app/Models/PostVersion.php` - what was published, and drafts that were replaced
+- `app/Blocks/` - checks saved blocks and cleans their HTML
 - `app/Auth/`, `app/Models/User.php` - who may edit
 - `app/Http/Controllers/` - public pages, sign-in and the admin area
 - `resources/views/` - Blade layout and pages
-- `resources/css/app.css` - colors and component styles
-- `tests/` - PHPUnit
+- `resources/js/editor/` - the visual editor and its blocks
+- `resources/css/app.css` - colors, components and blocks
+- `tests/` - PHPUnit. `tests-ts/` - Jest
 
 ## Validation
 
@@ -134,7 +165,7 @@ says.
 
 ## Where this is going
 
-Next is the drag-and-drop editor, then photos and attachments, then GPX maps. See
+Next are photos and attachments, then GPX maps. See
 [the plan](docs/cms-plan.md).
 
 ## CI and deployment
@@ -151,7 +182,7 @@ the config cache. The deploy job runs only when the `DEPLOY_ENABLED` variable is
 
 - **It does not run migrations.** Apply them separately, on purpose. The home and blog
   pages need the `posts` table, so run `php artisan migrate` on the server straight after
-  the first deploy of the blog. Until then those pages return a 500.
+  deploying the blog and editor for the first time. Until then those pages return a 500.
 - **Keep the `.htaccess` step.** cPanel stores the site's PHP version in
   `public/.htaccess`, which rsync replaces. The workflow appends
   `htaccess-append.txt` first. Without it every page returns a 500 while the

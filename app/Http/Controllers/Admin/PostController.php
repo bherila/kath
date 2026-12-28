@@ -7,6 +7,7 @@ use App\Http\Requests\SavePostRequest;
 use App\Models\Post;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 
 class PostController extends Controller
 {
@@ -24,12 +25,12 @@ class PostController extends Controller
     {
         $post = Post::query()->create($request->validated());
 
-        return to_route('admin.posts.edit', $post)->with('status', 'Draft saved.');
+        return to_route('admin.posts.editor', $post);
     }
 
     public function edit(Post $post): View
     {
-        return view('admin.edit', ['post' => $post]);
+        return view('admin.edit', ['post' => $post, 'versions' => $post->versions()->with('user')->limit(30)->get(['id', 'post_id', 'user_id', 'published', 'created_at'])]);
     }
 
     public function update(SavePostRequest $request, Post $post): RedirectResponse
@@ -39,9 +40,9 @@ class PostController extends Controller
         return to_route('admin.posts.edit', $post)->with('status', 'Changes saved.');
     }
 
-    public function publish(Post $post): RedirectResponse
+    public function publish(Request $request, Post $post): RedirectResponse
     {
-        $post->forceFill(['published_at' => $post->published_at ?? now()])->save();
+        $post->publish($request->user());
 
         return to_route('admin.posts.edit', $post)->with('status', 'Published.');
     }
