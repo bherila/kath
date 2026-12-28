@@ -2,6 +2,8 @@
 
 namespace App\Blocks;
 
+use App\Models\Upload;
+use Illuminate\Support\Collection;
 use InvalidArgumentException;
 
 /**
@@ -13,19 +15,39 @@ final class BlockTree
     /** @var array<string, array{label: string, fields: array<string, array<string, mixed>>}>|null */
     private static ?array $definitions = null;
 
+    /** @param Collection<string, Upload> $uploads Every upload these blocks use, by key */
+    private function __construct(private readonly Collection $uploads) {}
+
     /**
      * Returns the blocks with only known fields kept.
      *
+     * @param  array<mixed>  $blocks
+     * @return list<array{type: string, props: array<string, mixed>}>
+     *
+     * @throws InvalidArgumentException with a message fit to show an editor
+     */
+    public static function clean(array $blocks): array
+    {
+        $keys = [];
+        array_walk_recursive($blocks, function (mixed $value, int|string $name) use (&$keys): void {
+            if ($name === 'key' && is_string($value)) {
+                $keys[] = $value;
+            }
+        });
+        $uploads = $keys === [] ? collect() : Upload::query()->whereIn('key', array_unique($keys))->get()->keyBy('key');
+
+        return (new self($uploads))->blocks($blocks);
+    }
+
+    /**
      * Nesting is bounded because blocks.json never lets a type contain itself, and
      * each slot's list is checked before the slot is read.
      *
      * @param  array<mixed>  $blocks
      * @param  list<string>|null  $allowed  Block types accepted here; null accepts any
      * @return list<array{type: string, props: array<string, mixed>}>
-     *
-     * @throws InvalidArgumentException with a message fit to show an editor
      */
-    public static function clean(array $blocks, ?array $allowed = null): array
+    private function blocks(array $blocks, ?array $allowed = null): array
     {
         $clean = [];
         foreach ($blocks as $block) {
@@ -45,7 +67,7 @@ final class BlockTree
 
             $values = ['id' => $id];
             foreach ($definition['fields'] as $name => $field) {
-                $values[$name] = self::value($props[$name] ?? null, $field, $definition['label']);
+                $values[$name] = $this->value($props[$name] ?? null, $field, $definition['label']);
             }
             $clean[] = ['type' => $type, 'props' => $values];
         }
@@ -54,7 +76,7 @@ final class BlockTree
     }
 
     /** @param array<string, mixed> $field */
-    private static function value(mixed $value, array $field, string $block): mixed
+    private function value(mixed $value, array $field, string $block): mixed
     {
         $where = "{$block}, {$field['label']}";
 
@@ -64,7 +86,22 @@ final class BlockTree
                     throw new InvalidArgumentException("{$where}: this can only hold blocks.");
                 }
 
-                return self::clean($value ?? [], $field['allow']);
+                return $this->blocks($value ?? [], $field['allow']);
+
+            case 'photo':
+            case 'file':
+                return $value === null ? null : $this->upload($value, $field['type'], $where);
+
+            case 'photos':
+                if ($value !== null && (! is_array($value) || count($value) > $field['max'])) {
+                    throw new InvalidArgumentException("{$where}: choose up to {$field['max']} photos.");
+                }
+
+                return array_map(fn (mixed $item): array => [
+                    'photo' => $this->upload($item['photo'] ?? null, 'photo', $where),
+                    'alt' => $this->text($item['alt'] ?? null, $field['textMax'], $where),
+                    'caption' => $this->text($item['caption'] ?? null, $field['textMax'], $where),
+                ], array_values($value ?? []));
 
             case 'select':
             case 'radio':
@@ -86,15 +123,36 @@ final class BlockTree
                 return $value;
 
             default:
-                if ($value !== null && ! is_string($value)) {
-                    throw new InvalidArgumentException("{$where}: enter text.");
-                }
-                if (mb_strlen($value ?? '') > $field['max']) {
-                    throw new InvalidArgumentException("{$where}: keep it under {$field['max']} characters.");
-                }
-
-                return $value ?? '';
+                return $this->text($value, $field['max'], $where);
         }
+    }
+
+    private function text(mixed $value, int $max, string $where): string
+    {
+        if ($value !== null && ! is_string($value)) {
+            throw new InvalidArgumentException("{$where}: enter text.");
+        }
+        if (mb_strlen($value ?? '') > $max) {
+            throw new InvalidArgumentException("{$where}: keep it under {$max} characters.");
+        }
+
+        return $value ?? '';
+    }
+
+    /**
+     * What the site knows about an upload, whatever the browser said about it.
+     *
+     * @return array<string, mixed>
+     */
+    private function upload(mixed $value, string $kind, string $where): array
+    {
+        $key = is_array($value) ? ($value['key'] ?? null) : null;
+        $upload = is_string($key) ? $this->uploads->get($key) : null;
+        if ($upload?->kind !== $kind) {
+            throw new InvalidArgumentException("{$where}: this {$kind} is not on the site. Upload it again.");
+        }
+
+        return $upload->forBlock();
     }
 
     /** @return array<string, array{label: string, fields: array<string, array<string, mixed>>}> */

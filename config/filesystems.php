@@ -47,6 +47,15 @@ return [
             'report' => false,
         ],
 
+        // Photos and attachments. App\Http\Controllers\UploadController serves them, so
+        // moving to S3-compatible storage means copying the files and changing this entry.
+        // The deploy leaves everything under storage/app alone.
+        'uploads' => [
+            'driver' => 'local',
+            'root' => storage_path('app/uploads'),
+            'throw' => true,
+        ],
+
     ],
 
     /*

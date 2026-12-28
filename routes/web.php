@@ -3,8 +3,12 @@
 use App\Http\Controllers\Admin\DraftController;
 use App\Http\Controllers\Admin\PostController;
 use App\Http\Controllers\Admin\PostVersionController;
+use App\Http\Controllers\Admin\RefreshController;
+use App\Http\Controllers\Admin\UploadController as AdminUploadController;
 use App\Http\Controllers\BlogController;
 use App\Http\Controllers\SignInController;
+use App\Http\Controllers\UploadController;
+use App\Models\Upload;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', [BlogController::class, 'home'])->name('home');
@@ -12,6 +16,12 @@ Route::get('/blog', [BlogController::class, 'index'])->name('blog.index');
 Route::get('/blog/{post}', [BlogController::class, 'show'])->name('blog.show');
 Route::view('/contact', 'contact')->name('contact');
 Route::get('/sitemap.xml', [BlogController::class, 'sitemap'])->name('sitemap');
+
+// Without the web middleware there are no cookies, so Cloudflare can keep copies.
+Route::withoutMiddleware('web')->where(['key' => Upload::KEY_PATTERN, 'width' => '[0-9]{1,4}'])->group(function (): void {
+    Route::get('/media/{key}/{width}.webp', [UploadController::class, 'photo'])->name('media');
+    Route::get('/files/{key}', [UploadController::class, 'file'])->name('files');
+});
 
 // The gallery has its own site. Old links to anything under /wedding still land here.
 Route::view('/wedding', 'wedding')->name('wedding');
@@ -31,9 +41,17 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'can:edit-site'])->g
     Route::get('/posts/{post}/editor', [DraftController::class, 'edit'])->name('posts.editor');
     Route::put('/posts/{post}/draft', [DraftController::class, 'update'])->name('posts.draft');
 
+    Route::post('/photos', [AdminUploadController::class, 'photo'])->name('photos.store');
+    Route::post('/files', [AdminUploadController::class, 'file'])->name('files.store');
+
+    Route::get('/refresh', [RefreshController::class, 'index'])->name('refresh');
+    Route::get('/posts/{post}/html', [RefreshController::class, 'show'])->name('posts.html');
+    Route::put('/posts/{post}/html', [RefreshController::class, 'draft']);
+
     Route::scopeBindings()->group(function (): void {
         Route::get('/posts/{post}/versions/{version}', [PostVersionController::class, 'show'])->name('posts.versions.show');
         Route::post('/posts/{post}/versions/{version}/restore', [PostVersionController::class, 'restore'])->name('posts.versions.restore');
+        Route::put('/posts/{post}/html/{version}', [RefreshController::class, 'version']);
     });
 });
 

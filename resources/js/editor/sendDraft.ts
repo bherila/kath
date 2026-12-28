@@ -1,10 +1,5 @@
+import { csrfToken } from './csrfToken';
 import type { SaveResult } from './DraftSaver';
-
-/** The token Laravel keeps in a cookie, read each time because signing in again changes it. */
-function csrfToken(): string {
-  const cookie = document.cookie.split('; ').find((pair) => pair.startsWith('XSRF-TOKEN='));
-  return cookie ? decodeURIComponent(cookie.slice('XSRF-TOKEN='.length)) : '';
-}
 
 export async function sendDraft(url: string, draft: { blocks: unknown; html: string; revision: number }): Promise<SaveResult> {
   let response: Response;

@@ -2,7 +2,9 @@ import type { Config, SlotComponent } from '@puckeditor/core';
 import type { ReactNode } from 'react';
 import ReactMarkdown from 'react-markdown';
 
-import { type BlockType,buildFields, defaultProps, definitions } from './fields';
+import { type BlockType, buildFields, defaultProps, definitions } from './fields';
+import type { GalleryItem } from './UploadFields';
+import { type Attachment, formatSize, type Photo as PhotoValue } from './uploads';
 
 /*
  * One React component per block type. The fields an editor can change are in
@@ -33,6 +35,107 @@ function Markdown({ text, puck }: MarkdownProps) {
         {text}
       </ReactMarkdown>
     </div>
+  );
+}
+
+interface PictureProps {
+  photo: PhotoValue;
+  alt: string;
+  /** For browsers that can't work the width out themselves. */
+  sizes: string;
+}
+
+/** The browser picks the smallest copy that is sharp enough for the reader's screen. */
+function Picture({ photo, alt, sizes }: PictureProps) {
+  return (
+    <img
+      src={photoUrl(photo, 1600)}
+      srcSet={photo.widths.map((width) => `${photoUrl(photo, width)} ${width}w`).join(', ')}
+      sizes={`auto, ${sizes}`}
+      width={photo.width}
+      height={photo.height}
+      alt={alt}
+      loading="lazy"
+      decoding="async"
+    />
+  );
+}
+
+/** The largest copy up to this width. */
+function photoUrl({ key, widths }: PhotoValue, width: number): string {
+  return `/media/${key}/${widths.findLast((candidate) => candidate <= width) ?? widths[0]}.webp`;
+}
+
+interface PhotoProps extends EditingProps {
+  photo: PhotoValue | null;
+  alt: string;
+  caption: string;
+  position: string;
+  size: string;
+  content: SlotComponent;
+}
+
+function Photo({ photo, alt, caption, position, size, content: Content, puck }: PhotoProps) {
+  return (
+    <div className={`block-photo is-${position} is-${size}`}>
+      {photo ? (
+        <figure>
+          <Picture photo={photo} alt={alt.trim()} sizes="(min-width: 48rem) 48rem, 100vw" />
+          {caption.trim() && <figcaption>{caption.trim()}</figcaption>}
+        </figure>
+      ) : (
+        <EmptyHint puck={puck}>No photo yet. Select this to choose one.</EmptyHint>
+      )}
+      <Content className="block-photo-text" />
+    </div>
+  );
+}
+
+interface GalleryProps extends EditingProps {
+  layout: string;
+  photos: GalleryItem[];
+}
+
+function Gallery({ layout, photos, puck }: GalleryProps) {
+  if (photos.length === 0) {
+    return <EmptyHint puck={puck}>Empty gallery. Select it to choose photos.</EmptyHint>;
+  }
+
+  return (
+    <ul className={`block-gallery is-${layout}`}>
+      {photos.map(({ photo, alt, caption }, index) => (
+        <li key={`${photo.key}-${index}`}>
+          <figure>
+            {/* Opens the whole photo, because rows of photos are cropped to line up. */}
+            <a href={photoUrl(photo, photo.width)}>
+              <Picture photo={photo} alt={alt.trim() || `Photo ${index + 1}`} sizes={layout === 'one' ? '(min-width: 48rem) 48rem, 100vw' : '(min-width: 48rem) 24rem, 50vw'} />
+            </a>
+            {caption.trim() && <figcaption>{caption.trim()}</figcaption>}
+          </figure>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+interface FileProps extends EditingProps {
+  file: Attachment | null;
+  text: string;
+}
+
+function File({ file, text, puck }: FileProps) {
+  if (!file) {
+    return <EmptyHint puck={puck}>No file yet. Select this to choose one.</EmptyHint>;
+  }
+  const type = file.name.split('.').pop()?.toUpperCase();
+
+  return (
+    <p className="block-file">
+      <a href={`/files/${file.key}`}>{text.trim() || file.name}</a>{' '}
+      <span>
+        ({type}, {formatSize(file.size)})
+      </span>
+    </p>
   );
 }
 
@@ -133,7 +236,7 @@ function Page({ children, puck }: PageProps) {
   return <div className={puck.isEditing ? 'post-body is-editing' : 'post-body'}>{children}</div>;
 }
 
-const renderers = { Markdown, Columns, Section, TripFacts } satisfies Record<BlockType, unknown>;
+const renderers = { Markdown, Photo, Gallery, File, Columns, Section, TripFacts } satisfies Record<BlockType, unknown>;
 
 export const config = {
   components: Object.fromEntries(

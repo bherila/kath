@@ -6,6 +6,8 @@ import { DraftSaver, type SaveState } from './DraftSaver';
 import { sendDraft } from './sendDraft';
 import { signStyles } from './signStyles';
 import { toHtml } from './toHtml';
+import { isUploading, useIsUploading } from './uploadProgress';
+import type { UploadSettings } from './uploads';
 
 export interface EditorSettings {
   title: string;
@@ -15,6 +17,7 @@ export interface EditorSettings {
   saveUrl: string;
   previewUrl: string;
   detailsUrl: string;
+  uploads: UploadSettings;
 }
 
 const PHASE_TEXT: Record<SaveState['phase'], string> = {
@@ -45,7 +48,7 @@ export function Editor({ settings, nonce }: EditorProps) {
       settings.revision,
     );
     window.addEventListener('beforeunload', (event) => {
-      if (created.getState().phase !== 'saved') {
+      if (created.getState().phase !== 'saved' || isUploading()) {
         event.preventDefault();
       }
     });
@@ -106,6 +109,7 @@ interface HeaderActionsProps {
 
 function HeaderActions({ saver, settings }: HeaderActionsProps) {
   const { phase, message } = useSyncExternalStore(saver.subscribe, saver.getState);
+  const uploading = useIsUploading();
   const hasProblem = phase === 'conflict' || phase === 'refused' || phase === 'failed';
 
   const preview = async () => {
@@ -129,15 +133,15 @@ function HeaderActions({ saver, settings }: HeaderActionsProps) {
   return (
     <div className="editor-actions">
       <span role="status" className={hasProblem ? 'editor-problem' : 'editor-status'}>
-        {message || PHASE_TEXT[phase]}
+        {message || (uploading && !hasProblem ? 'Uploading…' : PHASE_TEXT[phase])}
       </span>
       <a href={settings.detailsUrl} className="button-quiet">
         Details
       </a>
-      <button type="button" className="button-quiet" onClick={() => void preview()}>
+      <button type="button" className="button-quiet" disabled={uploading} onClick={() => void preview()}>
         Preview
       </button>
-      <button type="button" className="button" onClick={() => void publish()}>
+      <button type="button" className="button" disabled={uploading} onClick={() => void publish()}>
         {settings.isPublished ? 'Publish changes' : 'Publish'}
       </button>
     </div>

@@ -109,6 +109,30 @@ class Post extends Model
         $this->refresh();
     }
 
+    /** Replaces the draft's HTML, unless the draft has moved on since that revision. */
+    public function refreshDraftHtml(string $html, int $revision): bool
+    {
+        return self::query()->whereKey($this->id)->where('draft_revision', $revision)->toBase()
+            ->update(['draft_html' => $html]) === 1
+            || self::query()->whereKey($this->id)->where('draft_revision', $revision)->exists();
+    }
+
+    /** Replaces a version's HTML, and what readers see if that is the version they get. */
+    public function refreshVersionHtml(PostVersion $version, string $html): void
+    {
+        DB::transaction(function () use ($version, $html): void {
+            $post = self::query()->lockForUpdate()->findOrFail($this->id);
+            $version->update(['html' => $html]);
+
+            // Publishing an empty post keeps no version, so its empty HTML must stay.
+            $isLive = ($post->html ?? '') !== '' && $post->versions()->where('published', true)->first()?->is($version);
+            if ($isLive) {
+                // The base query leaves updated_at alone: the story has not changed.
+                self::query()->whereKey($post->id)->toBase()->update(['html' => $html]);
+            }
+        });
+    }
+
     private function keepDraft(User $user, bool $published): void
     {
         $this->versions()->create([

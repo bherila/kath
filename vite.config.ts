@@ -7,7 +7,7 @@ import path from 'path';
 export default defineConfig({
   plugins: [
     laravel({
-      input: ['resources/css/app.css', 'resources/js/editor/main.tsx'],
+      input: ['resources/css/app.css', 'resources/js/editor/main.tsx', 'resources/js/editor/refresh.ts'],
       refresh: true,
     }),
     react(),

@@ -1,6 +1,7 @@
 import type { Field } from '@puckeditor/core';
 
 import blocks from './blocks.json';
+import { FileField, PhotoField, PhotosField } from './UploadFields';
 
 interface TextDefinition {
   type: 'text' | 'textarea';
@@ -29,7 +30,14 @@ interface SlotDefinition {
   allow: string[];
 }
 
-export type FieldDefinition = TextDefinition | NumberDefinition | ChoiceDefinition | SlotDefinition;
+interface UploadDefinition {
+  type: 'photo' | 'photos' | 'file';
+  label: string;
+}
+
+const uploadFields = { photo: PhotoField, photos: PhotosField, file: FileField };
+
+export type FieldDefinition = UploadDefinition | TextDefinition | NumberDefinition | ChoiceDefinition | SlotDefinition;
 
 export interface BlockDefinition {
   label: string;
@@ -48,6 +56,9 @@ export function buildFields({ fields }: BlockDefinition): Record<string, Field> 
         const { max: _max, ...rest } = field;
         return [name, rest as Field];
       }
+      if (field.type === 'photo' || field.type === 'photos' || field.type === 'file') {
+        return [name, { type: 'custom', key: field.type, label: field.label, render: uploadFields[field.type] } as unknown as Field];
+      }
       return [name, field as Field];
     }),
   );
@@ -59,8 +70,11 @@ export function defaultProps({ fields }: BlockDefinition): Record<string, unknow
     Object.entries(fields).map(([name, field]) => {
       switch (field.type) {
         case 'slot':
+        case 'photos':
           return [name, []];
         case 'number':
+        case 'photo':
+        case 'file':
           return [name, null];
         case 'select':
         case 'radio':

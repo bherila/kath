@@ -3,8 +3,9 @@
 Katherine Herila's personal website: a blog of 14ers, trail runs, backpacking, skiing
 and adventure travel. It is live at [katherine.herila.net](https://katherine.herila.net).
 
-Editors arrange each post from blocks in a drag-and-drop editor. This is phases 1 and 2
-of [the plan](docs/cms-plan.md). Photos, attachments and GPX maps come next.
+Editors arrange each post from blocks in a drag-and-drop editor. Posts can
+hold photos, galleries and attachments. This is phases 1 to 3 of [the plan](docs/cms-plan.md).
+GPX maps come next.
 
 ## What lives here
 
@@ -91,13 +92,36 @@ as HTML. Laravel cleans the HTML and serves it as it is, so the server needs no 
 - Every publish keeps a version. Bringing one back replaces the draft, not the live post,
   and keeps the replaced draft as a version too.
 - If a post is open in two tabs, the older tab stops saving instead of overwriting.
-- **Changing a block's component does not change posts already published.** Open and
-  publish them again. Changes to the CSS apply everywhere at once.
+- **Changing a block's component does not change existing posts** until someone presses
+  **Refresh all posts**, linked from the list of posts. It redraws every post and earlier
+  version, and publishes nothing. Changes to the CSS apply everywhere at once.
 
 Puck adds style tags while it runs. `resources/js/editor/signStyles.ts` gives them the
 page's nonce, so the editor has the same security policy as every other page. Puck is not
 yet at 1.0, so its version is pinned. After upgrading it, drag a few blocks and check the
 browser console for policy errors.
+
+## Photos and attachments
+
+**Photos.** The browser turns each photo upright and shrinks it to at most 2560 pixels
+before sending it. The server then makes WebP copies up to 480, 960, 1600 and 2560 pixels
+wide, and each reader's browser picks the smallest that looks sharp. Both steps draw the
+picture afresh, which leaves out its metadata, including where it was taken.
+
+- **Originals are not kept.** Editors should keep their own.
+- A browser can upload only the photo types it can open. iPhone HEIC photos may need
+  saving as JPEG first on a computer.
+
+**Attachments** can be PDF, Word, Excel, CSV or text files up to 20 MB. They are always
+served as downloads. Photos and ZIP files are refused as attachments, because they would
+keep any location data. Attachments are not altered, so check a document for private details.
+
+**Files stay after a post or block is deleted**, because earlier versions of posts may use
+them. Their addresses are random and listed nowhere, but anyone who has one can still open it.
+
+Files are in `storage/app/uploads`, which the deploy leaves alone. To move to S3-compatible
+storage, copy the files and change the `uploads` disk in `config/filesystems.php`. Posts need
+no changes, because this site serves the files at the same addresses.
 
 ## Project structure
 
@@ -105,6 +129,7 @@ browser console for policy errors.
 - `routes/web.php` - every page
 - `app/Models/Post.php` - posts, and the list of 14ers climbed
 - `app/Models/PostVersion.php` - what was published, and drafts that were replaced
+- `app/Models/Upload.php`, `app/Uploads/` - photos and attachments
 - `app/Blocks/` - checks saved blocks and cleans their HTML
 - `app/Auth/`, `app/Models/User.php` - who may edit
 - `app/Http/Controllers/` - public pages, sign-in and the admin area
@@ -165,7 +190,7 @@ says.
 
 ## Where this is going
 
-Next are photos and attachments, then GPX maps. See
+Next are GPX maps. See
 [the plan](docs/cms-plan.md).
 
 ## CI and deployment
@@ -183,6 +208,8 @@ the config cache. The deploy job runs only when the `DEPLOY_ENABLED` variable is
 - **It does not run migrations.** Apply them separately, on purpose. The home and blog
   pages need the `posts` table, so run `php artisan migrate` on the server straight after
   deploying the blog and editor for the first time. Until then those pages return a 500.
+- **The server's PHP needs the GD extension with WebP** for photos. Set `upload_max_filesize`
+  to 20M and `post_max_size` to 25M for large attachments. PHP's usual limit is 2 MB.
 - **Keep the `.htaccess` step.** cPanel stores the site's PHP version in
   `public/.htaccess`, which rsync replaces. The workflow appends
   `htaccess-append.txt` first. Without it every page returns a 500 while the

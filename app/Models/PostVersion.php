@@ -5,7 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-/** A post's blocks as they were at one moment. Never changed once written. */
+/** A post's blocks as they were at one moment. The blocks never change once written. */
 class PostVersion extends Model
 {
     public const UPDATED_AT = null;

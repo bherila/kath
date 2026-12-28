@@ -1,6 +1,6 @@
 # Plan: adventure blog and visual editor
 
-Status: drafted on 28 December 2026. Phases 1 and 2 are built but not deployed.
+Status: drafted on 28 December 2026. Phases 1 to 3 are built but not deployed.
 
 Agreed so far: React and Laravel, blocks that can hold other blocks, and the block
 tree saved in the database. The database is MariaDB.
@@ -66,7 +66,7 @@ to HTML and saved beside the tree, and Laravel serves that inside a Blade layout
 The server needs no Node.js, and search engines and link previews can read the page.
 A block that must be interactive for readers, such as the map, loads its own small
 script on pages that use it. After a block's markup changes, a "republish all"
-action (phase 3) refreshes older posts.
+action refreshes older posts.
 
 **The database is MariaDB**, which the server already runs. Local development and tests
 use SQLite, so a laptop never needs production credentials.
@@ -115,12 +115,12 @@ appears in its categories.
 
 *Done when* Katherine can write, rearrange and publish a post without help.
 
-### 3. Photos and attachments
+### 3. Photos and attachments (built)
 
 - Make WebP copies of each photo in several sizes and remove its location data.
 - Add the Image + text, Gallery and File blocks.
 - Accept only listed file types up to a size limit. Always serve attachments as downloads.
-- Add the "republish all" action, because this phase is likely to change existing blocks.
+- Add the "republish all" action. It is called "Refresh all posts" in the admin area.
 
 *Done when* a photo uploaded from a phone appears quickly, the right way up, and
 with no location data. This is the first version worth launching.
@@ -151,8 +151,10 @@ This can come straight after phase 3, with GPX added later.
 
 - **Backups matter from the first post.** Posts and photos on the server would have no
   second copy until backups run.
-- **Hosting limits.** Check the server's upload size limit and image tools before
-  phase 3. iPhone HEIC photos may need converting in the browser.
+- **Hosting limits.** The server's PHP needs GD with WebP. Photos are compressed to fit
+  its upload limit, but attachments are not, so a low limit restricts those.
+- **Unused files** stay on the server and at their addresses. Add a way to delete them
+  if that becomes a problem.
 - **Map images** come from an outside service. Pick one that covers trips outside the
   US, check its terms, and allow it in the site's security policy.
 

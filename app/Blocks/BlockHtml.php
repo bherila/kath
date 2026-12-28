@@ -13,7 +13,7 @@ final class BlockHtml
 {
     private const TAGS = [
         'div', 'section', 'h2', 'h3', 'h4', 'h5', 'h6', 'p', 'br', 'hr', 'strong', 'em', 'code',
-        'pre', 'blockquote', 'ul', 'li', 'dl', 'dt', 'dd',
+        'pre', 'blockquote', 'ul', 'li', 'dl', 'dt', 'dd', 'figure', 'figcaption', 'span',
     ];
 
     public static function clean(string $html): string
@@ -21,6 +21,9 @@ final class BlockHtml
         $config = (new HtmlSanitizerConfig)
             ->allowElement('a', ['href', 'title'])
             ->allowElement('ol', ['start'])
+            ->allowElement('img', ['src', 'srcset', 'sizes', 'width', 'height', 'alt', 'loading', 'decoding'])
+            ->allowRelativeMedias()
+            ->withAttributeSanitizer(new OwnPhotoUrls)
             ->allowLinkSchemes(['http', 'https', 'mailto'])
             ->allowRelativeLinks()
             ->withMaxInputLength(-1); // SaveDraftRequest limits the length.

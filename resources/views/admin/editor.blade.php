@@ -7,6 +7,13 @@
         'saveUrl' => route('admin.posts.draft', $post, false),
         'previewUrl' => route('blog.show', [$post, 'draft' => 1], false),
         'detailsUrl' => route('admin.posts.edit', $post, false),
+        'uploads' => [
+            'photosUrl' => route('admin.photos.store', absolute: false),
+            'filesUrl' => route('admin.files.store', absolute: false),
+            'maxBytes' => \App\Http\Requests\StoreFileRequest::maxBytes(),
+            'maxPhotoSide' => \App\Uploads\PhotoCopies::MAX_SIDE,
+            'fileTypes' => '.'.implode(',.', \App\Http\Requests\StoreFileRequest::EXTENSIONS),
+        ],
     ];
 @endphp
 <!DOCTYPE html>

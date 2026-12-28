@@ -120,7 +120,7 @@
   }
 
   .button {
-    @apply inline-block rounded bg-primary px-4 py-2 font-medium text-primary-foreground hover:opacity-90;
+    @apply disabled:opacity-50 inline-block rounded bg-primary px-4 py-2 font-medium text-primary-foreground hover:opacity-90;
   }
 
   .button-quiet {
@@ -159,6 +159,9 @@
   /* Blocks, in the editor and on the page. Markup: resources/js/editor/blocks.tsx */
 
   .block-text,
+  .block-photo,
+  .block-gallery,
+  .block-file,
   .block-columns,
   .block-section,
   .block-facts,
@@ -217,6 +220,98 @@
     }
   }
 
+  .block-photo,
+  .block-gallery {
+    img {
+      @apply h-auto w-full rounded-lg bg-muted;
+    }
+
+    figcaption {
+      @apply mt-2 text-sm text-muted-foreground;
+    }
+  }
+
+  .block-photo {
+    figure {
+      @apply mx-auto w-full;
+    }
+
+    /* The gap around the text comes from the text itself. */
+    .block-photo-text > :first-child {
+      @apply mt-4;
+    }
+
+    .block-photo-text > :last-child {
+      @apply mb-0;
+    }
+
+    @variant sm {
+      &.is-above.is-medium figure {
+        @apply max-w-3/4;
+      }
+
+      &.is-above.is-small figure {
+        @apply max-w-1/2;
+      }
+
+      &:is(.is-left, .is-right) {
+        --photo: 3fr;
+        @apply grid items-start gap-x-8;
+
+        &.is-medium {
+          --photo: 2fr;
+        }
+
+        &.is-small {
+          --photo: 1fr;
+        }
+
+        .block-photo-text > :first-child {
+          @apply mt-0;
+        }
+      }
+
+      &.is-left {
+        grid-template-columns: minmax(0, var(--photo)) minmax(0, 2fr);
+      }
+
+      &.is-right {
+        grid-template-columns: minmax(0, 2fr) minmax(0, var(--photo));
+
+        > :first-child {
+          @apply order-last;
+        }
+      }
+    }
+  }
+
+  .block-gallery {
+    @apply grid gap-4;
+
+    &.is-two,
+    &.is-three {
+      @apply grid-cols-2;
+
+      img {
+        @apply aspect-square object-cover;
+      }
+    }
+
+    &.is-three {
+      @apply sm:grid-cols-3;
+    }
+  }
+
+  .block-file {
+    a {
+      @apply font-medium text-primary underline underline-offset-4;
+    }
+
+    span {
+      @apply text-sm text-muted-foreground;
+    }
+  }
+
   .block-columns {
     @apply grid gap-x-8;
 
@@ -245,7 +340,9 @@
     &.is-wide {
       @apply max-w-none;
 
-      .block-columns {
+      .block-columns,
+      .block-photo,
+      .block-gallery {
         @apply max-w-none;
       }
     }
@@ -273,6 +370,34 @@
 
   .post-body.is-editing {
     @apply px-4;
+  }
+
+  .upload-photo {
+    @apply mb-2 max-h-48 w-full rounded object-contain;
+  }
+
+  .upload-row {
+    @apply mt-2 flex flex-wrap items-center gap-2;
+  }
+
+  .upload-button {
+    @apply inline-block cursor-pointer rounded border border-field bg-card px-3 py-1.5 text-sm font-medium hover:bg-muted focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-primary disabled:cursor-default disabled:opacity-50;
+  }
+
+  .upload-list {
+    @apply space-y-4;
+  }
+
+  .upload-item {
+    @apply border-b border-border pb-4 text-sm;
+
+    .upload-photo {
+      @apply max-h-28;
+    }
+  }
+
+  .upload-name {
+    @apply mb-2 break-words;
   }
 
   .editor-help {

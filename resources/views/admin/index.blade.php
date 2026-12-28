@@ -26,5 +26,6 @@
             @endforeach
         </ul>
         <div class="mt-6">{{ $posts->links('partials.pagination') }}</div>
+        <p class="mt-6 text-sm"><a href="{{ route('admin.refresh') }}" class="link">Refresh all posts</a> after the site’s blocks are redesigned.</p>
     @endif
 @endsection

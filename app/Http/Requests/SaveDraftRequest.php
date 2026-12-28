@@ -12,7 +12,7 @@ use InvalidArgumentException;
 
 class SaveDraftRequest extends FormRequest
 {
-    private const MAX_LENGTH = 1_000_000;
+    public const MAX_LENGTH = 1_000_000;
 
     /** @var list<array{type: string, props: array<string, mixed>}> */
     private array $blocks = [];

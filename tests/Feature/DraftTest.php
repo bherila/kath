@@ -131,7 +131,7 @@ class DraftTest extends TestCase
             .'<a href="javascript:bad()">one</a><a href="https://example.test">two</a><iframe src="/x"></iframe><img src="/x"></div>');
 
         $this->assertSame(
-            '<div class="block-text"><p>Fine</p><a>one</a><a href="https://example.test">two</a></div>',
+            '<div class="block-text"><p>Fine</p><a>one</a><a href="https://example.test">two</a><img /></div>',
             $this->post->refresh()->draft_html,
         );
     }

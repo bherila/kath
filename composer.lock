@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "13ed18b59ca9e033168cc9a82ae68ed0",
+    "content-hash": "7de4300c36ca1e336cf592e652238b6d",
     "packages": [
         {
             "name": "bherila/auth-laravel",
@@ -10010,7 +10010,8 @@
     "prefer-stable": true,
     "prefer-lowest": false,
     "platform": {
-        "php": "^8.5"
+        "php": "^8.5",
+        "ext-gd": "*"
     },
     "platform-dev": {},
     "platform-overrides": {
