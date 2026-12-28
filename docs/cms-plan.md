@@ -1,6 +1,9 @@
 # Plan: adventure blog and visual editor
 
-Status: proposed on 28 December 2026. Nothing below is built yet.
+Status: drafted on 28 December 2026. Nothing below is built yet.
+
+Agreed so far: React and Laravel, blocks that can hold other blocks, and the block
+tree saved in the database.
 
 ## Goal
 
@@ -14,8 +17,12 @@ a drag-and-drop editor. The editor should be reusable for other sites later.
 | Blog in date order, newest first, with tagged categories | 1 |
 | Categories: 14ers, Trail running, Backpacking, Skiing, Adventure travel | 1 |
 | Sign-in through `id.bherila.net` | 1 |
+| Built on React and Laravel | 1 and 2 |
 | Drag-and-drop editor | 2 |
-| Widgets are React components with visually edited props | 2 |
+| Blocks are React components with visually edited props | 2 |
+| Blocks can hold other blocks | 2 |
+| The block tree is saved in the database | 2 |
+| Markdown text, and image + text with layout options | 2 and 3 |
 | Web-optimized photos | 3 |
 | File attachments, on local storage first and S3-compatible storage later | 3 |
 | GPX uploads, shown as a map | 4 |
@@ -25,46 +32,65 @@ Not planned: CSS editing, comments, or several people editing one post at once.
 
 ## How it would work
 
-**Readers get plain HTML from Laravel and Blade.** They download no React. Pages
-load quickly, and search engines and link previews can read them.
+**Each block type is a React component plus a list of fields.** The editor builds
+its form from the fields, and changing a field updates the block on the page. This
+is the idea behind [N2 CMS](https://github.com/n2cms/n2cms), carried over to React:
 
-**React runs the editor and defines the widgets.** When a post is published, its
-widgets are rendered to HTML and saved beside the post's data, and Laravel serves
-that HTML. The server needs no Node.js. A widget that must be interactive for
-readers, such as the map, loads its own small script on pages that use it. After a
-widget's design changes, a "republish all" action refreshes older posts.
+| N2 CMS | Here |
+|---|---|
+| A part class with `[PartDefinition]` | A React component registered as a block type |
+| `[EditableText]`, `[EditableEnum]` and similar | Field definitions beside the component |
+| `[AvailableZone("Left", ...)]` | A named slot that holds other blocks |
+| `[AllowedChildren]`, `[AllowedZones]` | The list of block types a slot accepts |
+| Drafts and earlier versions of an item | Drafts and earlier versions of a post |
 
 **The editor is built on [Puck](https://github.com/puckeditor/puck)**, an
-MIT-licensed React page editor. Each widget is a React component plus a list of
-fields, and Puck builds the editing form from that list. A trial of version 0.24.3
-with React 19 rendered nested columns to plain HTML. The editor is about 340 KB
-compressed and loads only for signed-in editors. Puck is not yet at 1.0, so its
-version should be pinned and upgraded on purpose.
+MIT-licensed React page editor with these concepts built in. In a trial of version
+0.24.3 with React 19, a block dragged from the palette into a column was saved in
+the right place in the tree, and nested blocks rendered to plain HTML. The editor
+is about 340 KB compressed and loads only for signed-in editors. Puck is not yet at
+1.0, so pin its version and upgrade on purpose.
 
-**Posts are stored in SQLite**, a database kept in one file, with no database server
-to run. Files in Git were considered, to avoid a database altogether. They do not
-suit this editor well: autosaved drafts would each become a commit, publishing would
-have to wait for a deploy, and the shared sign-in package needs a table of users.
-Each post would be saved as JSON, so it can still be exported to Git.
+**The block tree is saved in the database as JSON, one tree per version of a post.**
+Each block has a type, its field values and the blocks inside its slots. N2 stores a
+row for each part instead. One tree per version makes saving, undoing and restoring
+a post a single step; the cost is that finding every use of a block type means
+reading the trees. Title, date and categories get their own columns, so lists and
+category pages stay simple.
+
+The server checks each saved tree: known block types, valid field values, allowed
+nesting, and a limit on depth.
+
+**Readers get plain HTML.** When a post is published, its React blocks are rendered
+to HTML and saved beside the tree, and Laravel serves that inside a Blade layout.
+The server needs no Node.js, and search engines and link previews can read the page.
+A block that must be interactive for readers, such as the map, loads its own small
+script on pages that use it. After a block's design changes, a "republish all"
+action refreshes older posts.
+
+**The database is SQLite**, kept in one file with no server to run. The same tables
+would work on MySQL.
 
 **Uploads go through Laravel's storage disks**, starting with the server's own disk.
 Moving to S3-compatible storage later means copying the files and changing settings.
 
-## Widgets
+## Blocks
 
-| Widget | What an editor can change |
-|---|---|
-| Text | Formatted text, headings, lists, links |
-| Photo | Image, description, caption, width (normal, wide, full) |
-| Gallery | Photos, order, layout |
-| Columns | Two or three columns that hold other widgets |
-| Trip facts | Date, peaks and elevation, distance, elevation gain, route |
-| Track | GPX file, map height, elevation profile on or off |
-| File | Attachment and link text |
-| Callout | Text and style, such as a tip or warning |
+| Block | What an editor can change | Holds other blocks | Phase |
+|---|---|---|---|
+| Markdown text | Text, with headings, lists and links | No | 2 |
+| Columns | Two or three columns and their widths | Yes, one slot per column | 2 |
+| Section | Background and width | Yes | 2 |
+| Trip facts | Date, peaks and elevation, distance, elevation gain, route | No | 2 |
+| Image + text | Image, description, caption, position (left, right, above), size | Yes, in the text side | 3 |
+| Gallery | Photos, order, layout | No | 3 |
+| File | Attachment and link text | No | 3 |
+| GPX track | File, map height, elevation profile on or off | No | 4 |
 
-Choices such as width come from short lists, so posts stay consistent without anyone
-editing CSS.
+Columns cannot hold Columns or Sections at first. That keeps posts readable on phones.
+
+Choices such as position and size come from short lists, so posts stay consistent
+without anyone editing CSS.
 
 ## Phases
 
@@ -82,7 +108,7 @@ appears in its categories.
 
 ### 2. Editor
 
-- Add Puck with the Text, Columns, Trip facts and Callout widgets.
+- Add Puck with the Markdown text, Columns, Section and Trip facts blocks.
 - Autosave drafts. Add preview, publish, unpublish and earlier versions.
 
 *Done when* Katherine can write, rearrange and publish a post without help.
@@ -90,7 +116,7 @@ appears in its categories.
 ### 3. Photos and attachments
 
 - Make WebP copies of each photo in several sizes and remove its location data.
-- Add the Photo, Gallery and File widgets.
+- Add the Image + text, Gallery and File blocks.
 - Accept only listed file types up to a size limit. Always serve attachments as downloads.
 
 *Done when* a photo uploaded from a phone appears quickly, the right way up, and
@@ -120,17 +146,16 @@ This can come straight after phase 3, with GPX added later.
 
 ## Risks and things to check
 
-- **Backups matter from the first post.** Unlike files in Git, posts and photos on the
-  server would have no second copy until backups run.
+- **Backups matter from the first post.** Posts and photos on the server would have no
+  second copy until backups run.
 - **Hosting limits.** Check the server's upload size limit, SQLite support and image
   tools before phase 3. iPhone HEIC photos may need converting in the browser.
 - **Map images** come from an outside service. Pick one that covers trips outside the
   US, check its terms, and allow it in the site's security policy.
-- **Old wedding code.** The retired `/wedding` hub is the only real use of React today.
-  Remove it once the new gallery is confirmed complete, and keep the redirect.
+- **Old wedding code.** The retired `/wedding` hub is unrelated to the new editor. Remove
+  it once the new gallery is confirmed complete, and keep the redirect.
 
 ## Decisions needed
 
-1. SQLite for posts, or files in Git with the limits described above?
-2. Who can edit?
-3. Is everything from the old wedding hub in the new gallery, so the code can go?
+1. Who can edit?
+2. Is everything from the old wedding hub in the new gallery, so the code can go?

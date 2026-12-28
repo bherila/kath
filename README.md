@@ -25,7 +25,7 @@ login and no admin area.
 - **Packages**: Composer for PHP and pnpm for JavaScript (never npm)
 
 **Direction:** serve public pages as plain HTML from Blade, and use React for the
-planned visual editor and its widgets. See [the plan](docs/cms-plan.md).
+planned visual editor and its blocks. See [the plan](docs/cms-plan.md).
 
 ## Getting started
 
