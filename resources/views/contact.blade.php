@@ -1,9 +1,8 @@
 @extends('layouts.app')
 
-@section('content')
-  <div id="contact"></div>
-@endsection
+@section('title', 'Contact')
 
-@push('scripts')
-  @vite(['resources/js/contact.tsx'])
-@endpush
+@section('content')
+    <h1 class="page-title">Contact</h1>
+    <p class="lead">Coming soon.</p>
+@endsection

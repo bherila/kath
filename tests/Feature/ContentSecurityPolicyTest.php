@@ -3,7 +3,6 @@
 namespace Tests\Feature;
 
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Facades\Storage;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
@@ -16,21 +15,19 @@ class ContentSecurityPolicyTest extends TestCase
         parent::setUp();
 
         $this->withoutVite();
-        Storage::fake('r2');
-        Storage::fake('r2_hls');
     }
 
     /**
-     * @return array<string, array{string, bool}>
+     * @return array<string, array{string}>
      */
     public static function pages(): array
     {
         return [
-            'home' => ['/', false],
-            'blog' => ['/blog', false],
-            'contact' => ['/contact', false],
-            'wedding gate' => ['/wedding', false],
-            'wedding hub' => ['/wedding', true],
+            'home' => ['/'],
+            'blog' => ['/blog'],
+            'category' => ['/14ers'],
+            'contact' => ['/contact'],
+            'wedding' => ['/wedding'],
         ];
     }
 
@@ -39,12 +36,8 @@ class ContentSecurityPolicyTest extends TestCase
      * is silently dropped by the browser (e.g. the pre-paint theme script).
      */
     #[DataProvider('pages')]
-    public function test_every_inline_script_carries_the_policy_nonce(string $uri, bool $asGuest): void
+    public function test_every_inline_script_carries_the_policy_nonce(string $uri): void
     {
-        if ($asGuest) {
-            $this->post('/wedding/enter', ['email' => 'guest@example.test'])->assertRedirect('/wedding');
-        }
-
         $response = $this->get($uri)->assertOk();
 
         $header = (string) $response->headers->get('Content-Security-Policy');

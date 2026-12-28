@@ -1,31 +1,35 @@
 # Katherine Herila
 
-Katherine Herila's personal website, live at
-[katherine.herila.net](https://katherine.herila.net). It is a Laravel app that
-started from [`x-template`](https://github.com/bherila/x-template). There is no
-login and no admin area.
+Katherine Herila's personal website: a blog of 14ers, trail runs, backpacking, skiing
+and adventure travel. It is live at [katherine.herila.net](https://katherine.herila.net).
+
+The blog and sign-in described here are phase 1 of [the plan](docs/cms-plan.md).
+A post has a title, date, summary, categories and peaks. Post bodies arrive with the
+drag-and-drop editor in phase 2.
 
 ## What lives here
 
-| Path | What it is today |
+| Path | What it is |
 |---|---|
-| `/` | Home, with a short "just getting started" message |
-| `/blog`, `/contact` | "Coming soon" placeholders |
-| `/wedding` | Retired. Production redirects it to the separate Event gallery (see [Retired wedding hub](#retired-wedding-hub)) |
-| `/up` | Laravel health check |
+| `/` | Introduction and the latest posts |
+| `/blog`, `/blog/{post}` | All posts, newest trip first, and each post |
+| `/14ers`, `/trail-running`, `/backpacking`, `/skiing`, `/adventure-travel` | Category pages. `/14ers` also lists the peaks climbed |
+| `/admin` | Where editors write, publish and delete posts |
+| `/login` | Goes to `id.bherila.net` to sign in |
+| `/contact` | A "coming soon" page |
+| `/wedding` | A link to the wedding gallery, which is a separate site |
+| `/sitemap.xml`, `/up` | Sitemap and health check |
 
 ## Stack
 
 - **Backend**: Laravel 13 on PHP 8.5
-- **Pages**: Blade layouts. Page content and the navbar are currently mounted by React 19 (TypeScript)
+- **Pages**: Blade, served as plain HTML. React 19 is installed for the visual editor in phase 2
 - **Styling**: Tailwind CSS v4, built by Vite
-- **Storage**: Cloudflare R2, through the `r2` and `r2_hls` disks in `config/filesystems.php`
+- **Database**: MariaDB in production, SQLite for local development and tests
+- **Sign-in**: [`bherila/auth-laravel`](https://github.com/bherila/auth-laravel)
 - **Security headers**: `spatie/laravel-csp`. Inline scripts need `@cspNonce`
 - **Hosting**: a cPanel account behind Cloudflare
 - **Packages**: Composer for PHP and pnpm for JavaScript (never npm)
-
-**Direction:** serve public pages as plain HTML from Blade, and use React for the
-planned visual editor and its blocks. See [the plan](docs/cms-plan.md).
 
 ## Getting started
 
@@ -44,24 +48,39 @@ composer dev
 `composer dev` runs the PHP server, queue listener, log viewer and Vite together.
 To run only what the pages need, use `php artisan serve` and `pnpm run dev`.
 
-Home, Blog and Contact do not use the database, and sessions and cache use files,
-so the placeholder values in `.env` are fine for working on them.
+The pages read posts from the database, so create the local tables once. `.env.example`
+already selects a local SQLite file:
+
+```bash
+touch database/database.sqlite
+php artisan migrate --database=sqlite
+```
 
 > **Do not put production database credentials in a local `.env`.**
-> `.env.example` selects MySQL, and `composer setup` runs `migrate --force`
-> against whatever `.env` names. If you need local tables, first set
-> `DB_CONNECTION=sqlite` and delete the `DB_DATABASE` line.
+
+## Signing in
+
+Sign-in happens at `id.bherila.net`; this site stores no usable passwords. To set it up:
+
+1. Register the site at the provider with the callback `https://katherine.herila.net/oauth/callback`,
+   and give each editor access to it there.
+2. Put `OAUTH_CLIENT_ID`, `OAUTH_CLIENT_SECRET` and `OAUTH_REDIRECT_URI` in the server's `.env`.
+3. Ask each editor to open `/login`. They are refused and shown their account ID.
+4. Add those IDs to `SITE_EDITORS`, separated by commas, and run `php artisan config:cache`.
+
+People are matched by account ID, never by email. Removing an ID ends that person's
+access on their next request. Until the client values are set, `/login` returns a 404.
 
 ## Project structure
 
-- `routes/web.php` - every page and the legacy wedding API
+- `config/site.php` - the site's name, tagline, categories and editors
+- `routes/web.php` - every page
+- `app/Models/Post.php` - posts, and the list of 14ers climbed
+- `app/Auth/`, `app/Models/User.php` - who may edit
+- `app/Http/Controllers/` - public pages, sign-in and the admin area
 - `resources/views/` - Blade layout and pages
-- `resources/js/` - React entry points: `navbar.tsx`, `home.tsx`, `blog.tsx`, `contact.tsx` and `wedding.tsx`
-- `resources/js/components/ui/` - shadcn-style components from the template, mostly unused
-- `resources/css/app.css` - Tailwind entry point and color tokens
-- `app/**/Wedding/` - the retired wedding hub
-- `database/migrations/` - one table, `wedding_uploads`
-- `tests/` - PHPUnit; `resources/js/**/*.test.ts(x)` - Jest
+- `resources/css/app.css` - colors and component styles
+- `tests/` - PHPUnit
 
 ## Validation
 
@@ -115,9 +134,8 @@ says.
 
 ## Where this is going
 
-The site will become a blog of Katherine's outdoor adventures, with a drag-and-drop
-editor behind login. None of it is built yet. See
-[the plan](docs/cms-plan.md) for the phases and open decisions.
+Next is the drag-and-drop editor, then photos and attachments, then GPX maps. See
+[the plan](docs/cms-plan.md).
 
 ## CI and deployment
 
@@ -131,26 +149,23 @@ the config cache. The deploy job runs only when the `DEPLOY_ENABLED` variable is
 `true`. Secrets are listed in
 [`.github/workflows/README.md`](.github/workflows/README.md).
 
-- **It does not run migrations.** Apply them separately, on purpose.
+- **It does not run migrations.** Apply them separately, on purpose. The home and blog
+  pages need the `posts` table, so run `php artisan migrate` on the server straight after
+  the first deploy of the blog. Until then those pages return a 500.
 - **Keep the `.htaccess` step.** cPanel stores the site's PHP version in
   `public/.htaccess`, which rsync replaces. The workflow appends
   `htaccess-append.txt` first. Without it every page returns a 500 while the
   workflow still reports success.
 
-## Retired wedding hub
+## Wedding gallery
 
-`/wedding` was where guests watched the ceremony and shared photos and videos.
-The Event gallery, a separate [Vora](https://github.com/bherila/vora) instance,
-has replaced it. The old code is still here, switched off by two settings:
+The wedding photos, guest uploads and ceremony video live on a separate site, a
+[Vora](https://github.com/bherila/vora) instance. Here, `/wedding` only links to it.
+The hub that used to run on this site was removed in December 2026.
 
-- `WEDDING_EXTERNAL_URL` is the Event gallery's HTTPS origin. When set, old pages
-  redirect to its `/events` page, old API and write requests return 410 with the
-  new location, and the maintenance commands do nothing.
-- `WEDDING_MIGRATION_FROZEN=true` returns 503 for the old routes and stops
-  maintenance. It is for use during a migration, before the redirect is set.
-
-Leave both unset in development and tests. Do not unset `WEDDING_EXTERNAL_URL` in
-production: only one app may manage the uploaded media.
+**Do not delete the old storage buckets or the `wedding_uploads` table** because the code
+is gone. The gallery may have adopted the original buckets rather than copying them. The
+three `wedding_uploads` migrations stay so that the history matches production.
 
 ### Deploying the Event gallery
 

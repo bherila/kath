@@ -1,61 +1,33 @@
 <?php
 
-use App\Http\Controllers\Wedding\WeddingClientEventController;
-use App\Http\Controllers\Wedding\WeddingController;
-use App\Http\Controllers\Wedding\WeddingGalleryController;
-use App\Http\Controllers\Wedding\WeddingHlsController;
-use App\Http\Controllers\Wedding\WeddingUploadController;
-use App\Http\Middleware\EnsureWeddingGuest;
-use App\Http\Middleware\RetireWedding;
+use App\Http\Controllers\Admin\PostController;
+use App\Http\Controllers\BlogController;
+use App\Http\Controllers\SignInController;
 use Illuminate\Support\Facades\Route;
 
-// Home page
-Route::get('/', function () {
-    return view('welcome');
+Route::get('/', [BlogController::class, 'home'])->name('home');
+Route::get('/blog', [BlogController::class, 'index'])->name('blog.index');
+Route::get('/blog/{post}', [BlogController::class, 'show'])->name('blog.show');
+Route::view('/contact', 'contact')->name('contact');
+Route::get('/sitemap.xml', [BlogController::class, 'sitemap'])->name('sitemap');
+
+// The gallery has its own site. Old links to anything under /wedding still land here.
+Route::view('/wedding', 'wedding')->name('wedding');
+Route::get('/wedding/{path}', fn () => to_route('wedding'))->where('path', '.*');
+
+// Sign-in happens at the identity provider, so /login is a redirect, not a form.
+Route::get('/login', [SignInController::class, 'redirect'])->middleware('throttle:20,1,login')->name('login');
+Route::get('/oauth/callback', [SignInController::class, 'callback'])->middleware('throttle:20,1,oauth-callback');
+Route::post('/logout', [SignInController::class, 'logout'])->name('logout');
+
+Route::prefix('admin')->name('admin.')->middleware(['auth', 'can:edit-site'])->group(function (): void {
+    Route::redirect('/', '/admin/posts');
+    Route::resource('posts', PostController::class)->except('show');
+    Route::post('/posts/{post}/publish', [PostController::class, 'publish'])->name('posts.publish');
+    Route::post('/posts/{post}/unpublish', [PostController::class, 'unpublish'])->name('posts.unpublish');
 });
 
-// Blog (placeholder — will become a markdown-based photo/video blog)
-Route::get('/blog', function () {
-    return view('blog');
-});
-
-// Contact (placeholder)
-Route::get('/contact', function () {
-    return view('contact');
-});
-
-// Katherine & Jack Wedding Hub. The email prompt is the only open route; the
-// rest require an email in the session (EnsureWeddingGuest).
-Route::prefix('wedding')->name('wedding.')->middleware(RetireWedding::class)->group(function () {
-    Route::get('/', [WeddingController::class, 'show'])->name('show');
-    Route::post('/enter', [WeddingController::class, 'enter'])
-        ->middleware('throttle:wedding-enter')
-        ->name('enter');
-    Route::post('/leave', [WeddingController::class, 'leave'])->name('leave');
-
-    Route::middleware(EnsureWeddingGuest::class)->group(function () {
-        Route::get('/hls/{source}/{path?}', [WeddingHlsController::class, 'stream'])
-            ->where('path', '.*')
-            ->name('hls');
-        Route::get('/media/{upload}/{variant}', [WeddingGalleryController::class, 'media'])->name('media');
-
-        Route::prefix('api')->group(function () {
-            Route::get('/gallery', [WeddingGalleryController::class, 'index'])->name('gallery');
-            Route::get('/gallery/{upload}/similar', [WeddingGalleryController::class, 'similar'])->name('gallery.similar');
-            Route::post('/client-events', [WeddingClientEventController::class, 'store'])
-                ->middleware('throttle:wedding-client-events')
-                ->name('client-events');
-
-            Route::middleware('throttle:wedding-uploads')->group(function () {
-                Route::post('/uploads/check', [WeddingUploadController::class, 'check'])->name('uploads.check');
-                Route::post('/uploads', [WeddingUploadController::class, 'store'])->name('uploads.store');
-                Route::post('/uploads/{upload}/complete', [WeddingUploadController::class, 'complete'])->name('uploads.complete');
-                Route::post('/uploads/{upload}/multipart', [WeddingUploadController::class, 'initMultipart'])->name('uploads.multipart.init');
-                Route::post('/uploads/{upload}/multipart/parts', [WeddingUploadController::class, 'presignParts'])->name('uploads.multipart.parts');
-                Route::post('/uploads/{upload}/multipart/complete', [WeddingUploadController::class, 'completeMultipart'])->name('uploads.multipart.complete');
-                Route::post('/uploads/{upload}/multipart/abort', [WeddingUploadController::class, 'abortMultipart'])->name('uploads.multipart.abort');
-                Route::delete('/uploads/{upload}', [WeddingUploadController::class, 'destroy'])->name('uploads.destroy');
-            });
-        });
-    });
-});
+// Last, because categories sit at the top level: /14ers, /skiing and so on.
+Route::get('/{category}', [BlogController::class, 'category'])
+    ->whereIn('category', array_keys(config('site.categories')))
+    ->name('category');

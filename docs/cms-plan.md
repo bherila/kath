@@ -1,9 +1,9 @@
 # Plan: adventure blog and visual editor
 
-Status: drafted on 28 December 2026. Nothing below is built yet.
+Status: drafted on 28 December 2026. Phase 1 is built but not deployed.
 
 Agreed so far: React and Laravel, blocks that can hold other blocks, and the block
-tree saved in the database.
+tree saved in the database. The database is MariaDB.
 
 ## Goal
 
@@ -68,8 +68,8 @@ A block that must be interactive for readers, such as the map, loads its own sma
 script on pages that use it. After a block's design changes, a "republish all"
 action refreshes older posts.
 
-**The database is SQLite**, kept in one file with no server to run. The same tables
-would work on MySQL.
+**The database is MariaDB**, which the server already runs. Local development and tests
+use SQLite, so a laptop never needs production credentials.
 
 **Uploads go through Laravel's storage disks**, starting with the server's own disk.
 Moving to S3-compatible storage later means copying the files and changing settings.
@@ -96,7 +96,7 @@ without anyone editing CSS.
 
 Each phase is a separate pull request that leaves the site working.
 
-### 1. Blog and sign-in
+### 1. Blog and sign-in (built)
 
 - Move the public pages to Blade, with a phone menu, page titles and link previews.
 - Add posts, the five categories, category pages, and a list of 14ers climbed.
@@ -132,7 +132,7 @@ with no location data. This is the first version worth launching.
 ### 5. Launch
 
 - Add real posts and a home page introduction.
-- Back up the database file and uploads every day to another location, and test a restore.
+- Back up the database and uploads every day to another location, and test a restore.
 - Add migrations to the deploy workflow, with a backup taken first.
 
 This can come straight after phase 3, with GPX added later.
@@ -148,14 +148,11 @@ This can come straight after phase 3, with GPX added later.
 
 - **Backups matter from the first post.** Posts and photos on the server would have no
   second copy until backups run.
-- **Hosting limits.** Check the server's upload size limit, SQLite support and image
-  tools before phase 3. iPhone HEIC photos may need converting in the browser.
+- **Hosting limits.** Check the server's upload size limit and image tools before
+  phase 3. iPhone HEIC photos may need converting in the browser.
 - **Map images** come from an outside service. Pick one that covers trips outside the
   US, check its terms, and allow it in the site's security policy.
-- **Old wedding code.** The retired `/wedding` hub is unrelated to the new editor. Remove
-  it once the new gallery is confirmed complete, and keep the redirect.
 
-## Decisions needed
+## Decision needed
 
-1. Who can edit?
-2. Is everything from the old wedding hub in the new gallery, so the code can go?
+Who can edit? Each editor needs an `id.bherila.net` account.

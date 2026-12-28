@@ -36,7 +36,7 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware) use ($resolveTrustedProxies): void {
-        // Rate limits and upload quotas key on the client IP. Behind Cloudflare
+        // Rate limits key on the client IP. Behind Cloudflare
         // that is only correct when Cloudflare's addresses are trusted to
         // forward it; the origin answers direct connections too, so never trust
         // '*'. Configuration is not loaded yet at this point, hence the hook.
