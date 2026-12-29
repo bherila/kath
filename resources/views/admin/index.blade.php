@@ -73,6 +73,7 @@
                             <span class="hidden sm:inline"> · {{ implode(', ', $entry->categoryNames()) }}</span>
                         @endif
                     @endif
+                    <a class="link ml-2 inline-block py-1" href="{{ route('admin.analytics.show', $entry) }}">Analytics<span class="sr-only"> for {{ $entry->title }}</span></a>
                 </span>
                 @php
                     [$status, $colors] = match (true) {

@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Admin\AnalyticsController;
 use App\Http\Controllers\Admin\ContentIndexController;
 use App\Http\Controllers\Admin\DetailController;
 use App\Http\Controllers\Admin\DraftController;
@@ -35,6 +36,8 @@ Route::post('/logout', [SignInController::class, 'logout'])->name('logout');
 
 Route::prefix('admin')->name('admin.')->middleware(['auth', 'can:edit-site'])->group(function (): void {
     Route::redirect('/', '/admin/posts');
+    Route::get('/analytics', AnalyticsController::class)->name('analytics.index');
+    Route::get('/analytics/{post}', AnalyticsController::class)->name('analytics.show');
     Route::get('/pages', ContentIndexController::class)->name('pages.index');
     Route::get('/pages/create', [PageController::class, 'create'])->name('pages.create');
     Route::post('/pages', [PageController::class, 'store'])->name('pages.store');

@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\CountPageViews;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Bootstrap\LoadConfiguration;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -36,6 +37,10 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware) use ($resolveTrustedProxies): void {
+        $middleware->web(append: [CountPageViews::class]);
+        // Only this optional, client-generated preference is readable by JS.
+        $middleware->encryptCookies(except: [CountPageViews::COOKIE]);
+
         // The editor saves text exactly as typed, including spaces and empty fields.
         $savesDraft = static fn (Request $request): bool => $request->is('admin/posts/*/draft');
         $middleware->trimStrings(except: [$savesDraft]);
