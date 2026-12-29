@@ -46,6 +46,17 @@
             @endif
             <section class="card mt-6" aria-labelledby="story">
                 <h2 id="story" class="text-xl font-semibold tracking-tight">{{ $post->publicPath() }}</h2>
+                @if ($aliases)
+                    <details class="mt-2">
+                        <summary class="cursor-pointer">Previous addresses ({{ count($aliases) }})</summary>
+                        <p class="field-hint">These addresses redirect here whenever the page is published.</p>
+                        <ul class="mt-2 break-all">
+                            @foreach ($aliases as $alias)
+                                <li><code>{{ $alias }}</code></li>
+                            @endforeach
+                        </ul>
+                    </details>
+                @endif
                 <p class="field-hint">Markdown link <code>[{{ $post->title }}](page:{{ $post->id }})</code></p>
                 <p class="mt-1 text-muted-foreground">
                     @if (! $post->isPublished()) This {{ $kind }} is a draft. Readers can’t see it.
@@ -83,7 +94,7 @@
             @if ($page)
             <div>
                 <label for="page_path" class="field-label">Page address</label>
-                <p id="path-hint" class="field-hint">Use / for the homepage or a path like /about. Links inserted with the editor follow changes. Bookmarks to the old address will stop working.</p>
+                <p id="path-hint" class="field-hint">Use / for the homepage or a path like /about. Links inserted with the editor follow changes. Previously published addresses redirect here while this page is live. The homepage always stays at /.</p>
                 <input id="page_path" name="page_path" type="text" required maxlength="190" placeholder="/about" value="{{ old('page_path', $post->page_path) }}" class="field" aria-describedby="path-hint" @error('page_path') aria-invalid="true" @enderror>
                 @error('page_path')<p class="field-error">{{ $message }}</p>@enderror
             </div>
