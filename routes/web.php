@@ -64,4 +64,4 @@ Route::get('/{category}', [BlogController::class, 'category'])
     ->whereIn('category', array_keys(config('site.categories')))
     ->name('category');
 
-Route::get('/{path}', [BlogController::class, 'page'])->where('path', '[a-z0-9/-]+')->name('page');
+Route::get('/{path}', [BlogController::class, 'page'])->where('path', '[a-z0-9/-]+')->fallback()->name('page');

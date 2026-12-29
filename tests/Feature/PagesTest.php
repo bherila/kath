@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\Post;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Route;
 use Tests\TestCase;
 
 class PagesTest extends TestCase
@@ -57,6 +58,15 @@ class PagesTest extends TestCase
         auth()->logout();
         $this->get('/?draft=1')->assertDontSee('Welcome to my site');
         $this->get('/admin/pages')->assertRedirect('/login');
+    }
+
+    public function test_explicit_routes_registered_later_still_take_priority_over_pages(): void
+    {
+        $page = $this->page('/later');
+        $page->publish($this->editor);
+        Route::get('/later', fn () => 'Application route');
+
+        $this->get('/later')->assertOk()->assertContent('Application route');
     }
 
     public function test_system_paths_and_duplicate_paths_cannot_be_claimed(): void
