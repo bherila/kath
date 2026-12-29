@@ -3,10 +3,12 @@
 namespace App\Http\Controllers;
 
 use App\Models\Upload;
+use App\Uploads\Gpx;
+use Illuminate\Http\Response;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
- * Serves photos and attachments. Their addresses are written into published posts, so
+ * Serves photos, tracks and attachments. Their addresses are written into published posts, so
  * they stay the same wherever the files are kept.
  */
 class UploadController extends Controller
@@ -19,6 +21,31 @@ class UploadController extends Controller
         return Upload::disk()->response($path, headers: [
             'Content-Type' => 'image/webp',
             'Cache-Control' => 'public, max-age=31536000, immutable',
+            'X-Content-Type-Options' => 'nosniff',
+        ]);
+    }
+
+    /** The line and elevations that resources/js/track draws. */
+    public function track(string $key): StreamedResponse
+    {
+        abort_unless(Upload::disk()->exists(Upload::trackPath($key)), 404);
+
+        return Upload::disk()->response(Upload::trackPath($key), headers: [
+            'Content-Type' => 'application/json',
+            'Cache-Control' => 'public, max-age=31536000, immutable',
+            'X-Content-Type-Options' => 'nosniff',
+        ]);
+    }
+
+    /** Written from the line on the map, so it holds nothing the map doesn't show. */
+    public function gpx(string $key): Response
+    {
+        abort_unless(Upload::disk()->exists(Upload::trackPath($key)), 404);
+        ['lines' => $lines] = json_decode((string) Upload::disk()->get(Upload::trackPath($key)), true, flags: JSON_THROW_ON_ERROR);
+
+        return response(Gpx::write($lines, config('site.name')), headers: [
+            'Content-Type' => 'application/gpx+xml',
+            'Content-Disposition' => 'attachment; filename="track.gpx"',
             'X-Content-Type-Options' => 'nosniff',
         ]);
     }

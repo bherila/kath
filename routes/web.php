@@ -20,6 +20,8 @@ Route::get('/sitemap.xml', [BlogController::class, 'sitemap'])->name('sitemap');
 // Without the web middleware there are no cookies, so Cloudflare can keep copies.
 Route::withoutMiddleware('web')->where(['key' => Upload::KEY_PATTERN, 'width' => '[0-9]{1,4}'])->group(function (): void {
     Route::get('/media/{key}/{width}.webp', [UploadController::class, 'photo'])->name('media');
+    Route::get('/tracks/{key}.json', [UploadController::class, 'track'])->name('tracks');
+    Route::get('/tracks/{key}.gpx', [UploadController::class, 'gpx'])->name('tracks.gpx');
     Route::get('/files/{key}', [UploadController::class, 'file'])->name('files');
 });
 
@@ -43,6 +45,7 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'can:edit-site'])->g
 
     Route::post('/photos', [AdminUploadController::class, 'photo'])->name('photos.store');
     Route::post('/files', [AdminUploadController::class, 'file'])->name('files.store');
+    Route::post('/tracks', [AdminUploadController::class, 'track'])->name('tracks.store');
 
     Route::get('/refresh', [RefreshController::class, 'index'])->name('refresh');
     Route::get('/posts/{post}/html', [RefreshController::class, 'show'])->name('posts.html');

@@ -1,0 +1,83 @@
+import { toHtml } from '@/editor/toHtml';
+import { drawProfile, ticks } from '@/track/profile';
+import { type Line, spotAt } from '@/track/track';
+
+const hidden = { key: 'h', distance: 8047, gain: 610, high: 4401 };
+const track = { key: 'k', name: 'Run from home.gpx', hidden, whole: { key: 'w', distance: 16093, gain: 610, high: 4401 } };
+
+function block(props: object): HTMLElement {
+  const element = document.createElement('div');
+  element.innerHTML = toHtml([{ type: 'Track', props: { id: 't', track, ends: 'hidden', height: 'medium', profile: 'shown', download: 'no', ...props } }]);
+  return element;
+}
+
+test('a track says nothing about its hidden ends unless they are shown', () => {
+  const html = block({ download: 'yes' }).innerHTML;
+
+  expect(html).toContain('data-track="h"');
+  expect(html).toContain('/tracks/h.gpx');
+  expect(html).toContain('5 miles');
+  expect(html).not.toMatch(/"w"|\/w\.|"k"|10 miles|Run from home/);
+
+  const whole = block({ ends: 'shown' });
+  expect(whole.querySelector('[data-track]')?.getAttribute('data-track')).toBe('w');
+  expect(whole.textContent).toContain('10 miles');
+  expect(whole.querySelector('.track-hint, a')).toBeNull();
+});
+
+test('a track without elevations has no elevation chart', () => {
+  const facts = (element: HTMLElement) => [...element.querySelectorAll('dt')].map((label) => label.textContent);
+
+  expect(facts(block({}))).toEqual(['Distance', 'Elevation gain', 'Highest point']);
+  const flat = block({ track: { ...track, hidden: { ...hidden, gain: null, high: null } } });
+  expect(facts(flat)).toEqual(['Distance']);
+  expect(flat.querySelector('.track-profile')).toBeNull();
+  expect(block({ profile: 'hidden' }).querySelector('.track-profile')).toBeNull();
+});
+
+test('a track with nothing to show publishes nothing, rather than its ends', () => {
+  expect(block({ track: { ...track, hidden: null } }).querySelector('.block-track')).toBeNull();
+  expect(block({ track: null }).textContent).toBe('');
+});
+
+const lines: Line[] = [
+  [
+    { lat: 39, lon: -106, elevation: 3000, at: 0 },
+    { lat: 39.01, lon: -106, elevation: 3100, at: 1000 },
+  ],
+  [
+    { lat: 39.05, lon: -106, elevation: 3200, at: 1000 },
+    { lat: 39.06, lon: -106.01, elevation: 3000, at: 2000 },
+  ],
+];
+
+test('places between points are worked out, and gaps are not crossed', () => {
+  expect(spotAt(lines, 0)).toEqual(lines[0]?.[0]);
+  expect(spotAt(lines, 500)).toEqual({ lat: expect.closeTo(39.005), lon: -106, elevation: 3050, at: 500 });
+  expect(spotAt(lines, 1000)?.lat).toBe(39.01);
+  expect(spotAt(lines, 1500)?.elevation).toBe(3100);
+  expect(spotAt(lines, 9999)?.lat).toBe(39.06);
+});
+
+test('axis labels are round numbers inside the range', () => {
+  expect(ticks(9843, 14433, 3)).toEqual([10000, 12000, 14000]);
+  expect(ticks(0, 1.2, 6)).toEqual([0, 0.2, 0.4, 0.6, 0.8, 1, 1.2]);
+});
+
+test('the elevation chart works from the keyboard', () => {
+  const element = document.createElement('div');
+  const seen: (number | undefined)[] = [];
+  drawProfile(element, lines, (spot) => seen.push(spot?.at));
+  const chart = element.querySelector<HTMLElement>('[role=slider]');
+
+  const press = (key: string) => chart?.dispatchEvent(new KeyboardEvent('keydown', { key }));
+  press('ArrowLeft');
+  press('End');
+  expect(chart?.getAttribute('aria-valuetext')).toBe('1.2 miles, 9,843 ft');
+  press('ArrowLeft');
+  chart?.dispatchEvent(new Event('blur'));
+
+  expect(seen).toEqual([0, 2000, 1960, undefined]);
+  expect(element.querySelector('.profile-readout')?.textContent).toBe('');
+  expect(element.querySelectorAll('.profile-line')).toHaveLength(2);
+});

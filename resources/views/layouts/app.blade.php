@@ -38,6 +38,7 @@
         })();
     </script>
     @vite(['resources/css/app.css'])
+    @stack('scripts')
 </head>
 <body class="flex min-h-screen flex-col">
     <a href="#content" class="skip-link">Skip to content</a>

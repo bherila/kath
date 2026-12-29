@@ -11,6 +11,8 @@
     "require": {
         "php": "^8.5",
         "ext-gd": "*",
+        "ext-xmlreader": "*",
+        "ext-xmlwriter": "*",
         "bherila/auth-laravel": "^0.35.4",
         "laravel/framework": "^13.45.0",
         "spatie/laravel-csp": "^3.32",

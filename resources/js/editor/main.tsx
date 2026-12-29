@@ -1,4 +1,5 @@
 import '@puckeditor/core/no-external.css';
+import 'leaflet/dist/leaflet.css';
 import './editor.css';
 
 import { createRoot } from 'react-dom/client';

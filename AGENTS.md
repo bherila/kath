@@ -15,7 +15,7 @@ Make the smallest coherent change that solves the problem. Include adjacent low-
 - **Database**: MariaDB in production; SQLite for local development and in-memory for tests. Tables: `users`, `posts`, `post_versions`, `uploads`, and `wedding_uploads`, which is kept for the retired wedding hub and is not used by any code.
 - **Dependency management**: Composer (PHP) + pnpm (JS). Do not mix.
 - **Sign-in**: editors sign in at `id.bherila.net` through `bherila/auth-laravel`. `site.editors` (`SITE_EDITORS`) lists the account IDs allowed in; the `edit-site` gate guards `/admin`. Match people by account ID, never by email.
-- **Uploads**: files are on the `uploads` disk and served at `/media` and `/files`, never linked from storage directly. Never store or serve an original photo: it may say where it was taken.
+- **Uploads**: files are on the `uploads` disk and served at `/media`, `/tracks` and `/files`, never linked from storage directly. Never store or serve an original photo: it may say where it was taken. The same goes for a GPX file: `app/Uploads/Track.php` hides its start and end, and nothing sent to readers may say how much is hidden.
 - **Pages**: public pages are plain Blade. React is for the visual editor only (`resources/js/editor/`). A block is an entry in `blocks.json` plus a component in `blocks.tsx`; see "How the editor works" in README.md.
 
 ## Commands

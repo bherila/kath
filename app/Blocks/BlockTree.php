@@ -90,6 +90,7 @@ final class BlockTree
 
             case 'photo':
             case 'file':
+            case 'track':
                 return $value === null ? null : $this->upload($value, $field['type'], $where);
 
             case 'photos':

@@ -59,6 +59,45 @@
       "text": { "type": "text", "label": "Link text", "max": 200, "placeholder": "The file’s name, if left empty" }
     }
   },
+  "Track": {
+    "label": "GPX track",
+    "fields": {
+      "track": { "type": "track", "label": "Track" },
+      "ends": {
+        "type": "radio",
+        "label": "Start and end (hide them if either is near home)",
+        "options": [
+          { "value": "hidden", "label": "Hide" },
+          { "value": "shown", "label": "Show" }
+        ]
+      },
+      "height": {
+        "type": "radio",
+        "label": "Map height",
+        "options": [
+          { "value": "medium", "label": "Medium" },
+          { "value": "small", "label": "Small" },
+          { "value": "large", "label": "Large" }
+        ]
+      },
+      "profile": {
+        "type": "radio",
+        "label": "Elevation chart",
+        "options": [
+          { "value": "shown", "label": "Show" },
+          { "value": "hidden", "label": "Hide" }
+        ]
+      },
+      "download": {
+        "type": "radio",
+        "label": "Let readers download the track",
+        "options": [
+          { "value": "no", "label": "No" },
+          { "value": "yes", "label": "Yes" }
+        ]
+      }
+    }
+  },
   "Columns": {
     "label": "Columns",
     "fields": {
@@ -72,9 +111,9 @@
           { "value": "three", "label": "Three, equal" }
         ]
       },
-      "first": { "type": "slot", "label": "First column", "allow": ["Markdown", "Photo", "Gallery", "File", "TripFacts"] },
-      "second": { "type": "slot", "label": "Second column", "allow": ["Markdown", "Photo", "Gallery", "File", "TripFacts"] },
-      "third": { "type": "slot", "label": "Third column", "allow": ["Markdown", "Photo", "Gallery", "File", "TripFacts"] }
+      "first": { "type": "slot", "label": "First column", "allow": ["Markdown", "Photo", "Gallery", "File", "Track", "TripFacts"] },
+      "second": { "type": "slot", "label": "Second column", "allow": ["Markdown", "Photo", "Gallery", "File", "Track", "TripFacts"] },
+      "third": { "type": "slot", "label": "Third column", "allow": ["Markdown", "Photo", "Gallery", "File", "Track", "TripFacts"] }
     }
   },
   "Section": {
@@ -96,7 +135,7 @@
           { "value": "wide", "label": "Wide" }
         ]
       },
-      "content": { "type": "slot", "label": "Content", "allow": ["Markdown", "Photo", "Gallery", "Columns", "File", "TripFacts"] }
+      "content": { "type": "slot", "label": "Content", "allow": ["Markdown", "Photo", "Gallery", "Columns", "File", "Track", "TripFacts"] }
     }
   },
   "TripFacts": {

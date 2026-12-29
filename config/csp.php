@@ -1,5 +1,6 @@
 <?php
 
+use App\Csp\MapImages;
 use Spatie\Csp\Presets\Basic;
 use Spatie\Csp\Presets\CloudflareWebAnalytics;
 
@@ -12,5 +13,6 @@ return [
     'presets' => [
         Basic::class,
         CloudflareWebAnalytics::class,
+        MapImages::class,
     ],
 ];
