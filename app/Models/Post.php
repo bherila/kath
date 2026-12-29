@@ -73,7 +73,7 @@ class Post extends Model
                 if ($target->isPublished()) {
                     $target->preserveLiveVersion();
                 }
-                $target->forceFill(['published_at' => null, 'draft_revision' => $target->draft_revision + 1])->save();
+                $target->forceFill(['published_at' => null, 'draft_changed_at' => now(), 'draft_revision' => $target->draft_revision + 1])->save();
             }
         }, 3);
     }
@@ -108,7 +108,7 @@ class Post extends Model
 
         // The base query leaves updated_at alone: readers' copy has not changed.
         $saved = self::query()->whereKey($this->id)->where('draft_revision', $revision)->toBase()
-            ->update(['draft' => $draft, 'draft_html' => $html, 'draft_revision' => $revision + 1, 'last_block_revision' => $revision + 1]);
+            ->update(['draft' => $draft, 'draft_html' => $html, 'draft_changed_at' => now(), 'draft_revision' => $revision + 1, 'last_block_revision' => $revision + 1]);
         if ($saved === 1) {
             return $revision + 1;
         }
@@ -182,6 +182,7 @@ class Post extends Model
             'draft' => $blocks,
             'draft_html' => $html,
             'draft_revision' => $next,
+            'draft_changed_at' => now(),
             'published_revision' => $discard ? $next : $this->published_revision,
         ])->save();
     }
@@ -410,6 +411,7 @@ class Post extends Model
             'published_at' => 'datetime',
             'draft' => 'array',
             'draft_details' => 'array',
+            'draft_changed_at' => 'datetime',
             'last_block_revision' => 'integer',
             'draft_revision' => 'integer',
             'published_revision' => 'integer',

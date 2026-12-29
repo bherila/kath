@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Admin\AnalyticsController;
+use App\Http\Controllers\Admin\ContentHealthController;
 use App\Http\Controllers\Admin\ContentIndexController;
 use App\Http\Controllers\Admin\DetailController;
 use App\Http\Controllers\Admin\DraftController;
@@ -41,6 +42,9 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'can:edit-site'])->g
     Route::get('/analytics/{post}', AnalyticsController::class)->name('analytics.show');
     Route::get('/menus', [MenuController::class, 'index'])->name('menus.index');
     Route::put('/menus', [MenuController::class, 'update'])->name('menus.update');
+    Route::get('/health', [ContentHealthController::class, 'index'])->name('health.index');
+    Route::post('/health/{key}', [ContentHealthController::class, 'ignore'])->where('key', '[0-9a-f]{64}')->name('health.ignore');
+    Route::delete('/health/{key}', [ContentHealthController::class, 'restore'])->where('key', '[0-9a-f]{64}')->name('health.restore');
     Route::get('/pages', ContentIndexController::class)->name('pages.index');
     Route::get('/pages/create', [PageController::class, 'create'])->name('pages.create');
     Route::post('/pages', [PageController::class, 'store'])->name('pages.store');
