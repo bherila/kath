@@ -3,14 +3,30 @@
 namespace App\Rules;
 
 use App\Models\Post;
+use App\Models\SiteSettings;
+use Illuminate\Support\Facades\Route;
 use Illuminate\Validation\Rule;
 
 final class PagePath
 {
+    /** @return list<string> Also protect static directories and retired routes. */
+    public static function reserved(): array
+    {
+        $segments = ['build', 'storage', 'wedding'];
+        foreach (Route::getRoutes() as $route) {
+            $first = explode('/', $route->uri())[0];
+            if ($first !== '' && ! str_contains($first, '{')) {
+                $segments[] = $first;
+            }
+        }
+
+        return $segments;
+    }
+
     /** The same rules apply when saving, restoring and publishing. */
     public static function rules(?Post $page): array
     {
-        $reserved = ['admin', 'blog', 'contact', 'login', 'logout', 'oauth', 'media', 'files', 'tracks', 'build', 'storage', 'up', 'wedding', ...array_keys(config('site.categories'))];
+        $reserved = [...self::reserved(), ...array_keys(SiteSettings::categories())];
 
         return [
             'bail', 'required', 'string', 'max:190',

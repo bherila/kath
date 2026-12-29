@@ -3,6 +3,7 @@
 namespace App\Blocks;
 
 use App\Models\Post;
+use App\Models\SiteSettings;
 use Dom\HTMLDocument;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
@@ -16,7 +17,7 @@ final class TripLists
     private const COLUMNS = ['id', 'slug', 'title', 'summary', 'happened_on'];
 
     /** @return array<string, array{type:string, props:array}> */
-    private static function lists(array $tree): array
+    public static function lists(array $tree): array
     {
         $lists = [];
         foreach ($tree as $item) {
@@ -48,7 +49,7 @@ final class TripLists
     public static function editor(Post $source): array
     {
         return [
-            'categories' => config('site.categories'),
+            'categories' => SiteSettings::categories(),
             'related' => $source->categories ?? [],
             'trips' => self::trips($source)->newestFirst()->get(['id', 'title', 'categories', 'happened_on'])
                 ->map(fn (Post $trip) => [
@@ -104,7 +105,7 @@ final class TripLists
         }
 
         foreach ($lists as $list) {
-            if ($list['type'] === 'CategoryPosts' && ! array_key_exists($list['props']['category'], config('site.categories'))) {
+            if ($list['type'] === 'CategoryPosts' && ! array_key_exists($list['props']['category'], SiteSettings::categories())) {
                 throw ValidationException::withMessages(['links' => 'Choose a category for each category list before publishing.']);
             }
             if ($list['type'] === 'FeaturedTrips' && $list['props']['trips'] === []) {
@@ -170,7 +171,7 @@ final class TripLists
         $query = self::trips($source)->newestFirst();
         if ($list['type'] === 'CategoryPosts') {
             $category = $list['props']['category'];
-            if (! array_key_exists($category, config('site.categories'))) {
+            if (! array_key_exists($category, SiteSettings::categories())) {
                 return collect();
             }
             $query->inCategory($category);

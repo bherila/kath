@@ -1,7 +1,7 @@
 @extends('layouts.app')
 
 @section('title', $name)
-@section('description', "{$name} posts from ".config('site.name').'.')
+@section('description', "{$name} posts from ".\App\Models\SiteSettings::read()['name'].'.')
 
 @section('content')
     <h1 class="page-title">{{ $name }}</h1>

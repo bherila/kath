@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\SiteSettings;
 use App\Models\Upload;
 use App\Uploads\Gpx;
 use Illuminate\Http\Response;
@@ -43,7 +44,7 @@ class UploadController extends Controller
         abort_unless(Upload::disk()->exists(Upload::trackPath($key)), 404);
         ['lines' => $lines] = json_decode((string) Upload::disk()->get(Upload::trackPath($key)), true, flags: JSON_THROW_ON_ERROR);
 
-        return response(Gpx::write($lines, config('site.name')), headers: [
+        return response(Gpx::write($lines, SiteSettings::read()['name']), headers: [
             'Content-Type' => 'application/gpx+xml',
             'Content-Disposition' => 'attachment; filename="track.gpx"',
             'X-Content-Type-Options' => 'nosniff',

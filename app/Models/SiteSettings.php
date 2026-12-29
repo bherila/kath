@@ -1,0 +1,87 @@
+<?php
+
+namespace App\Models;
+
+use App\Rules\CategoryChanges;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
+
+final class SiteSettings
+{
+    public const LIGHT = '#1f5a4c';
+
+    public const DARK = '#7cc7b1';
+
+    /** Read only when needed, once per request. Artisan can boot before the table exists. */
+    public static function read(): array
+    {
+        return request()->attributes->get(self::class) ?? self::remember(DB::table('site_settings')->find(1));
+    }
+
+    /** Shared by content writes from validation through commit. Settings saves take the exclusive lock. */
+    public static function lock(): array
+    {
+        return self::remember(DB::table('site_settings')->sharedLock()->find(1));
+    }
+
+    private static function remember(object $row): array
+    {
+        $settings = [
+            'revision' => (int) $row->revision, 'preview_key' => $row->preview_key,
+        ] + json_decode($row->settings ?? '{}', true, flags: JSON_THROW_ON_ERROR) + [
+            'name' => config('site.name'), 'tagline' => config('site.tagline'), 'categories' => config('site.categories'),
+            'accent_light' => self::LIGHT, 'accent_dark' => self::DARK,
+            'social' => [], 'description' => null, 'preview_width' => null,
+        ];
+        request()->attributes->set(self::class, $settings);
+
+        return $settings;
+    }
+
+    /** @return array<string,string> Address to label in display order */
+    public static function categories(): array
+    {
+        return self::read()['categories'];
+    }
+
+    public static function previewKey(): ?string
+    {
+        // A deletion must read the current value again under the upload lock.
+        return DB::table('site_settings')->where('id', 1)->value('preview_key');
+    }
+
+    public static function usesUpload(string $key): bool
+    {
+        return self::previewKey() === $key;
+    }
+
+    public static function save(array $data): void
+    {
+        DB::transaction(function () use ($data): void {
+            $row = DB::table('site_settings')->lockForUpdate()->find(1);
+            if ((int) $data['revision'] !== (int) $row->revision) {
+                throw ValidationException::withMessages(['revision' => 'Settings changed in another tab. Reload this page before saving.']);
+            }
+
+            $key = $data['preview_key'] ?? null;
+            $photo = $key ? Upload::query()->where('key', $key)->where('kind', 'photo')->lockForUpdate()->first() : null;
+            if ($key && ! $photo?->widths) {
+                throw ValidationException::withMessages(['preview_key' => 'Choose an available photo from the media library.']);
+            }
+
+            $categories = array_column($data['categories'], 'label', 'slug');
+            CategoryChanges::check(self::remember($row)['categories'], $categories);
+            $settings = [
+                'name' => $data['name'], 'tagline' => $data['tagline'], 'description' => $data['description'] ?? null,
+                'accent_light' => $data['accent_light'], 'accent_dark' => $data['accent_dark'],
+                'social' => $data['social'] ?? [], 'categories' => $categories,
+                'preview_width' => $photo ? max($photo->widths) : null,
+            ];
+            DB::table('site_settings')->where('id', 1)->update([
+                'settings' => json_encode($settings, JSON_THROW_ON_ERROR),
+                'preview_key' => $key, 'revision' => $row->revision + 1,
+            ]);
+        }, 3);
+        request()->attributes->remove(self::class);
+    }
+}

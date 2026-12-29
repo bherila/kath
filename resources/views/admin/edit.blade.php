@@ -87,7 +87,7 @@
                     <fieldset @if ($categoryError) aria-describedby="categories-error" @endif>
                         <legend class="field-label">Categories</legend>
                         <div class="mt-2 flex flex-wrap gap-x-6 gap-y-3">
-                            @foreach (config('site.categories') as $slug => $name)
+                            @foreach (\App\Models\SiteSettings::categories() as $slug => $name)
                                 <label class="flex items-center gap-2"><input type="checkbox" name="categories[]" value="{{ $slug }}" class="size-4 accent-primary" @checked(in_array((string) $slug, $chosen, true))> {{ $name }}</label>
                             @endforeach
                         </div>

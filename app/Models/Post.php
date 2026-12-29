@@ -198,6 +198,8 @@ class Post extends Model
                 $details = $post->draftCopy()->details();
                 if ($post->isPage()) {
                     PagePath::check($post, $details['page_path']);
+                } elseif (array_diff($details['categories'], array_keys(SiteSettings::categories()))) {
+                    throw ValidationException::withMessages(['categories' => 'This draft uses a removed category. Choose current categories and save the details before publishing.']);
                 }
                 PageLinks::publish($post, $post->draft ?? [], $post->draft_html);
                 if ($post->isPublished() && $post->hasUnpublishedChanges()) {
@@ -366,7 +368,7 @@ class Post extends Model
     /** @return array<string, string> Slug => name, in menu order */
     public function categoryNames(): array
     {
-        return array_intersect_key(config('site.categories'), array_flip($this->categories));
+        return array_intersect_key(SiteSettings::categories(), array_flip($this->categories));
     }
 
     /**

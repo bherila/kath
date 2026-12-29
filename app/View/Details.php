@@ -2,6 +2,8 @@
 
 namespace App\View;
 
+use App\Models\SiteSettings;
+
 class Details
 {
     public const LABELS = [
@@ -13,7 +15,7 @@ class Details
     {
         return match ($key) {
             'peaks' => implode("\n", array_map(fn ($peak) => $peak['name'].', '.number_format($peak['elevation']), $value)),
-            'categories' => implode(', ', array_map(fn ($slug) => config('site.categories')[$slug] ?? $slug, $value)),
+            'categories' => implode(', ', array_map(fn ($slug) => SiteSettings::categories()[$slug] ?? $slug, $value)),
             default => (string) $value,
         };
     }

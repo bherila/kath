@@ -1,7 +1,8 @@
 @php
-    $siteName = config('site.name');
+    $site = \App\Models\SiteSettings::read();
+    $siteName = $site['name'];
     $pageTitle = trim($__env->yieldContent('title'));
-    $description = trim($__env->yieldContent('description')) ?: config('site.tagline');
+    $description = trim($__env->yieldContent('description')) ?: ($site['description'] ?: $site['tagline']);
 @endphp
 <!DOCTYPE html>
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
@@ -20,7 +21,10 @@
         <meta property="og:title" content="{{ $pageTitle === '' ? $siteName : html_entity_decode($pageTitle, ENT_QUOTES) }}">
         <meta property="og:description" content="{{ html_entity_decode($description, ENT_QUOTES) }}">
         <meta property="og:url" content="{{ url()->current() }}">
-        <meta name="twitter:card" content="summary">
+        @if ($site['preview_key'])
+            <meta property="og:image" content="{{ route('media', [$site['preview_key'], $site['preview_width']]) }}">
+        @endif
+        <meta name="twitter:card" content="{{ $site['preview_key'] ? 'summary_large_image' : 'summary' }}">
     @endif
     {{-- Runs before the page is drawn, so a dark-mode visitor never sees a white flash. --}}
     <script @cspNonce>
@@ -38,6 +42,7 @@
         })();
     </script>
     @vite(['resources/css/app.css'])
+    @include('partials.accents')
     @stack('scripts')
 </head>
 <body class="flex min-h-screen flex-col">
@@ -80,6 +85,13 @@
                 @endcan
             </nav>
             @unless (request()->routeIs('admin.*'))
+                @if ($site['social'])
+                    <nav aria-label="Social links" class="flex flex-wrap gap-x-5 gap-y-2">
+                        @foreach ($site['social'] as $profile)
+                            <a href="{{ $profile['url'] }}" rel="me noreferrer">{{ $profile['label'] }}</a>
+                        @endforeach
+                    </nav>
+                @endif
                 @include('partials.reader-privacy')
             @endunless
         </div>
