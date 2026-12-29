@@ -18,7 +18,11 @@
 
 @section('content')
     <div class="{{ $post->exists ? '' : 'mx-auto max-w-2xl' }} wrap-anywhere">
-        <p><a href="{{ route($page ? 'admin.pages.index' : 'admin.posts.index') }}" class="link">All {{ $kind }}s</a></p>
+        <p class="flex flex-wrap gap-x-5"><a href="{{ route($page ? 'admin.pages.index' : 'admin.posts.index') }}" class="link">All {{ $kind }}s</a>
+            @if ($post->exists)
+                <a href="{{ route('admin.analytics.show', $post) }}" class="link">View analytics</a>
+            @endif
+        </p>
         <h1 class="page-title mt-2">{{ $heading }}</h1>
 
         @include('admin.status')

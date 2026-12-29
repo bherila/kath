@@ -1,13 +1,14 @@
 @php
     // Standalone pages share post detail and version routes.
     $editingPages = request()->routeIs('admin.pages.*') || request()->route('post')?->isPage();
+    $section = request()->routeIs('admin.analytics.*') ? 'analytics' : ($editingPages ? 'pages' : 'posts');
 @endphp
 <div class="border-b border-border bg-muted">
     <nav aria-label="Editing" class="mx-auto flex max-w-5xl flex-wrap items-center px-1 text-sm sm:px-3">
-        @foreach (['posts' => 'Posts', 'pages' => 'Pages'] as $key => $label)
+        @foreach (['posts' => 'Posts', 'pages' => 'Pages', 'analytics' => 'Analytics'] as $key => $label)
             <a href="{{ route('admin.'.$key.'.index') }}"
                class="inline-flex min-h-11 items-center border-b-[3px] border-transparent px-3 pt-[3px] font-medium text-muted-foreground hover:text-foreground aria-[current=page]:border-primary aria-[current=page]:font-semibold aria-[current=page]:text-foreground"
-               @if ($key === ($editingPages ? 'pages' : 'posts')) aria-current="page" @endif>{{ $label }}</a>
+               @if ($key === $section) aria-current="page" @endif>{{ $label }}</a>
         @endforeach
         <div class="ml-auto flex items-center gap-4 px-3">
             <a href="{{ route('home') }}" class="link inline-flex min-h-11 items-center">View site</a>

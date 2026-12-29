@@ -77,6 +77,9 @@
                     <a href="{{ route('admin.posts.index') }}">Edit posts</a>
                 @endcan
             </nav>
+            @unless (request()->routeIs('admin.*'))
+                @include('partials.reader-privacy')
+            @endunless
         </div>
     </footer>
 

@@ -14,6 +14,7 @@ hold photos, galleries, attachments and maps of GPX tracks. This is phases 1 to 
 | `/` | Published homepage or, by default, the latest posts |
 | `/blog`, `/blog/{post}` | All posts, newest trip first, and each post |
 | `/14ers`, `/trail-running`, `/backpacking`, `/skiing`, `/adventure-travel` | Category pages. `/14ers` also lists the peaks climbed |
+| `/admin/analytics` | Daily readership and rankings for editors, with reports for individual posts and pages |
 | `/admin/pages` | Standalone pages and the homepage |
 | `/admin` | Where editors write, publish and delete posts |
 | `/login` | Goes to `id.bherila.net` to sign in |
@@ -302,6 +303,16 @@ says.
 
 The hosting platform handles CMS backups. Launch work includes real posts. See
 [the plan](docs/cms-plan.md).
+
+## Reader analytics
+
+Editors can open Analytics from the editing menu or follow the Analytics link beside a post or page. The 7, 30 and 90 day windows include today in UTC. Each report compares views with the preceding equal period and shows a daily breakdown. Counts start at deployment. A page keeps its history across title and address changes. Deleted content still contributes to historical totals.
+
+Successful public document navigations count on the original GET. Reloads can count again. Requests without document navigation headers, known bots, prefetches, editor visits, drafts, redirects, errors, media and admin pages are excluded. The write runs after the response. Failed writes leave the page usable and undercount views.
+
+The footer offers an optional 30-day host-only browser cookie. Do Not Track and Global Privacy Control suppress identifier processing while anonymous views still count. Separate keyed HyperLogLog estimates for each day and content ID, and for the site as a whole, cover only opted-in browsers. Estimates have typical error around 3% for large samples. Do not sum them across days or articles. The counters contain no event log, raw identifiers, IP addresses, query strings or referrers.
+
+The scheduler clears earlier days’ registers and expires daily totals older than a year at 00:05 UTC. The first recorded visit each day also runs cleanup. The release check requires the `daily_page_views` migration.
 
 ## CI and deployment
 

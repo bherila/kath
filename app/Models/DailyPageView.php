@@ -1,0 +1,60 @@
+<?php
+
+namespace App\Models;
+
+use App\Analytics\DailyEstimate;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\DB;
+
+final class DailyPageView extends Model
+{
+    public $timestamps = false;
+
+    public static function subject(Post $post): string
+    {
+        return ($post->isPage() ? 'page:' : 'post:').$post->getKey();
+    }
+
+    public static function record(string $day, string $subject, ?string $browser): void
+    {
+        // Lock in the same order. A site-wide estimate cannot be obtained
+        // by adding the counts of readers visiting multiple articles.
+        $first = DB::transaction(static function () use ($day, $subject, $browser): bool {
+            $first = self::incrementViews($day, 'site', $browser);
+            self::incrementViews($day, $subject, $browser);
+
+            return $first;
+        }, 3);
+
+        // Also clean up at the first view of each day if cron is unavailable.
+        if ($first) {
+            self::discardExpired();
+        }
+    }
+
+    private static function incrementViews(string $day, string $subject, ?string $browser): bool
+    {
+        $key = compact('day', 'subject');
+        $affected = self::query()->upsert([$key + ['views' => 1]], ['day', 'subject'], [
+            'views' => DB::raw('views + 1'),
+        ]);
+
+        if ($browser !== null) {
+            $row = self::query()->where($key)->lockForUpdate()->firstOrFail();
+            $row->opted_in_views++;
+            $row->registers = DailyEstimate::add($row->registers, $day, $subject, $browser);
+            $row->browsers = min($row->opted_in_views, DailyEstimate::count($row->registers));
+            $row->save();
+        }
+
+        // MariaDB reports one affected row for an insert and two for an update.
+        return $affected === 1;
+    }
+
+    public static function discardExpired(): void
+    {
+        $today = now('UTC')->startOfDay();
+        self::query()->where('day', '<', $today->toDateString())->whereNotNull('registers')->update(['registers' => null]);
+        self::query()->where('day', '<', $today->subYearNoOverflow()->toDateString())->delete();
+    }
+}

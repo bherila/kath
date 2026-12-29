@@ -25,7 +25,8 @@ class VerifyRelease extends Command
             return self::FAILURE;
         }
 
-        if (! Schema::hasColumns('posts', ['draft_details', 'last_block_revision']) ||
+        if (! Schema::hasColumns('daily_page_views', ['day', 'subject', 'views', 'opted_in_views', 'browsers', 'registers']) ||
+            ! Schema::hasColumns('posts', ['draft_details', 'last_block_revision']) ||
             ! Schema::hasColumn('post_versions', 'details') || ! $this->addressesMatch()) {
             $this->error('The CMS schema or page address history is incomplete.');
 
