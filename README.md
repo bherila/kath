@@ -17,7 +17,6 @@ hold photos, galleries, attachments and maps of GPX tracks. This is phases 1 to 
 | `/admin` | Where editors write, publish and delete posts |
 | `/login` | Goes to `id.bherila.net` to sign in |
 | `/contact` | A "coming soon" page |
-| `/wedding` | A link to the wedding gallery, which is a separate site |
 | `/sitemap.xml`, `/up` | Sitemap and health check |
 
 ## Stack
@@ -252,15 +251,11 @@ the config cache. The deploy job runs only when the `DEPLOY_ENABLED` variable is
   `htaccess-append.txt` first. Without it every page returns a 500 while the
   workflow still reports success.
 
-## Wedding gallery
+## Retained upload data
 
-The wedding photos, guest uploads and ceremony video live on a separate site, a
-[Vora](https://github.com/bherila/vora) instance. Here, `/wedding` only links to it.
-The hub that used to run on this site was removed in December 2026.
-
-**Do not delete the old storage buckets or the `wedding_uploads` table** because the code
-is gone. The gallery may have adopted the original buckets rather than copying them. The
-three `wedding_uploads` migrations stay so that the history matches production.
+The former gallery has moved to a separate site. Keep the original storage
+buckets, the `wedding_uploads` table and its three migrations. The gallery may
+still use the buckets, and the migration history must match production.
 
 ### Deploying the Event gallery
 

@@ -21,8 +21,6 @@ return [
         'adventure-travel' => 'Adventure travel',
     ],
 
-    'wedding_url' => 'https://wedding.higham.net/events',
-
     // Account IDs from the sign-in provider, separated by commas. Nobody can sign
     // in while this is empty. Someone who is refused is shown their own ID.
     'editors' => array_values(array_filter(array_map(

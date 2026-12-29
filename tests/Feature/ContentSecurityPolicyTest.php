@@ -29,7 +29,6 @@ class ContentSecurityPolicyTest extends TestCase
             'blog' => ['/blog'],
             'category' => ['/14ers'],
             'contact' => ['/contact'],
-            'wedding' => ['/wedding'],
         ];
     }
 

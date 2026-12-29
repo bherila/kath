@@ -67,7 +67,6 @@
             <span>© {{ date('Y') }} {{ $siteName }}</span>
             <nav aria-label="Footer" class="flex flex-wrap gap-x-5 gap-y-2">
                 <a href="{{ route('contact') }}">Contact</a>
-                <a href="{{ route('wedding') }}">Wedding</a>
                 @can('edit-site')
                     <a href="{{ route('admin.posts.index') }}">Edit posts</a>
                 @endcan
