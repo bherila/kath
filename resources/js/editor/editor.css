@@ -7,3 +7,31 @@
 #editor textarea {
   min-height: 24rem;
 }
+
+.page-links {
+  display: grid;
+  gap: 0.6rem;
+  font-size: 0.875rem;
+  line-height: 1.5;
+  min-width: 0;
+}
+
+.page-links :is(textarea, select) {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  padding: 0.5rem;
+  border: 1px solid var(--field);
+  border-radius: 0.375rem;
+  font: inherit;
+  color: var(--foreground);
+  background: var(--card);
+}
+
+.page-links button {
+  justify-self: start;
+}
+
+.page-links p {
+  font-size: 0.8125rem;
+}

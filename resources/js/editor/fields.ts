@@ -1,6 +1,7 @@
 import type { Field } from '@puckeditor/core';
 
 import blocks from './blocks.json';
+import { MarkdownField } from './PageLinks';
 import { FileField, PhotoField, PhotosField, TrackField } from './UploadFields';
 
 interface TextDefinition {
@@ -51,7 +52,10 @@ export const definitions = blocks as unknown as Record<BlockType, BlockDefinitio
 export function buildFields({ fields }: BlockDefinition): Record<string, Field> {
   return Object.fromEntries(
     Object.entries(fields).map(([name, field]) => {
-      if (field.type === 'text' || field.type === 'textarea') {
+      if (field.type === 'textarea') {
+        return [name, { ...field, type: 'custom', key: 'markdown', render: MarkdownField } as unknown as Field];
+      }
+      if (field.type === 'text') {
         // Puck has no length limit. The server checks it and names the field.
         const { max: _max, ...rest } = field;
         return [name, rest as Field];

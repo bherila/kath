@@ -3,6 +3,7 @@ import { type ReactNode, useMemo, useRef, useSyncExternalStore } from 'react';
 
 import { config } from './blocks';
 import { DraftSaver, type SaveState } from './DraftSaver';
+import { type PageTarget, Targets } from './PageLinks';
 import { sendDraft } from './sendDraft';
 import { signStyles } from './signStyles';
 import { toHtml } from './toHtml';
@@ -18,6 +19,7 @@ export interface EditorSettings {
   previewUrl: string;
   detailsUrl: string;
   uploads: UploadSettings;
+  targets: PageTarget[];
 }
 
 const PHASE_TEXT: Record<SaveState['phase'], string> = {
@@ -81,7 +83,11 @@ export function Editor({ settings, nonce }: EditorProps) {
   );
   const data = useMemo(() => ({ root: {}, content: settings.blocks }), [settings]);
 
-  return <Puck config={config} data={data} onChange={onChange} overrides={overrides} viewports={VIEWPORTS} headerTitle={settings.title} />;
+  return (
+    <Targets.Provider value={settings.targets}>
+      <Puck config={config} data={data} onChange={onChange} overrides={overrides} viewports={VIEWPORTS} headerTitle={settings.title} />
+    </Targets.Provider>
+  );
 }
 
 interface CanvasProps {

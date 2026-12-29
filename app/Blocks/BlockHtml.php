@@ -19,7 +19,7 @@ final class BlockHtml
     public static function clean(string $html): string
     {
         $config = (new HtmlSanitizerConfig)
-            ->allowElement('a', ['href', 'title'])
+            ->allowElement('a', ['href', 'title', 'data-page'])
             ->allowElement('ol', ['start'])
             ->allowElement('img', ['src', 'srcset', 'sizes', 'width', 'height', 'alt', 'loading', 'decoding'])
             ->allowRelativeMedias()

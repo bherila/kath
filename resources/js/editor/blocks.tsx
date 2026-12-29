@@ -1,6 +1,6 @@
 import type { Config, SlotComponent } from '@puckeditor/core';
 import { type ReactNode, useEffect, useRef } from 'react';
-import ReactMarkdown from 'react-markdown';
+import ReactMarkdown, { defaultUrlTransform } from 'react-markdown';
 
 import { showTrack } from '../track/showTrack';
 import { formatFeet, formatMiles } from '../track/track';
@@ -34,7 +34,17 @@ function Markdown({ text, puck }: MarkdownProps) {
   return (
     <div className="block-text">
       {/* The post title is the page's only h1. Photos get their own block. */}
-      <ReactMarkdown components={{ h1: 'h2' }} disallowedElements={['img']}>
+      <ReactMarkdown
+        urlTransform={(url) => url.startsWith('page:') ? url : defaultUrlTransform(url)}
+        components={{
+          h1: 'h2',
+          a: ({ href, title, children }) =>
+            href?.startsWith('page:')
+              ? <a data-page={href.slice(5)} title={title}>{children}</a>
+              : <a href={href} title={title}>{children}</a>,
+        }}
+        disallowedElements={['img']}
+      >
         {text}
       </ReactMarkdown>
     </div>

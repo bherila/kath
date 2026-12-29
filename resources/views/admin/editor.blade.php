@@ -5,7 +5,8 @@
         'revision' => $post->draft_revision,
         'isPublished' => $post->isPublished(),
         'saveUrl' => route('admin.posts.draft', $post, false),
-        'previewUrl' => route('blog.show', [$post, 'draft' => 1], false),
+        'previewUrl' => $post->publicPath().'?draft=1',
+        'targets' => \App\Blocks\PageLinks::choices(),
         'detailsUrl' => route('admin.posts.edit', $post, false),
         'uploads' => [
             'photosUrl' => route('admin.photos.store', absolute: false),
