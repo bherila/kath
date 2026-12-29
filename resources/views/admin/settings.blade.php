@@ -180,7 +180,7 @@
                 more.hidden = true;
                 status.textContent = 'Looking for photos…';
                 try {
-                    const url = new URL(@js(url('/admin/media/pick')));
+                    const url = new URL(@js(route('admin.media.pick')));
                     url.search = new URLSearchParams({kind:'photo', q:search.value, page:number});
                     const response = await fetch(url, {signal:controller.signal, headers:{Accept:'application/json'}});
                     if (!response.ok) throw new Error();

@@ -67,6 +67,10 @@ class SiteSettingsTest extends TestCase
             ->assertSee('#144933')->assertSee('#90eaba')->assertSee('https://club.example.test/')
             ->assertSee("/media/{$key}/960.webp")->assertSeeInOrder(['Paddling', 'High peaks']);
         $this->assertTrue(SiteSettings::usesUpload($key));
+        $photo = Upload::where('key', $key)->firstOrFail();
+        $this->get('/admin/media/'.$photo->id)->assertOk()->assertSee('Default preview image');
+        $this->delete('/admin/media/'.$photo->id, ['confirm' => '1', 'history' => '1'])->assertSessionHasErrors('media');
+        $this->assertFalse($photo->refresh()->trashed());
         $this->get('/14ers')->assertOk()->assertSee('High peaks');
         $this->get('/canoes')->assertOk()->assertSee('Paddling');
         Post::factory()->create(['categories' => ['canoes']]);

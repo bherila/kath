@@ -74,7 +74,7 @@ final class MediaUsage
                 $index->aliases[$variant['key']] = $track->key;
             }
         }
-        if (class_exists(SiteSettings::class) && ($preview = SiteSettings::previewKey())) {
+        if ($preview = SiteSettings::previewKey()) {
             $index->record([$preview], $only, 'settings', 'Settings', 'Default preview image', 'admin.settings.index', []);
         }
 

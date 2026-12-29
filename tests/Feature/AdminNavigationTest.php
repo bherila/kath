@@ -48,6 +48,18 @@ class AdminNavigationTest extends TestCase
         }
     }
 
+    public function test_each_site_tool_marks_only_its_own_navigation_link(): void
+    {
+        $this->actingAs($this->editor);
+        foreach (['menus', 'media', 'settings', 'health', 'analytics'] as $key) {
+            $response = $this->get('/admin/'.$key)->assertOk();
+            $document = HTMLDocument::createFromString($response->getContent(), LIBXML_NOERROR, 'UTF-8');
+            $current = $document->querySelectorAll('nav[aria-label="Editing"] [aria-current="page"]');
+            $this->assertCount(1, $current);
+            $this->assertSame(route('admin.'.$key.'.index'), $current->item(0)->getAttribute('href'));
+        }
+    }
+
     public function test_list_filters_match_publication_state_for_both_content_types(): void
     {
         $this->actingAs($this->editor);

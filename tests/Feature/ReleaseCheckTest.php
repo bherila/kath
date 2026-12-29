@@ -48,4 +48,10 @@ class ReleaseCheckTest extends TestCase
         DB::table('migrations')->where('migration', '2027_01_03_000000_version_post_details')->delete();
         $this->artisan('release:verify')->assertFailed();
     }
+
+    public function test_missing_editor_defaults_stop_a_release_before_rendering(): void
+    {
+        DB::table('site_menus')->delete();
+        $this->artisan('release:verify')->assertFailed();
+    }
 }
