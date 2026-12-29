@@ -68,3 +68,12 @@ test('internal Markdown links keep a stable marker in saved HTML, including insi
   expect([...element.querySelectorAll('a[href]')].map((a) => a.getAttribute('href'))).toEqual(['https://example.test', 'mailto:hi@example.test', '#top']);
   expect(element.innerHTML).not.toContain('href="page:');
 });
+
+test('live lists persist only their block ID, even inside columns', () => {
+  const first = ['LatestPosts', 'FeaturedTrips', 'CategoryPosts', 'RelatedPosts'].map((type, index) => ({
+    type, props: { id: 'list-' + index, heading: 'Never store this', limit: '4', trips: ['13'], category: 'skiing' },
+  }));
+  const element = page([{ type: 'Columns', props: { id: 'wrap', layout: 'equal', first, second: [], third: [] } }]);
+  expect([...element.querySelectorAll('[data-trip-list]')].map((item) => item.getAttribute('data-trip-list'))).toEqual(['list-0', 'list-1', 'list-2', 'list-3']);
+  expect(element.textContent).toBe('');
+});

@@ -110,7 +110,8 @@ To add a block, add both. If it uses an HTML tag that no block has used before, 
 tag in `app/Blocks/BlockHtml.php`.
 
 The editor saves the draft about a second after each change, both as a tree of blocks and
-as HTML. Laravel cleans the HTML and serves it as it is, so the server needs no Node.js.
+as HTML. Laravel cleans the HTML and resolves internal links and trip lists when someone
+visits the page. The server needs no Node.js.
 
 - Readers see the last published version until someone publishes again.
 - The title, date, summary, categories and peaks are separate. Changes to those show at once.
@@ -140,6 +141,27 @@ picture afresh, which leaves out its metadata, including where it was taken.
 **Attachments** can be PDF, Word, Excel, CSV or text files up to 20 MB. They are always
 served as downloads. Photos and ZIP files are refused as attachments, because they would
 keep any location data. Attachments are not altered, so check a document for private details.
+
+## Live trip lists
+
+Drag a list onto a page or post, including into a section or column. Give it an optional
+heading. Automatic lists show up to four posts by default. Set **Maximum posts** to
+change that, up to twelve.
+
+- **Latest posts** shows published trips in descending order of trip date.
+- **Posts by category** uses the category you choose.
+- **Related posts** finds trips that share any category with this trip. For a standalone
+  page such as the homepage, choose **Posts by category** instead.
+- **Featured trips** lets you choose up to twelve published trips and move them into
+  display order. A published selection appears as an incoming link on the trip's details
+  screen. Remove the selection and publish that change before taking the trip offline.
+
+The canvas uses the choices available when you opened the editor. **Preview** shows
+current results. Readers never see the current trip, standalone pages or empty lists.
+Only a marker goes into saved HTML. The list settings come from the version being
+viewed, and the cards always use current published titles, summaries and links.
+Automatic lists update as trips come and go. If a draft or restored version features
+a trip that is no longer available, remove or replace it before publishing.
 
 ## GPX tracks
 

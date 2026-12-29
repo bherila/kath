@@ -2,6 +2,7 @@ import type { Field } from '@puckeditor/core';
 
 import blocks from './blocks.json';
 import { MarkdownField } from './PageLinks';
+import { CategoryField, FeaturedField } from './TripLists';
 import { FileField, PhotoField, PhotosField, TrackField } from './UploadFields';
 
 interface TextDefinition {
@@ -38,7 +39,13 @@ interface UploadDefinition {
 
 const uploadFields = { photo: PhotoField, photos: PhotosField, file: FileField, track: TrackField };
 
-export type FieldDefinition = UploadDefinition | TextDefinition | NumberDefinition | ChoiceDefinition | SlotDefinition;
+interface TripDefinition {
+  type: 'category' | 'trips';
+  label: string;
+  max?: number;
+}
+
+export type FieldDefinition = TripDefinition | UploadDefinition | TextDefinition | NumberDefinition | ChoiceDefinition | SlotDefinition;
 
 export interface BlockDefinition {
   label: string;
@@ -52,6 +59,10 @@ export const definitions = blocks as unknown as Record<BlockType, BlockDefinitio
 export function buildFields({ fields }: BlockDefinition): Record<string, Field> {
   return Object.fromEntries(
     Object.entries(fields).map(([name, field]) => {
+      if (field.type === 'trips' || field.type === 'category') {
+        const render = field.type === 'trips' ? FeaturedField : CategoryField;
+        return [name, { ...field, type: 'custom', key: field.type, render } as unknown as Field];
+      }
       if (field.type === 'textarea') {
         return [name, { ...field, type: 'custom', key: 'markdown', render: MarkdownField } as unknown as Field];
       }
@@ -74,6 +85,7 @@ export function defaultProps({ fields }: BlockDefinition): Record<string, unknow
     Object.entries(fields).map(([name, field]) => {
       switch (field.type) {
         case 'slot':
+        case 'trips':
         case 'photos':
           return [name, []];
         case 'number':

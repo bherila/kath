@@ -6,6 +6,7 @@
         'isPublished' => $post->isPublished(),
         'saveUrl' => route('admin.posts.draft', $post, false),
         'previewUrl' => $post->publicPath().'?draft=1',
+        'tripLists' => \App\Blocks\TripLists::editor($post),
         'targets' => \App\Blocks\PageLinks::choices(),
         'detailsUrl' => route('admin.posts.edit', $post, false),
         'uploads' => [
