@@ -5,6 +5,7 @@ use App\Http\Controllers\Admin\ContentHealthController;
 use App\Http\Controllers\Admin\ContentIndexController;
 use App\Http\Controllers\Admin\DetailController;
 use App\Http\Controllers\Admin\DraftController;
+use App\Http\Controllers\Admin\MediaController;
 use App\Http\Controllers\Admin\MenuController;
 use App\Http\Controllers\Admin\PageController;
 use App\Http\Controllers\Admin\PostController;
@@ -63,6 +64,13 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'can:edit-site'])->g
 
     Route::get('/posts/{post}/editor', [DraftController::class, 'edit'])->name('posts.editor');
     Route::put('/posts/{post}/draft', [DraftController::class, 'update'])->name('posts.draft')->middleware(WithSiteCategories::class);
+
+    Route::get('/media', [MediaController::class, 'index'])->name('media.index');
+    Route::get('/media/pick', [MediaController::class, 'pick'])->name('media.pick');
+    Route::get('/media/{upload}/track', [MediaController::class, 'track'])->name('media.track');
+    Route::get('/media/{upload}', [MediaController::class, 'show'])->name('media.show');
+    Route::delete('/media/{upload}', [MediaController::class, 'destroy'])->name('media.destroy');
+    Route::post('/media/{id}/retry', [MediaController::class, 'retry'])->whereNumber('id')->name('media.retry');
 
     Route::post('/photos', [AdminUploadController::class, 'photo'])->name('photos.store');
     Route::post('/files', [AdminUploadController::class, 'file'])->name('files.store');

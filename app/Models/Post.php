@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Blocks\PageLinks;
 use App\Rules\PagePath;
+use App\Uploads\MediaUsage;
 use Database\Factories\PostFactory;
 use Illuminate\Database\Eloquent\Attributes\Scope;
 use Illuminate\Database\Eloquent\Builder;
@@ -104,22 +105,25 @@ class Post extends Model
      */
     public function saveDraft(array $blocks, string $html, int $revision): ?int
     {
-        $draft = json_encode($blocks, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE);
+        return DB::transaction(function () use ($blocks, $html, $revision): ?int {
+            MediaUsage::hold($blocks, $html);
+            $draft = json_encode($blocks, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE);
 
-        // The base query leaves updated_at alone: readers' copy has not changed.
-        $saved = self::query()->whereKey($this->id)->where('draft_revision', $revision)->toBase()
-            ->update(['draft' => $draft, 'draft_html' => $html, 'draft_changed_at' => now(), 'draft_revision' => $revision + 1, 'last_block_revision' => $revision + 1]);
-        if ($saved === 1) {
-            return $revision + 1;
-        }
+            // The base query leaves updated_at alone: readers' copy has not changed.
+            $saved = self::query()->whereKey($this->id)->where('draft_revision', $revision)->toBase()
+                ->update(['draft' => $draft, 'draft_html' => $html, 'draft_changed_at' => now(), 'draft_revision' => $revision + 1, 'last_block_revision' => $revision + 1]);
+            if ($saved === 1) {
+                return $revision + 1;
+            }
 
-        // The same save sent twice, because the first reply was lost, is not a conflict.
-        $this->refresh();
+            // The same save sent twice, because the first reply was lost, is not a conflict.
+            $this->refresh();
 
-        return $this->draft_revision === $revision + 1 && $this->last_block_revision === $this->draft_revision
-            && $this->draft === json_decode($draft, true) && $this->draft_html === $html
-            ? $this->draft_revision
-            : null;
+            return $this->draft_revision === $revision + 1 && $this->last_block_revision === $this->draft_revision
+                && $this->draft === json_decode($draft, true) && $this->draft_html === $html
+                ? $this->draft_revision
+                : null;
+        }, 3);
     }
 
     /** Only these public properties are versioned. The blog slug and content ID never change. */
@@ -175,6 +179,7 @@ class Post extends Model
 
     private function replaceDraft(array $details, ?array $blocks, ?string $html, bool $discard = false): void
     {
+        MediaUsage::hold($blocks, $html);
         $next = $this->draft_revision + 1;
         $this->timestamps = false;
         $this->forceFill([
@@ -201,6 +206,7 @@ class Post extends Model
                 } elseif (array_diff($details['categories'], array_keys(SiteSettings::categories()))) {
                     throw ValidationException::withMessages(['categories' => 'This draft uses a removed category. Choose current categories and save the details before publishing.']);
                 }
+                MediaUsage::hold($post->draft, $post->draft_html);
                 PageLinks::publish($post, $post->draft ?? [], $post->draft_html);
                 if ($post->isPublished() && $post->hasUnpublishedChanges()) {
                     $post->preserveLiveVersion();
@@ -303,14 +309,17 @@ class Post extends Model
     /** Replaces the draft's HTML, unless the draft has moved on since that revision. */
     public function refreshDraftHtml(string $html, int $revision): bool
     {
-        if (($this->draft ?? []) === [] && ($this->draft_html ?? '') !== '') {
-            // Rendering an empty block array cannot reproduce legacy HTML.
-            return $this->draft_revision === $revision;
-        }
+        return DB::transaction(function () use ($html, $revision): bool {
+            MediaUsage::hold(null, $html);
+            if (($this->draft ?? []) === [] && ($this->draft_html ?? '') !== '') {
+                // Rendering an empty block array cannot reproduce legacy HTML.
+                return $this->draft_revision === $revision;
+            }
 
-        return self::query()->whereKey($this->id)->where('draft_revision', $revision)->toBase()
-            ->update(['draft_html' => $html]) === 1
-            || self::query()->whereKey($this->id)->where('draft_revision', $revision)->exists();
+            return self::query()->whereKey($this->id)->where('draft_revision', $revision)->toBase()
+                ->update(['draft_html' => $html]) === 1
+                || self::query()->whereKey($this->id)->where('draft_revision', $revision)->exists();
+        }, 3);
     }
 
     /** Replaces a version's HTML, and what readers see if that is the version they get. */
@@ -326,6 +335,7 @@ class Post extends Model
             // Do not repopulate an empty publication during HTML refresh.
             $isLive = $post->isPublished() && ($post->html ?? '') !== '' && $post->versions()->where('published', true)->first()?->is($version);
             if ($isLive) {
+                MediaUsage::hold($version->blocks, $html);
                 PageLinks::publish($post, $version->blocks, $html);
                 // The base query leaves updated_at alone: the story has not changed.
                 self::query()->whereKey($post->id)->toBase()->update(['html' => $html]);

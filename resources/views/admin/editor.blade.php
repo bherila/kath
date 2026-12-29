@@ -10,6 +10,7 @@
         'reviewUrl' => route('admin.posts.review', $post, false),
         'detailsUrl' => route('admin.posts.edit', $post, false),
         'uploads' => [
+            'libraryUrl' => route('admin.media.pick', absolute: false),
             'photosUrl' => route('admin.photos.store', absolute: false),
             'filesUrl' => route('admin.files.store', absolute: false),
             'tracksUrl' => route('admin.tracks.store', absolute: false),

@@ -14,6 +14,11 @@ return [
     |
     */
 
+    'cloudflare' => [
+        'zone' => env('CLOUDFLARE_ZONE_ID'),
+        'token' => env('CLOUDFLARE_PURGE_TOKEN'),
+    ],
+
     'postmark' => [
         'token' => env('POSTMARK_TOKEN'),
     ],

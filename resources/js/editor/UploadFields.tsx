@@ -1,6 +1,7 @@
 import { FieldLabel, useGetPuck } from '@puckeditor/core';
 import type { ChangeEvent } from 'react';
 
+import { MediaPicker } from './MediaPicker';
 import { runUploads, useProgress } from './uploadProgress';
 import { type Attachment, explain, formatSize, type Photo, type Track, uploadAttachment, uploadPhoto, uploadSettings, uploadTrack } from './uploads';
 
@@ -27,25 +28,21 @@ function useUploadInto<T, V>(name: string, upload: (file: File) => Promise<T>, a
   const target = `${blockId}/${name}`;
   const progress = useProgress(target);
 
-  const start = (files: File[]) =>
-    runUploads(
-      target,
-      files,
-      async (file) => {
-        const uploaded = await upload(file);
-        const { dispatch, getItemById, getSelectorForId } = getPuck();
-        const block = getItemById(blockId);
-        const place = getSelectorForId(blockId);
-        // The block may have been deleted meanwhile.
-        if (block && place) {
-          const props = { ...block.props, [name]: add(block.props[name] as V, uploaded) };
-          dispatch({ type: 'replace', destinationIndex: place.index, destinationZone: place.zone, data: { ...block, props } });
-        }
-      },
-      explain,
-    );
+  const insert = (uploaded: T) => {
+    const { dispatch, getItemById, getSelectorForId } = getPuck();
+    const block = getItemById(blockId);
+    const place = getSelectorForId(blockId);
+    // The block may have been deleted meanwhile.
+    if (block && place) {
+      const props = { ...block.props, [name]: add(block.props[name] as V, uploaded) };
+      dispatch({ type: 'replace', destinationIndex: place.index, destinationZone: place.zone, data: { ...block, props } });
+    }
+  };
 
-  return { ...progress, start };
+  const start = (files: File[]) =>
+    runUploads(target, files, async (file) => insert(await upload(file)), explain);
+
+  return { ...progress, start, insert };
 }
 
 interface ChooserProps {
@@ -86,13 +83,14 @@ function thumbnail(photo: Photo): string {
 }
 
 export function PhotoField({ field, name, value, onChange }: FieldProps<Photo | null>) {
-  const { waiting, problem, start } = useUploadInto<Photo, Photo | null>(name, uploadPhoto, (_old, photo) => photo);
+  const { waiting, problem, start, insert } = useUploadInto<Photo, Photo | null>(name, uploadPhoto, (_old, photo) => photo);
 
   return (
     <FieldLabel label={field.label ?? ''} el="div">
       {value && <img src={thumbnail(value)} alt="" className="upload-photo" />}
       <div className="upload-row">
         <Chooser label={value ? 'Replace photo' : 'Choose a photo'} accept="image/*" waiting={waiting} problem={problem} onChoose={(files) => void start(files)} />
+        <MediaPicker kind="photo" disabled={waiting > 0} onPick={insert} />
         {value && (
           <button type="button" className="upload-button" onClick={() => onChange(null)}>
             Remove
@@ -104,7 +102,7 @@ export function PhotoField({ field, name, value, onChange }: FieldProps<Photo | 
 }
 
 export function PhotosField({ field, name, value: items, onChange }: FieldProps<GalleryItem[]>) {
-  const { waiting, problem, start } = useUploadInto<Photo, GalleryItem[]>(name, uploadPhoto, (old, photo) => [...old, { photo, alt: '', caption: '' }]);
+  const { waiting, problem, start, insert } = useUploadInto<Photo, GalleryItem[]>(name, uploadPhoto, (old, photo) => [...old, { photo, alt: '', caption: '' }]);
 
   const change = (index: number, text: Partial<GalleryItem>) => onChange(items.map((item, at) => (at === index ? { ...item, ...text } : item)));
   const move = (index: number, by: -1 | 1) => {
@@ -136,12 +134,13 @@ export function PhotosField({ field, name, value: items, onChange }: FieldProps<
         ))}
       </ol>
       <Chooser label={items.length > 0 ? 'Add more photos' : 'Choose photos'} accept="image/*" multiple waiting={waiting} problem={problem} onChoose={(files) => void start(files)} />
+      <MediaPicker kind="photo" disabled={waiting > 0} onPick={insert} />
     </FieldLabel>
   );
 }
 
 export function FileField({ field, name, value }: FieldProps<Attachment | null>) {
-  const { waiting, problem, start } = useUploadInto<Attachment, Attachment | null>(name, uploadAttachment, (_old, file) => file);
+  const { waiting, problem, start, insert } = useUploadInto<Attachment, Attachment | null>(name, uploadAttachment, (_old, file) => file);
   const { fileTypes, maxBytes } = uploadSettings();
 
   return (
@@ -152,18 +151,20 @@ export function FileField({ field, name, value }: FieldProps<Attachment | null>)
         </p>
       )}
       <Chooser label={value ? 'Replace file' : 'Choose a file'} accept={fileTypes} waiting={waiting} problem={problem} onChoose={(files) => void start(files)} />
+      <MediaPicker kind="file" disabled={waiting > 0} onPick={insert} />
       <p className="field-hint">PDF, Word, Excel, CSV or text, up to {formatSize(maxBytes)}.</p>
     </FieldLabel>
   );
 }
 
 export function TrackField({ field, name, value }: FieldProps<Track | null>) {
-  const { waiting, problem, start } = useUploadInto<Track, Track | null>(name, uploadTrack, (_old, track) => track);
+  const { waiting, problem, start, insert } = useUploadInto<Track, Track | null>(name, uploadTrack, (_old, track) => track);
 
   return (
     <FieldLabel label={field.label ?? ''} el="div">
       {value && <p className="upload-name">{value.name}</p>}
       <Chooser label={value ? 'Replace track' : 'Choose a GPX file'} accept=".gpx" waiting={waiting} problem={problem} onChoose={(files) => void start(files)} />
+      <MediaPicker kind="track" disabled={waiting > 0} onPick={insert} />
       <p className="field-hint">Export a GPX file from your watch or app. Times and heart rate are not kept.</p>
     </FieldLabel>
   );
