@@ -4,8 +4,8 @@ Katherine Herila's personal website: a blog of 14ers, trail runs, backpacking, s
 and adventure travel. It is live at [katherine.herila.net](https://katherine.herila.net).
 
 Editors arrange each post from blocks in a drag-and-drop editor. Posts can
-hold photos, galleries and attachments. This is phases 1 to 3 of [the plan](docs/cms-plan.md).
-GPX maps come next.
+hold photos, galleries, attachments and maps of GPX tracks. This is phases 1 to 4 of
+[the plan](docs/cms-plan.md).
 
 ## What lives here
 
@@ -24,6 +24,7 @@ GPX maps come next.
 
 - **Backend**: Laravel 13 on PHP 8.5
 - **Pages**: Blade, served as plain HTML
+- **Maps**: [Leaflet](https://leafletjs.com) with [OpenTopoMap](https://opentopomap.org), loaded only by posts that have a track
 - **Editor**: React 19 and [Puck](https://github.com/puckeditor/puck), loaded only by signed-in editors
 - **Styling**: Tailwind CSS v4, built by Vite
 - **Database**: MariaDB in production, SQLite for local development and tests
@@ -116,6 +117,40 @@ picture afresh, which leaves out its metadata, including where it was taken.
 served as downloads. Photos and ZIP files are refused as attachments, because they would
 keep any location data. Attachments are not altered, so check a document for private details.
 
+## GPX tracks
+
+An editor uploads a GPX file, and the post shows it on a map with an elevation chart, the
+distance, the elevation gain and the highest point.
+
+**The start and end are hidden by default**, so a run from home does not reveal an address.
+Everything near them is left out, even where the track passes there again. The hidden area
+is centered on a grid square rather than on the start itself, so several runs from one
+place don't point to it. It reaches at least a quarter of a mile (400 m) from the start,
+and usually about half a mile.
+
+- Readers can still tell the neighborhood. In open country, that may be a single house.
+- The distance and other numbers cover only the part shown, because the full distance
+  would help someone work out the start. To give the full distance, type it into a Trip
+  facts block.
+- An editor can choose to show the whole track, for example from a trailhead.
+- **Choosing "Hide" after publishing does not recall the whole track.** Anyone who saved
+  its address can still open it.
+
+**The uploaded file is not kept.** Only places and elevations are, so times, heart rate
+and names are gone. If an editor offers a download, readers get a new GPX file holding
+only what the map shows.
+
+Elevation gain skips rises under 5 meters, which are mostly GPS error. Watches and apps
+each do this differently, so expect a slightly different number from theirs.
+
+**The maps come from OpenTopoMap**, a free volunteer service that covers the whole world.
+It asks for the credit shown on each map and promises no uptime. When it is down, the
+track still shows on an empty background. Readers' browsers fetch the map images straight
+from it. To use another service, change `resources/js/track/map.ts` and
+`app/Csp/MapImages.php`.
+
+## Where uploads are kept
+
 **Files stay after a post or block is deleted**, because earlier versions of posts may use
 them. Their addresses are random and listed nowhere, but anyone who has one can still open it.
 
@@ -129,7 +164,8 @@ no changes, because this site serves the files at the same addresses.
 - `routes/web.php` - every page
 - `app/Models/Post.php` - posts, and the list of 14ers climbed
 - `app/Models/PostVersion.php` - what was published, and drafts that were replaced
-- `app/Models/Upload.php`, `app/Uploads/` - photos and attachments
+- `app/Models/Upload.php`, `app/Uploads/` - photos, attachments and GPX tracks
+- `resources/js/track/` - draws the map and elevation chart
 - `app/Blocks/` - checks saved blocks and cleans their HTML
 - `app/Auth/`, `app/Models/User.php` - who may edit
 - `app/Http/Controllers/` - public pages, sign-in and the admin area
@@ -190,7 +226,7 @@ says.
 
 ## Where this is going
 
-Next are GPX maps. See
+Next is launch: real posts, daily backups, and migrations in the deploy. See
 [the plan](docs/cms-plan.md).
 
 ## CI and deployment
@@ -208,7 +244,8 @@ the config cache. The deploy job runs only when the `DEPLOY_ENABLED` variable is
 - **It does not run migrations.** Apply them separately, on purpose. The home and blog
   pages need the `posts` table, so run `php artisan migrate` on the server straight after
   deploying the blog and editor for the first time. Until then those pages return a 500.
-- **The server's PHP needs the GD extension with WebP** for photos. Set `upload_max_filesize`
+- **The server's PHP needs the GD extension with WebP** for photos, and the XML reader and
+  writer extensions for GPX tracks. Set `upload_max_filesize`
   to 20M and `post_max_size` to 25M for large attachments. PHP's usual limit is 2 MB.
 - **Keep the `.htaccess` step.** cPanel stores the site's PHP version in
   `public/.htaccess`, which rsync replaces. The workflow appends

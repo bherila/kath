@@ -10,6 +10,7 @@
         'uploads' => [
             'photosUrl' => route('admin.photos.store', absolute: false),
             'filesUrl' => route('admin.files.store', absolute: false),
+            'tracksUrl' => route('admin.tracks.store', absolute: false),
             'maxBytes' => \App\Http\Requests\StoreFileRequest::maxBytes(),
             'maxPhotoSide' => \App\Uploads\PhotoCopies::MAX_SIDE,
             'fileTypes' => '.'.implode(',.', \App\Http\Requests\StoreFileRequest::EXTENSIONS),

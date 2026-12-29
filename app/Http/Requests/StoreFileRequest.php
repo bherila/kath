@@ -13,7 +13,7 @@ class StoreFileRequest extends FormRequest
 {
     public const EXTENSIONS = ['pdf', 'docx', 'xlsx', 'csv', 'txt'];
 
-    private const MAX_KILOBYTES = 20 * 1024;
+    public const MAX_KILOBYTES = 20 * 1024;
 
     /** @return array<string, list<string>> */
     public function rules(): array

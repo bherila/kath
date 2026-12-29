@@ -7,6 +7,12 @@
     @section('private', 'true')
 @endif
 
+@if (str_contains($html, 'data-track='))
+    @push('scripts')
+        @vite('resources/js/track/main.ts')
+    @endpush
+@endif
+
 @section('content')
     <article>
         <header class="mx-auto max-w-3xl">

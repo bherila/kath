@@ -30,6 +30,7 @@
   --primary: #1f5a4c;
   --primary-foreground: #ffffff;
   --destructive: #b42318;
+  --track: #c2185b;
 }
 
 .dark {
@@ -44,6 +45,7 @@
   --primary: #7cc7b1;
   --primary-foreground: #0f1a16;
   --destructive: #ff9d92;
+  --track: #f06292;
 }
 
 @layer base {
@@ -162,6 +164,7 @@
   .block-photo,
   .block-gallery,
   .block-file,
+  .block-track,
   .block-columns,
   .block-section,
   .block-facts,
@@ -312,6 +315,134 @@
     }
   }
 
+  .track-map {
+    /* Keeps the map's own layers below everything else on the page. */
+    @apply isolate overflow-hidden rounded-lg border border-border bg-muted;
+
+    &.is-small {
+      height: 15rem;
+    }
+
+    &.is-medium {
+      height: 24rem;
+    }
+
+    &.is-large {
+      height: min(36rem, 80vh);
+    }
+  }
+
+  .track-note {
+    @apply hidden p-4 text-muted-foreground;
+
+    @media (scripting: none) {
+      @apply block;
+    }
+
+    &.is-problem {
+      @apply block;
+    }
+  }
+
+  /* The map is light in both themes, so its line keeps one color. */
+  .track-outline,
+  .track-line {
+    fill: none;
+    stroke-opacity: 1;
+  }
+
+  .track-outline {
+    stroke: #fff;
+    stroke-width: 7;
+  }
+
+  .track-line {
+    stroke: #c2185b;
+    stroke-width: 4;
+  }
+
+  .track-dot {
+    fill: var(--track);
+    fill-opacity: 1;
+    stroke: var(--card);
+    stroke-width: 2;
+  }
+
+  .track-map .track-dot {
+    fill: #c2185b;
+    stroke: #fff;
+  }
+
+  .track-profile {
+    @apply mt-4;
+  }
+
+  .profile-heading {
+    @apply flex justify-between gap-4 text-sm text-muted-foreground;
+  }
+
+  .profile-readout {
+    @apply font-medium text-foreground tabular-nums;
+  }
+
+  .profile-chart {
+    height: 180px;
+    touch-action: pan-y;
+  }
+
+  .profile-grid {
+    stroke: var(--border);
+  }
+
+  .profile-label {
+    fill: var(--muted-foreground);
+    font-size: 0.75rem;
+  }
+
+  .profile-line {
+    fill: none;
+    stroke: var(--track);
+    stroke-width: 2;
+    stroke-linejoin: round;
+  }
+
+  .profile-fill {
+    fill: var(--track);
+    fill-opacity: 0.1;
+  }
+
+  .profile-cursor {
+    stroke: var(--muted-foreground);
+  }
+
+  .track-facts {
+    @apply mt-4 flex flex-wrap gap-x-10 gap-y-3;
+
+    dt {
+      @apply text-sm text-muted-foreground;
+    }
+
+    dd {
+      @apply font-medium;
+    }
+  }
+
+  .track-hint {
+    @apply mt-2 text-sm text-muted-foreground;
+  }
+
+  .track-download {
+    @apply mt-3;
+
+    a {
+      @apply font-medium text-primary underline underline-offset-4;
+    }
+
+    span {
+      @apply text-sm text-muted-foreground;
+    }
+  }
+
   .block-columns {
     @apply grid gap-x-8;
 
@@ -342,7 +473,8 @@
 
       .block-columns,
       .block-photo,
-      .block-gallery {
+      .block-gallery,
+      .block-track {
         @apply max-w-none;
       }
     }

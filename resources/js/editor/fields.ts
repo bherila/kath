@@ -1,7 +1,7 @@
 import type { Field } from '@puckeditor/core';
 
 import blocks from './blocks.json';
-import { FileField, PhotoField, PhotosField } from './UploadFields';
+import { FileField, PhotoField, PhotosField, TrackField } from './UploadFields';
 
 interface TextDefinition {
   type: 'text' | 'textarea';
@@ -31,11 +31,11 @@ interface SlotDefinition {
 }
 
 interface UploadDefinition {
-  type: 'photo' | 'photos' | 'file';
+  type: 'photo' | 'photos' | 'file' | 'track';
   label: string;
 }
 
-const uploadFields = { photo: PhotoField, photos: PhotosField, file: FileField };
+const uploadFields = { photo: PhotoField, photos: PhotosField, file: FileField, track: TrackField };
 
 export type FieldDefinition = UploadDefinition | TextDefinition | NumberDefinition | ChoiceDefinition | SlotDefinition;
 
@@ -56,7 +56,7 @@ export function buildFields({ fields }: BlockDefinition): Record<string, Field> 
         const { max: _max, ...rest } = field;
         return [name, rest as Field];
       }
-      if (field.type === 'photo' || field.type === 'photos' || field.type === 'file') {
+      if (field.type === 'photo' || field.type === 'photos' || field.type === 'file' || field.type === 'track') {
         return [name, { type: 'custom', key: field.type, label: field.label, render: uploadFields[field.type] } as unknown as Field];
       }
       return [name, field as Field];
@@ -75,6 +75,7 @@ export function defaultProps({ fields }: BlockDefinition): Record<string, unknow
         case 'number':
         case 'photo':
         case 'file':
+        case 'track':
           return [name, null];
         case 'select':
         case 'radio':

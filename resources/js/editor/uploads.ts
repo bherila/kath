@@ -14,9 +14,26 @@ export interface Attachment {
   size: number;
 }
 
+/** One way of showing a track, with lengths in meters. */
+export interface TrackVersion {
+  key: string;
+  distance: number;
+  gain: number | null;
+  high: number | null;
+}
+
+export interface Track {
+  key: string;
+  name: string;
+  /** Without its start and end. Null if that leaves nothing. */
+  hidden: TrackVersion | null;
+  whole: TrackVersion;
+}
+
 export interface UploadSettings {
   photosUrl: string;
   filesUrl: string;
+  tracksUrl: string;
   maxBytes: number;
   maxPhotoSide: number;
   fileTypes: string;
@@ -48,11 +65,20 @@ export async function uploadPhoto(file: File): Promise<Photo> {
 }
 
 export async function uploadAttachment(file: File): Promise<Attachment> {
-  const { filesUrl, maxBytes } = uploadSettings();
+  checkSize(file);
+  return send<Attachment>(uploadSettings().filesUrl, 'file', file, file.name);
+}
+
+export async function uploadTrack(file: File): Promise<Track> {
+  checkSize(file);
+  return send<Track>(uploadSettings().tracksUrl, 'track', file, file.name);
+}
+
+function checkSize(file: File): void {
+  const { maxBytes } = uploadSettings();
   if (file.size > maxBytes) {
     throw new UploadError(`That file is over ${formatSize(maxBytes)}.`);
   }
-  return send<Attachment>(filesUrl, 'file', file, file.name);
 }
 
 async function send<T>(url: string, field: string, body: Blob, name: string): Promise<T> {

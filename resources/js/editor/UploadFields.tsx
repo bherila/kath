@@ -2,7 +2,7 @@ import { FieldLabel, useGetPuck } from '@puckeditor/core';
 import type { ChangeEvent } from 'react';
 
 import { runUploads, useProgress } from './uploadProgress';
-import { type Attachment, explain, formatSize, type Photo, uploadAttachment, uploadPhoto, uploadSettings } from './uploads';
+import { type Attachment, explain, formatSize, type Photo, type Track, uploadAttachment, uploadPhoto, uploadSettings, uploadTrack } from './uploads';
 
 export interface GalleryItem {
   photo: Photo;
@@ -153,6 +153,18 @@ export function FileField({ field, name, value }: FieldProps<Attachment | null>)
       )}
       <Chooser label={value ? 'Replace file' : 'Choose a file'} accept={fileTypes} waiting={waiting} problem={problem} onChoose={(files) => void start(files)} />
       <p className="field-hint">PDF, Word, Excel, CSV or text, up to {formatSize(maxBytes)}.</p>
+    </FieldLabel>
+  );
+}
+
+export function TrackField({ field, name, value }: FieldProps<Track | null>) {
+  const { waiting, problem, start } = useUploadInto<Track, Track | null>(name, uploadTrack, (_old, track) => track);
+
+  return (
+    <FieldLabel label={field.label ?? ''} el="div">
+      {value && <p className="upload-name">{value.name}</p>}
+      <Chooser label={value ? 'Replace track' : 'Choose a GPX file'} accept=".gpx" waiting={waiting} problem={problem} onChoose={(files) => void start(files)} />
+      <p className="field-hint">Export a GPX file from your watch or app. Times and heart rate are not kept.</p>
     </FieldLabel>
   );
 }

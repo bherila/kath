@@ -31,6 +31,8 @@ final class BlockHtml
             $config = $config->allowElement($tag, ['class']);
         }
 
+        $config = $config->allowAttribute('data-track', ['div'])->withAttributeSanitizer(new OwnTrackKeys);
+
         return (new HtmlSanitizer($config))->sanitize($html);
     }
 }

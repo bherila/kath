@@ -1,6 +1,6 @@
 # Plan: adventure blog and visual editor
 
-Status: drafted on 28 December 2026. Phases 1 to 3 are built but not deployed.
+Status: drafted on 28 December 2026. Phases 1 to 4 are built but not deployed.
 
 Agreed so far: React and Laravel, blocks that can hold other blocks, and the block
 tree saved in the database. The database is MariaDB.
@@ -85,7 +85,7 @@ Moving to S3-compatible storage later means copying the files and changing setti
 | Image + text | Image, description, caption, position (left, right, above), size | Yes, in the text side | 3 |
 | Gallery | Photos, order, layout | No | 3 |
 | File | Attachment and link text | No | 3 |
-| GPX track | File, map height, elevation profile on or off | No | 4 |
+| GPX track | File, start and end hidden or shown, map height, elevation chart on or off, download on or off | No | 4 |
 
 The date and peaks come from the post's details and appear at the top of every post.
 
@@ -125,20 +125,20 @@ appears in its categories.
 *Done when* a photo uploaded from a phone appears quickly, the right way up, and
 with no location data. This is the first version worth launching.
 
-### 4. GPX tracks
+### 4. GPX tracks (built)
 
 - Work out distance, elevation gain and an elevation profile from the file.
 - Show the track on a map.
 - Hide the first and last stretch of a track by default, so a run from home does not
-  reveal an address. Offer the original file for download only when chosen.
+  reveal an address.
+- Offer a download only when chosen. It holds just what the map shows, not the original
+  file, which also has times and heart rates.
 
 ### 5. Launch
 
 - Add real posts and a home page introduction.
 - Back up the database and uploads every day to another location, and test a restore.
 - Add migrations to the deploy workflow, with a backup taken first.
-
-This can come straight after phase 3, with GPX added later.
 
 ### 6. Reuse
 
@@ -155,8 +155,8 @@ This can come straight after phase 3, with GPX added later.
   its upload limit, but attachments are not, so a low limit restricts those.
 - **Unused files** stay on the server and at their addresses. Add a way to delete them
   if that becomes a problem.
-- **Map images** come from an outside service. Pick one that covers trips outside the
-  US, check its terms, and allow it in the site's security policy.
+- **Map images** come from OpenTopoMap, a free service with no uptime promise. If it
+  becomes unreliable, switch to another one.
 
 ## Decision needed
 

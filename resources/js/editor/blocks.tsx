@@ -1,10 +1,12 @@
 import type { Config, SlotComponent } from '@puckeditor/core';
-import type { ReactNode } from 'react';
+import { type ReactNode, useEffect, useRef } from 'react';
 import ReactMarkdown from 'react-markdown';
 
+import { showTrack } from '../track/showTrack';
+import { formatFeet, formatMiles } from '../track/track';
 import { type BlockType, buildFields, defaultProps, definitions } from './fields';
 import type { GalleryItem } from './UploadFields';
-import { type Attachment, formatSize, type Photo as PhotoValue } from './uploads';
+import { type Attachment, formatSize, type Photo as PhotoValue, type Track as TrackValue, type TrackVersion } from './uploads';
 
 /*
  * One React component per block type. The fields an editor can change are in
@@ -12,7 +14,8 @@ import { type Attachment, formatSize, type Photo as PhotoValue } from './uploads
  * add it in both places and style its class in resources/css/app.css.
  *
  * These also produce the HTML readers get, so they must work without effects or
- * event handlers, and use only tags allowed in app/Blocks/BlockHtml.php.
+ * event handlers, and use only tags allowed in app/Blocks/BlockHtml.php. A block that
+ * moves needs its own script, as the track does.
  */
 
 interface EditingProps {
@@ -139,6 +142,87 @@ function File({ file, text, puck }: FileProps) {
   );
 }
 
+interface TrackProps extends EditingProps {
+  track: TrackValue | null;
+  ends: string;
+  height: string;
+  profile: string;
+  download: string;
+}
+
+function Track({ track, ends, height, profile, download, puck }: TrackProps) {
+  if (!track) {
+    return <EmptyHint puck={puck}>No track yet. Select this to choose a GPX file.</EmptyHint>;
+  }
+  const version = ends === 'shown' ? track.whole : track.hidden;
+  if (!version) {
+    return <EmptyHint puck={puck}>This track never gets far from its start and end, so hiding them leaves nothing to show.</EmptyHint>;
+  }
+
+  const view = <TrackView version={version} isWhole={ends === 'shown'} height={height} hasProfile={profile === 'shown'} hasDownload={download === 'yes'} />;
+  return puck.isEditing ? <TrackPreview key={[version.key, height, profile].join()}>{view}</TrackPreview> : view;
+}
+
+interface TrackViewProps {
+  version: TrackVersion;
+  isWhole: boolean;
+  height: string;
+  hasProfile: boolean;
+  hasDownload: boolean;
+}
+
+/** resources/js/track draws the map and the elevations into this. */
+function TrackView({ version: { key, distance, gain, high }, isWhole, height, hasProfile, hasDownload }: TrackViewProps) {
+  return (
+    <div className="block-track" data-track={key}>
+      <div className={`track-map is-${height}`}>
+        <p className="track-note">The map needs JavaScript.</p>
+      </div>
+      {hasProfile && gain !== null && <div className="track-profile" />}
+      <dl className="track-facts">
+        <Fact label="Distance" value={formatMiles(distance)} />
+        {gain !== null && <Fact label="Elevation gain" value={formatFeet(gain)} />}
+        {high !== null && <Fact label="Highest point" value={formatFeet(high)} />}
+      </dl>
+      {!isWhole && <p className="track-hint">The start and end are left out, and not counted here.</p>}
+      {hasDownload && (
+        <p className="track-download">
+          <a href={`/tracks/${key}.gpx`}>Download this track</a> <span>(GPX)</span>
+        </p>
+      )}
+    </div>
+  );
+}
+
+interface TrackPreviewProps {
+  children: ReactNode;
+}
+
+/** The editor has no page script to draw the map, so it is drawn from here. */
+function TrackPreview({ children }: TrackPreviewProps) {
+  const wrapper = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const block = wrapper.current?.querySelector<HTMLElement>('[data-track]');
+    return block ? showTrack(block, true) : undefined;
+  }, []);
+
+  return <div ref={wrapper}>{children}</div>;
+}
+
+interface FactProps {
+  label: string;
+  value: string;
+}
+
+function Fact({ label, value }: FactProps) {
+  return (
+    <div>
+      <dt>{label}</dt>
+      <dd>{value}</dd>
+    </div>
+  );
+}
+
 interface ColumnsProps {
   layout: string;
   first: SlotComponent;
@@ -236,7 +320,7 @@ function Page({ children, puck }: PageProps) {
   return <div className={puck.isEditing ? 'post-body is-editing' : 'post-body'}>{children}</div>;
 }
 
-const renderers = { Markdown, Photo, Gallery, File, Columns, Section, TripFacts } satisfies Record<BlockType, unknown>;
+const renderers = { Markdown, Photo, Gallery, File, Track, Columns, Section, TripFacts } satisfies Record<BlockType, unknown>;
 
 export const config = {
   components: Object.fromEntries(
