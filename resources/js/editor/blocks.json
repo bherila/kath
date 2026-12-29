@@ -1,0 +1,111 @@
+{
+  "Markdown": {
+    "label": "Text",
+    "fields": {
+      "text": {
+        "type": "textarea",
+        "label": "Text (Markdown)",
+        "max": 50000,
+        "placeholder": "Leave an empty line between paragraphs.\n\n## Heading\n- List item\n**bold**, *italic*, [link](https://…)"
+      }
+    }
+  },
+  "Photo": {
+    "label": "Photo + text",
+    "fields": {
+      "photo": { "type": "photo", "label": "Photo" },
+      "alt": { "type": "text", "label": "Description, for blind readers", "max": 500 },
+      "caption": { "type": "text", "label": "Caption (optional)", "max": 500 },
+      "position": {
+        "type": "radio",
+        "label": "Where the photo goes",
+        "options": [
+          { "value": "above", "label": "Above" },
+          { "value": "left", "label": "Left" },
+          { "value": "right", "label": "Right" }
+        ]
+      },
+      "size": {
+        "type": "radio",
+        "label": "Photo size",
+        "options": [
+          { "value": "large", "label": "Large" },
+          { "value": "medium", "label": "Medium" },
+          { "value": "small", "label": "Small" }
+        ]
+      },
+      "content": { "type": "slot", "label": "Text", "allow": ["Markdown", "File", "TripFacts"] }
+    }
+  },
+  "Gallery": {
+    "label": "Gallery",
+    "fields": {
+      "layout": {
+        "type": "select",
+        "label": "Layout",
+        "options": [
+          { "value": "two", "label": "Two across" },
+          { "value": "three", "label": "Three across" },
+          { "value": "one", "label": "One below another" }
+        ]
+      },
+      "photos": { "type": "photos", "label": "Photos", "max": 60, "textMax": 500 }
+    }
+  },
+  "File": {
+    "label": "File",
+    "fields": {
+      "file": { "type": "file", "label": "File" },
+      "text": { "type": "text", "label": "Link text", "max": 200, "placeholder": "The file’s name, if left empty" }
+    }
+  },
+  "Columns": {
+    "label": "Columns",
+    "fields": {
+      "layout": {
+        "type": "select",
+        "label": "Layout",
+        "options": [
+          { "value": "equal", "label": "Two, equal" },
+          { "value": "wide-left", "label": "Two, wider left" },
+          { "value": "wide-right", "label": "Two, wider right" },
+          { "value": "three", "label": "Three, equal" }
+        ]
+      },
+      "first": { "type": "slot", "label": "First column", "allow": ["Markdown", "Photo", "Gallery", "File", "TripFacts"] },
+      "second": { "type": "slot", "label": "Second column", "allow": ["Markdown", "Photo", "Gallery", "File", "TripFacts"] },
+      "third": { "type": "slot", "label": "Third column", "allow": ["Markdown", "Photo", "Gallery", "File", "TripFacts"] }
+    }
+  },
+  "Section": {
+    "label": "Section",
+    "fields": {
+      "background": {
+        "type": "radio",
+        "label": "Background",
+        "options": [
+          { "value": "tinted", "label": "Tinted" },
+          { "value": "plain", "label": "Plain" }
+        ]
+      },
+      "width": {
+        "type": "radio",
+        "label": "Width",
+        "options": [
+          { "value": "normal", "label": "Normal" },
+          { "value": "wide", "label": "Wide" }
+        ]
+      },
+      "content": { "type": "slot", "label": "Content", "allow": ["Markdown", "Photo", "Gallery", "Columns", "File", "TripFacts"] }
+    }
+  },
+  "TripFacts": {
+    "label": "Trip facts",
+    "fields": {
+      "route": { "type": "text", "label": "Route", "max": 200 },
+      "distance": { "type": "number", "label": "Distance (miles)", "min": 0, "max": 10000, "step": 0.1 },
+      "gain": { "type": "number", "label": "Elevation gain (feet)", "min": 0, "max": 500000, "step": 1 },
+      "time": { "type": "text", "label": "Time taken", "max": 100 }
+    }
+  }
+}

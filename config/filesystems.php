@@ -47,49 +47,13 @@ return [
             'report' => false,
         ],
 
-        's3' => [
-            'driver' => 's3',
-            'key' => env('AWS_ACCESS_KEY_ID'),
-            'secret' => env('AWS_SECRET_ACCESS_KEY'),
-            'region' => env('AWS_DEFAULT_REGION'),
-            'bucket' => env('AWS_BUCKET'),
-            'url' => env('AWS_URL'),
-            'endpoint' => env('AWS_ENDPOINT'),
-            'use_path_style_endpoint' => env('AWS_USE_PATH_STYLE_ENDPOINT', false),
-            'throw' => false,
-            'report' => false,
-        ],
-
-        // Cloudflare R2 (S3-compatible). Private bucket holding original
-        // uploads and their client-generated derivatives; the browser reaches
-        // objects only through short-lived presigned URLs. Video originals live
-        // under the prefix the HLS transcoder scans (see config/wedding.php).
-        'r2' => [
-            'driver' => 's3',
-            'key' => env('KATH_R2_ACCESS_KEY_ID'),
-            'secret' => env('KATH_R2_SECRET_ACCESS_KEY'),
-            'region' => env('KATH_R2_REGION', 'auto'),
-            'bucket' => env('KATH_R2_BUCKET'),
-            'url' => env('KATH_R2_URL'),
-            'endpoint' => env('KATH_R2_ENDPOINT'),
-            'use_path_style_endpoint' => env('KATH_R2_USE_PATH_STYLE_ENDPOINT', false),
-            'throw' => false,
-            'report' => false,
-        ],
-
-        // HLS output written by the out-of-band s3-hls transcoder: content-
-        // addressed `by-id/<contentId>/…` trees plus `mappings/<sourceKey>.json`.
-        // The app only reads it; credentials default to the r2 disk's.
-        'r2_hls' => [
-            'driver' => 's3',
-            'key' => env('KATH_R2_HLS_ACCESS_KEY_ID', env('KATH_R2_ACCESS_KEY_ID')),
-            'secret' => env('KATH_R2_HLS_SECRET_ACCESS_KEY', env('KATH_R2_SECRET_ACCESS_KEY')),
-            'region' => env('KATH_R2_REGION', 'auto'),
-            'bucket' => env('KATH_R2_HLS_BUCKET'),
-            'endpoint' => env('KATH_R2_ENDPOINT'),
-            'use_path_style_endpoint' => env('KATH_R2_USE_PATH_STYLE_ENDPOINT', false),
-            'throw' => false,
-            'report' => false,
+        // Photos and attachments. App\Http\Controllers\UploadController serves them, so
+        // moving to S3-compatible storage means copying the files and changing this entry.
+        // The deploy leaves everything under storage/app alone.
+        'uploads' => [
+            'driver' => 'local',
+            'root' => storage_path('app/uploads'),
+            'throw' => true,
         ],
 
     ],

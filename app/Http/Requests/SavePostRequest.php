@@ -1,0 +1,53 @@
+<?php
+
+namespace App\Http\Requests;
+
+use Illuminate\Contracts\Validation\ValidationRule;
+use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
+
+class SavePostRequest extends FormRequest
+{
+    /** @return array<string, list<ValidationRule|string>> */
+    public function rules(): array
+    {
+        return [
+            'title' => ['required', 'string', 'max:150'],
+            'summary' => ['required', 'string', 'max:500'],
+            'happened_on' => ['required', 'date_format:Y-m-d'],
+            'categories' => ['required', 'array'],
+            'categories.*' => ['string', 'distinct', Rule::in(array_keys(config('site.categories')))],
+            'peaks' => ['array', 'max:30'],
+            'peaks.*.name' => ['required', 'string', 'max:100'],
+            'peaks.*.elevation' => ['required', 'integer', 'between:1,29032'],
+        ];
+    }
+
+    /** @return array<string, string> */
+    public function messages(): array
+    {
+        return [
+            'happened_on.*' => 'Enter the date of the trip.',
+            'categories.*' => 'Choose at least one category from the list.',
+            'peaks.*.*.*' => 'Write one peak on each line, with its elevation in feet: Example Peak, 14,000',
+        ];
+    }
+
+    /** The form takes one peak per line, such as "Example Peak, 14,000 ft". */
+    protected function prepareForValidation(): void
+    {
+        $peaks = [];
+        foreach (preg_split('/\R/', (string) $this->string('peaks_text')) ?: [] as $line) {
+            $line = trim($line);
+            if ($line === '') {
+                continue;
+            }
+            $matched = preg_match('/^(.*\S)[\s,]+(\d{1,2},?\d{3}|\d{1,3})(?:\s*(?:ft|feet|\'))?\.?$/iU', $line, $parts) === 1;
+            $peaks[] = [
+                'name' => $matched ? rtrim($parts[1], ', ') : $line,
+                'elevation' => $matched ? (int) str_replace(',', '', $parts[2]) : null,
+            ];
+        }
+        $this->merge(['peaks' => $peaks]);
+    }
+}

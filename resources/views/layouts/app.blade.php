@@ -1,39 +1,85 @@
+@php
+    $siteName = config('site.name');
+    $pageTitle = trim($__env->yieldContent('title'));
+    $description = trim($__env->yieldContent('description')) ?: config('site.tagline');
+@endphp
 <!DOCTYPE html>
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
-  <head>
-    @viteReactRefresh
+<head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="csrf-token" content="{{ csrf_token() }}">
-    <title>{{ config('app.name') }}</title>
     <meta name="color-scheme" content="dark light">
+    <title>{{ $pageTitle === '' ? $siteName : html_entity_decode($pageTitle, ENT_QUOTES).' · '.$siteName }}</title>
+    @hasSection('private')
+        <meta name="robots" content="noindex">
+    @else
+        <meta name="description" content="{{ html_entity_decode($description, ENT_QUOTES) }}">
+        <link rel="canonical" href="{{ url()->current() }}">
+        <meta property="og:site_name" content="{{ $siteName }}">
+        <meta property="og:type" content="@yield('og_type', 'website')">
+        <meta property="og:title" content="{{ $pageTitle === '' ? $siteName : html_entity_decode($pageTitle, ENT_QUOTES) }}">
+        <meta property="og:description" content="{{ html_entity_decode($description, ENT_QUOTES) }}">
+        <meta property="og:url" content="{{ url()->current() }}">
+        <meta name="twitter:card" content="summary">
+    @endif
+    {{-- Runs before the page is drawn, so a dark-mode visitor never sees a white flash. --}}
     <script @cspNonce>
-      (function() {
-        try {
-          var theme = localStorage.getItem('theme') || 'system';
-          var d = document.documentElement;
-          var isDark = theme === 'dark' || (theme === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
-          if (isDark) d.classList.add('dark'); else d.classList.remove('dark');
-        } catch (e) { /* no-op */ }
-      })();
+        (function () {
+            var media = window.matchMedia('(prefers-color-scheme: dark)');
+            window.siteTheme = {
+                read: function () { try { return localStorage.getItem('theme') || 'system'; } catch (e) { return 'system'; } },
+                apply: function () {
+                    var theme = window.siteTheme.read();
+                    document.documentElement.classList.toggle('dark', theme === 'dark' || (theme === 'system' && media.matches));
+                },
+            };
+            window.siteTheme.apply();
+            media.addEventListener('change', window.siteTheme.apply);
+        })();
     </script>
-    @vite(['resources/css/app.css', 'resources/js/navbar.tsx'])
-    @stack('head')
-    <script @cspNonce>(_=>{let a})()</script>
-  </head>
-  <body class="min-h-screen flex flex-col">
-    <header class="site-header border-b border-gray-200 dark:border-[#3E3E3A] h-14">
-      <div id="navbar" />
+    @vite(['resources/css/app.css'])
+</head>
+<body class="flex min-h-screen flex-col">
+    <a href="#content" class="skip-link">Skip to content</a>
+
+    <header class="border-b border-border">
+        <div class="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-x-6 gap-y-1 px-4 py-3 sm:px-6">
+            <a href="{{ route('home') }}" class="py-1 text-lg font-semibold tracking-tight text-foreground">{{ $siteName }}</a>
+            <button type="button" id="theme-toggle" class="icon-button sm:order-last" aria-label="Switch between light and dark" title="Switch between light and dark">
+                <svg aria-hidden="true" viewBox="0 0 24 24" class="size-5" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/></svg>
+            </button>
+            <nav aria-label="Main" class="-mx-2 flex w-full flex-wrap text-sm sm:w-auto">
+                @foreach (config('site.categories') as $slug => $name)
+                    <a href="{{ route('category', $slug) }}" class="nav-link" @if (request()->is($slug)) aria-current="page" @endif>{{ $name }}</a>
+                @endforeach
+                <a href="{{ route('blog.index') }}" class="nav-link" @if (request()->is('blog')) aria-current="page" @endif>All posts</a>
+            </nav>
+        </div>
     </header>
 
-    <main class="flex-1 px-4 py-6 sm:px-6 lg:px-8">
-      @yield('content')
+    <main id="content" tabindex="-1" class="mx-auto w-full max-w-5xl flex-1 px-4 py-10 outline-none sm:px-6">
+        @yield('content')
     </main>
 
-    <footer class="border-t border-gray-200 dark:border-[#3E3E3A] py-6 text-sm text-center text-gray-600 dark:text-[#A1A09A]">
-      © {{ date('Y') }} {{ config('app.name') }}
+    <footer class="border-t border-border">
+        <div class="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-x-6 gap-y-2 px-4 py-6 text-sm text-muted-foreground sm:px-6">
+            <span>© {{ date('Y') }} {{ $siteName }}</span>
+            <nav aria-label="Footer" class="flex flex-wrap gap-x-5 gap-y-2">
+                <a href="{{ route('contact') }}">Contact</a>
+                <a href="{{ route('wedding') }}">Wedding</a>
+                @can('edit-site')
+                    <a href="{{ route('admin.posts.index') }}">Edit posts</a>
+                @endcan
+            </nav>
+        </div>
     </footer>
 
-    @stack('scripts')
-  </body>
+    <script @cspNonce>
+        document.getElementById('theme-toggle').addEventListener('click', function () {
+            var dark = !document.documentElement.classList.contains('dark');
+            try { localStorage.setItem('theme', dark ? 'dark' : 'light'); } catch (e) { /* Lasts for this page only. */ }
+            document.documentElement.classList.toggle('dark', dark);
+        });
+    </script>
+</body>
 </html>

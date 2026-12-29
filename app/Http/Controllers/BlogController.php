@@ -1,0 +1,54 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\Post;
+use Illuminate\Contracts\View\View;
+use Illuminate\Http\Request;
+use Illuminate\Http\Response;
+use Illuminate\Support\Facades\Gate;
+
+class BlogController extends Controller
+{
+    private const PER_PAGE = 20;
+
+    public function home(): View
+    {
+        return view('home', ['posts' => Post::query()->published()->newestFirst()->limit(6)->get()]);
+    }
+
+    public function index(): View
+    {
+        return view('blog.index', ['posts' => Post::query()->published()->newestFirst()->paginate(self::PER_PAGE)]);
+    }
+
+    public function category(string $category): View
+    {
+        return view('blog.category', [
+            'name' => config('site.categories')[$category],
+            'posts' => Post::query()->published()->inCategory($category)->newestFirst()->paginate(self::PER_PAGE),
+            'peaks' => $category === '14ers' ? Post::fourteeners() : collect(),
+        ]);
+    }
+
+    public function show(Request $request, Post $post): View
+    {
+        // Editors can see the draft at the post's own address. Everyone else gets what
+        // is published, or a 404.
+        $draft = Gate::allows('edit-site') && (! $post->isPublished() || $request->has('draft'));
+        abort_unless($post->isPublished() || $draft, 404);
+
+        return view('blog.show', [
+            'post' => $post,
+            'html' => $draft ? $post->draft_html : $post->html,
+            'viewing' => $draft ? 'draft' : 'published',
+        ]);
+    }
+
+    public function sitemap(): Response
+    {
+        return response()
+            ->view('sitemap', ['posts' => Post::query()->published()->newestFirst()->get()])
+            ->header('Content-Type', 'application/xml');
+    }
+}

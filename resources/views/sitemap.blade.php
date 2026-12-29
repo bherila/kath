@@ -1,0 +1,15 @@
+<?php echo '<?xml version="1.0" encoding="UTF-8"?>'; ?>
+
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+@foreach ([route('home'), route('blog.index'), route('contact')] as $url)
+    <url><loc>{{ $url }}</loc></url>
+@endforeach
+@foreach (config('site.categories') as $slug => $name)
+@if ($posts->contains(fn ($post) => in_array($slug, $post->categories, true)))
+    <url><loc>{{ route('category', $slug) }}</loc></url>
+@endif
+@endforeach
+@foreach ($posts as $post)
+    <url><loc>{{ route('blog.show', $post) }}</loc><lastmod>{{ $post->updated_at->toDateString() }}</lastmod></url>
+@endforeach
+</urlset>

@@ -1,0 +1,87 @@
+import type { Field } from '@puckeditor/core';
+
+import blocks from './blocks.json';
+import { FileField, PhotoField, PhotosField } from './UploadFields';
+
+interface TextDefinition {
+  type: 'text' | 'textarea';
+  label: string;
+  max: number;
+  placeholder?: string;
+}
+
+interface NumberDefinition {
+  type: 'number';
+  label: string;
+  min: number;
+  max: number;
+  step: number;
+}
+
+interface ChoiceDefinition {
+  type: 'select' | 'radio';
+  label: string;
+  options: { value: string; label: string }[];
+}
+
+interface SlotDefinition {
+  type: 'slot';
+  label: string;
+  allow: string[];
+}
+
+interface UploadDefinition {
+  type: 'photo' | 'photos' | 'file';
+  label: string;
+}
+
+const uploadFields = { photo: PhotoField, photos: PhotosField, file: FileField };
+
+export type FieldDefinition = UploadDefinition | TextDefinition | NumberDefinition | ChoiceDefinition | SlotDefinition;
+
+export interface BlockDefinition {
+  label: string;
+  fields: Record<string, FieldDefinition>;
+}
+
+export type BlockType = keyof typeof blocks;
+
+export const definitions = blocks as unknown as Record<BlockType, BlockDefinition>;
+
+export function buildFields({ fields }: BlockDefinition): Record<string, Field> {
+  return Object.fromEntries(
+    Object.entries(fields).map(([name, field]) => {
+      if (field.type === 'text' || field.type === 'textarea') {
+        // Puck has no length limit. The server checks it and names the field.
+        const { max: _max, ...rest } = field;
+        return [name, rest as Field];
+      }
+      if (field.type === 'photo' || field.type === 'photos' || field.type === 'file') {
+        return [name, { type: 'custom', key: field.type, label: field.label, render: uploadFields[field.type] } as unknown as Field];
+      }
+      return [name, field as Field];
+    }),
+  );
+}
+
+/** What a new block starts with: the first choice in each list, and nothing filled in. */
+export function defaultProps({ fields }: BlockDefinition): Record<string, unknown> {
+  return Object.fromEntries(
+    Object.entries(fields).map(([name, field]) => {
+      switch (field.type) {
+        case 'slot':
+        case 'photos':
+          return [name, []];
+        case 'number':
+        case 'photo':
+        case 'file':
+          return [name, null];
+        case 'select':
+        case 'radio':
+          return [name, field.options[0]?.value];
+        default:
+          return [name, ''];
+      }
+    }),
+  );
+}

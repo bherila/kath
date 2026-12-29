@@ -2,8 +2,9 @@
 
 namespace Tests\Feature;
 
+use App\Models\Post;
+use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Facades\Storage;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
@@ -16,21 +17,19 @@ class ContentSecurityPolicyTest extends TestCase
         parent::setUp();
 
         $this->withoutVite();
-        Storage::fake('r2');
-        Storage::fake('r2_hls');
     }
 
     /**
-     * @return array<string, array{string, bool}>
+     * @return array<string, array{string}>
      */
     public static function pages(): array
     {
         return [
-            'home' => ['/', false],
-            'blog' => ['/blog', false],
-            'contact' => ['/contact', false],
-            'wedding gate' => ['/wedding', false],
-            'wedding hub' => ['/wedding', true],
+            'home' => ['/'],
+            'blog' => ['/blog'],
+            'category' => ['/14ers'],
+            'contact' => ['/contact'],
+            'wedding' => ['/wedding'],
         ];
     }
 
@@ -39,12 +38,8 @@ class ContentSecurityPolicyTest extends TestCase
      * is silently dropped by the browser (e.g. the pre-paint theme script).
      */
     #[DataProvider('pages')]
-    public function test_every_inline_script_carries_the_policy_nonce(string $uri, bool $asGuest): void
+    public function test_every_inline_script_carries_the_policy_nonce(string $uri): void
     {
-        if ($asGuest) {
-            $this->post('/wedding/enter', ['email' => 'guest@example.test'])->assertRedirect('/wedding');
-        }
-
         $response = $this->get($uri)->assertOk();
 
         $header = (string) $response->headers->get('Content-Security-Policy');
@@ -71,5 +66,19 @@ class ContentSecurityPolicyTest extends TestCase
 
         $this->assertMatchesRegularExpression('/script-src [^;]*static\.cloudflareinsights\.com/', $header);
         $this->assertMatchesRegularExpression('/connect-src [^;]*cloudflareinsights\.com/', $header);
+    }
+
+    /** Puck's own style tags get the nonce from resources/js/editor/signStyles.ts. */
+    public function test_the_editor_has_the_same_policy_as_every_other_page(): void
+    {
+        config(['site.editors' => ['editor-1'], 'bherila-auth.oauth_client.provider' => 'bherila']);
+        $post = Post::factory()->create();
+        $policy = fn (string $uri): string => (string) preg_replace("/'nonce-[^']+'/", 'nonce', (string) $this->get($uri)->assertOk()->headers->get('Content-Security-Policy'));
+        $public = $policy('/');
+
+        $this->actingAs(User::factory()->create(['oauth_subject' => 'editor-1']));
+
+        $this->assertSame($public, $policy("/admin/posts/{$post->slug}/editor"));
+        $this->assertStringNotContainsString('unsafe-inline', $public);
     }
 }

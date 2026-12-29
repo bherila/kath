@@ -1,13 +1,15 @@
 import '@testing-library/jest-dom';
 
-// jsdom's Blob lacks arrayBuffer() (every browser the app targets has it).
-if (typeof Blob.prototype.arrayBuffer !== 'function') {
-  Blob.prototype.arrayBuffer = function arrayBuffer(this: Blob): Promise<ArrayBuffer> {
-    return new Promise((resolve, reject) => {
-      const reader = new FileReader();
-      reader.onload = () => resolve(reader.result as ArrayBuffer);
-      reader.onerror = () => reject(reader.error);
-      reader.readAsArrayBuffer(this);
-    });
-  };
-}
+// @ts-expect-error The project has no Node types; only the tests run in Node.
+import { TextDecoder, TextEncoder } from 'node:util';
+
+// Puck and React's HTML renderer expect these when they load. jsdom has neither.
+Object.assign(globalThis, {
+  TextDecoder,
+  TextEncoder,
+  ResizeObserver: class {
+    observe() {}
+    unobserve() {}
+    disconnect() {}
+  },
+});

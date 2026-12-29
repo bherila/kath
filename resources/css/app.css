@@ -1,132 +1,418 @@
 @import 'tailwindcss';
-@plugin "tailwindcss-animate";
 
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+@source '../views/**/*.blade.php';
 
-/* Add your global styles here */
+@custom-variant dark (&:where(.dark, .dark *));
 
-@source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
-@source '../../storage/framework/views/*.php';
-@source '../**/*.blade.php';
-@source '../**/*.js';
-
-/* Define semantic color tokens used across the app */
-@theme {
-  --font-sans: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
-      'Segoe UI Symbol', 'Noto Color Emoji';
-  
-  /* Add semantic colors */
-  --color-background: hsl(var(--background));
-  --color-foreground: hsl(var(--foreground));
-  --color-navbar: hsl(var(--navbar));
-  /* shadcn-compatible tokens */
-  --color-primary: hsl(var(--primary));
-  --color-primary-foreground: hsl(var(--primary-foreground));
-  --color-secondary: hsl(var(--secondary));
-  --color-secondary-foreground: hsl(var(--secondary-foreground));
-  --color-muted: hsl(var(--muted));
-  --color-muted-foreground: hsl(var(--muted-foreground));
-  --color-destructive: hsl(var(--destructive));
-  --color-destructive-foreground: hsl(var(--destructive-foreground));
-  --color-border: hsl(var(--border));
-  --color-input: hsl(var(--input));
-  --color-ring: hsl(var(--ring));
-  --color-accent: hsl(var(--accent));
-  --color-accent-foreground: hsl(var(--accent-foreground));
-  --color-card: hsl(var(--card));
-  --color-card-foreground: hsl(var(--card-foreground));
-  --color-popover: hsl(var(--popover));
-  --color-popover-foreground: hsl(var(--popover-foreground));
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-border: var(--border);
+  --color-field: var(--field);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-destructive: var(--destructive);
 }
 
-/* Light/Dark color values */
+/* The site's colors. Change these to restyle it. */
 :root {
-  /* Nearly white background, nearly black text */
-  --background: 0 0% 99%;
-  --foreground: 0 0% 10%;
-  /* Navbar is slightly darker than background in light mode */
-  --navbar: 0 0% 95%;
-
-  /* shadcn base light palette */
-  --primary: 240 5.9% 10%;
-  --primary-foreground: 0 0% 98%;
-  --secondary: 240 4.8% 95.9%;
-  --secondary-foreground: 240 5.9% 10%;
-  --muted: 240 4.8% 95.9%;
-  --muted-foreground: 240 3.8% 46.1%;
-  --destructive: 0 84.2% 60.2%;
-  --destructive-foreground: 0 0% 98%;
-  --border: 240 5.9% 90%;
-  --input: 240 5.9% 90%;
-  --ring: 240 5% 64.9%;
-  --accent: 240 4.8% 95.9%;
-  --accent-foreground: 240 5.9% 10%;
-  --card: 0 0% 100%;
-  --card-foreground: 240 10% 3.9%;
-  --popover: 0 0% 100%;
-  --popover-foreground: 240 10% 3.9%;
-  /* softer border colors for tables */
-  --border: 0 0% 80%; /* #ccc equivalent */
-  --color-border: #ccc;
+  color-scheme: light;
+  --background: #fbfbf9;
+  --foreground: #1c2321;
+  --card: #ffffff;
+  --muted: #eef1ee;
+  --muted-foreground: #56615d;
+  --border: #d9dfda;
+  --field: #83908a;
+  --primary: #1f5a4c;
+  --primary-foreground: #ffffff;
+  --destructive: #b42318;
 }
 
 .dark {
-  /* Almost black background, almost white text */
-  --background: 0 0% 6%;
-  --foreground: 0 0% 96%;
-  /* Navbar is slightly lighter than background in dark mode */
-  --navbar: 0 0% 10%;
-
-  /* shadcn base dark palette */
-  --primary: 0 0% 98%;
-  --primary-foreground: 240 5.9% 10%;
-  --secondary: 240 3.7% 15.9%;
-  --secondary-foreground: 0 0% 98%;
-  --muted: 240 3.7% 15.9%;
-  --muted-foreground: 240 5% 64.9%;
-  --destructive: 0 72.2% 50.6%;
-  --destructive-foreground: 0 0% 98%;
-  --border: 240 3.7% 15.9%;
-  --input: 240 3.7% 15.9%;
-  --ring: 240 4.9% 83.9%;
-  --accent: 240 3.7% 15.9%;
-  --accent-foreground: 0 0% 98%;
-  --card: 240 10% 3.9%;
-  --card-foreground: 0 0% 98%;
-  --popover: 240 10% 3.9%;
-  --popover-foreground: 0 0% 98%;
-  /* softer border colors for tables */
-  --border: 0 0% 20%; /* #333 equivalent */
-  --color-border: #333;
+  color-scheme: dark;
+  --background: #111614;
+  --foreground: #edf1ee;
+  --card: #18201d;
+  --muted: #222c28;
+  --muted-foreground: #a6b3ad;
+  --border: #2d3934;
+  --field: #71807a;
+  --primary: #7cc7b1;
+  --primary-foreground: #0f1a16;
+  --destructive: #ff9d92;
 }
 
-/* Apply globally so individual pages/components don't repeat classes */
 @layer base {
   body {
-    @apply bg-background text-foreground;
-  }
-  .site-header {
-    @apply bg-navbar;
-  }
-  
-  /* Default paragraph color (theme-aware, shadcn-compatible) */
-  p, li {
-    @apply text-muted-foreground;
+    @apply bg-background text-foreground antialiased;
   }
 
-  a {
-    @apply text-primary hover:underline;
+  :focus-visible {
+    @apply outline-2 outline-offset-2 outline-primary;
   }
 
-  /* Ensure Tailwind `border-b` and other border utilities use our theme variable for tables */
-  table,
-  thead,
-  tbody,
-  tr,
-  th,
-  td {
-    border-color: var(--color-border);
+  button:not(:disabled) {
+    @apply cursor-pointer;
+  }
+
+  footer a:hover {
+    @apply underline;
+  }
+}
+
+@layer components {
+  .skip-link {
+    @apply sr-only focus:not-sr-only focus:absolute focus:m-2 focus:rounded focus:bg-card focus:px-3 focus:py-2;
+  }
+
+  .nav-link {
+    @apply rounded px-2 py-2 text-muted-foreground hover:text-foreground;
+  }
+
+  .nav-link[aria-current] {
+    @apply font-semibold text-primary;
+  }
+
+  .icon-button {
+    @apply inline-flex size-10 items-center justify-center rounded text-muted-foreground hover:text-foreground;
+  }
+
+  .page-title {
+    @apply text-3xl font-bold tracking-tight text-balance sm:text-4xl;
+  }
+
+  .lead {
+    @apply mt-3 max-w-2xl text-lg text-muted-foreground;
+  }
+
+  .link {
+    @apply text-primary underline underline-offset-4;
+  }
+
+  .card {
+    @apply relative rounded-lg border border-border bg-card p-5;
+  }
+
+  /* The title's link covers the card; the category links sit above it. */
+  .card-link {
+    @apply after:absolute after:inset-0 hover:text-primary;
+  }
+
+  .tag {
+    @apply relative z-10 inline-block rounded-full bg-muted px-3 py-1 text-sm text-muted-foreground hover:text-foreground;
+  }
+
+  .peaks {
+    @apply mt-3 w-full max-w-2xl text-left;
+
+    th,
+    td {
+      @apply border-b border-border py-2 pr-4 align-top font-normal;
+    }
+
+    thead th {
+      @apply text-sm text-muted-foreground;
+    }
+  }
+
+  .button {
+    @apply disabled:opacity-50 inline-block rounded bg-primary px-4 py-2 font-medium text-primary-foreground hover:opacity-90;
+  }
+
+  .button-quiet {
+    @apply inline-block rounded border border-field px-4 py-2 font-medium hover:bg-muted;
+  }
+
+  .notice {
+    @apply rounded border border-border bg-muted px-4 py-3;
+  }
+
+  .notice-error,
+  .field-error {
+    @apply text-destructive;
+  }
+
+  .field-label {
+    @apply font-medium;
+  }
+
+  .field-hint {
+    @apply text-sm text-muted-foreground;
+  }
+
+  .field-error {
+    @apply mt-1 text-sm;
+  }
+
+  .field {
+    @apply mt-1 block w-full rounded border border-field bg-card px-3 py-2;
+  }
+
+  .field[aria-invalid] {
+    @apply border-destructive;
+  }
+
+  /* Blocks, in the editor and on the page. Markup: resources/js/editor/blocks.tsx */
+
+  .block-text,
+  .block-photo,
+  .block-gallery,
+  .block-file,
+  .block-columns,
+  .block-section,
+  .block-facts,
+  .block-empty {
+    @apply mx-auto my-6 w-full max-w-3xl;
+  }
+
+  .block-text {
+    @apply text-lg leading-relaxed;
+
+    > * + * {
+      @apply mt-4;
+    }
+
+    h2 {
+      @apply mt-8 text-2xl font-semibold tracking-tight;
+    }
+
+    h3,
+    h4,
+    h5,
+    h6 {
+      @apply mt-6 text-xl font-semibold tracking-tight;
+    }
+
+    > :first-child {
+      @apply mt-0;
+    }
+
+    a {
+      @apply text-primary underline underline-offset-4;
+    }
+
+    ul {
+      @apply list-disc pl-6;
+    }
+
+    ol {
+      @apply list-decimal pl-6;
+    }
+
+    blockquote {
+      @apply border-l-4 border-border pl-4 text-muted-foreground;
+    }
+
+    code {
+      @apply rounded bg-muted px-1 text-base;
+    }
+
+    pre {
+      @apply overflow-x-auto rounded bg-muted p-4;
+    }
+
+    hr {
+      @apply border-border;
+    }
+  }
+
+  .block-photo,
+  .block-gallery {
+    img {
+      @apply h-auto w-full rounded-lg bg-muted;
+    }
+
+    figcaption {
+      @apply mt-2 text-sm text-muted-foreground;
+    }
+  }
+
+  .block-photo {
+    figure {
+      @apply mx-auto w-full;
+    }
+
+    /* The gap around the text comes from the text itself. */
+    .block-photo-text > :first-child {
+      @apply mt-4;
+    }
+
+    .block-photo-text > :last-child {
+      @apply mb-0;
+    }
+
+    @variant sm {
+      &.is-above.is-medium figure {
+        @apply max-w-3/4;
+      }
+
+      &.is-above.is-small figure {
+        @apply max-w-1/2;
+      }
+
+      &:is(.is-left, .is-right) {
+        --photo: 3fr;
+        @apply grid items-start gap-x-8;
+
+        &.is-medium {
+          --photo: 2fr;
+        }
+
+        &.is-small {
+          --photo: 1fr;
+        }
+
+        .block-photo-text > :first-child {
+          @apply mt-0;
+        }
+      }
+
+      &.is-left {
+        grid-template-columns: minmax(0, var(--photo)) minmax(0, 2fr);
+      }
+
+      &.is-right {
+        grid-template-columns: minmax(0, 2fr) minmax(0, var(--photo));
+
+        > :first-child {
+          @apply order-last;
+        }
+      }
+    }
+  }
+
+  .block-gallery {
+    @apply grid gap-4;
+
+    &.is-two,
+    &.is-three {
+      @apply grid-cols-2;
+
+      img {
+        @apply aspect-square object-cover;
+      }
+    }
+
+    &.is-three {
+      @apply sm:grid-cols-3;
+    }
+  }
+
+  .block-file {
+    a {
+      @apply font-medium text-primary underline underline-offset-4;
+    }
+
+    span {
+      @apply text-sm text-muted-foreground;
+    }
+  }
+
+  .block-columns {
+    @apply grid gap-x-8;
+
+    @variant sm {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+
+      &.is-wide-left {
+        grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+      }
+
+      &.is-wide-right {
+        grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+      }
+
+      &.is-three {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+      }
+    }
+  }
+
+  .block-section {
+    &.is-tinted {
+      @apply rounded-lg bg-muted px-5 py-1 sm:px-8;
+    }
+
+    &.is-wide {
+      @apply max-w-none;
+
+      .block-columns,
+      .block-photo,
+      .block-gallery {
+        @apply max-w-none;
+      }
+    }
+  }
+
+  .block-facts {
+    @apply grid gap-4 rounded-lg border border-border bg-card p-5 sm:grid-cols-2;
+
+    dt {
+      @apply text-sm text-muted-foreground;
+    }
+
+    dd {
+      @apply font-medium;
+    }
+  }
+
+  .block-columns .block-facts {
+    @apply grid-cols-1;
+  }
+
+  .block-empty {
+    @apply rounded border border-dashed border-field p-4 text-muted-foreground;
+  }
+
+  .post-body.is-editing {
+    @apply px-4;
+  }
+
+  .upload-photo {
+    @apply mb-2 max-h-48 w-full rounded object-contain;
+  }
+
+  .upload-row {
+    @apply mt-2 flex flex-wrap items-center gap-2;
+  }
+
+  .upload-button {
+    @apply inline-block cursor-pointer rounded border border-field bg-card px-3 py-1.5 text-sm font-medium hover:bg-muted focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-primary disabled:cursor-default disabled:opacity-50;
+  }
+
+  .upload-list {
+    @apply space-y-4;
+  }
+
+  .upload-item {
+    @apply border-b border-border pb-4 text-sm;
+
+    .upload-photo {
+      @apply max-h-28;
+    }
+  }
+
+  .upload-name {
+    @apply mb-2 break-words;
+  }
+
+  .editor-help {
+    @apply p-4 text-muted-foreground;
+  }
+
+  .editor-actions {
+    @apply flex flex-wrap items-center justify-end gap-2 text-sm;
+  }
+
+  .editor-status {
+    @apply px-2 text-muted-foreground;
+  }
+
+  .editor-problem {
+    @apply max-w-md px-2 text-destructive;
   }
 }

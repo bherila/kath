@@ -1,88 +1,142 @@
 # Katherine Herila
 
-The personal website for Katherine Herila, eventually served at
-`https://katherine.herila.net`. It is deliberately close to blank right now:
-a Home page with real content plus placeholder Blog and Contact pages.
+Katherine Herila's personal website: a blog of 14ers, trail runs, backpacking, skiing
+and adventure travel. It is live at [katherine.herila.net](https://katherine.herila.net).
 
-There is no login/authentication anywhere in this app, and no "apps" (no
-finance, PHR, client-management, admin, etc.) — it was generated from
-[`x-template`](https://github.com/bherila/x-template), Ben Herila's shared
-Laravel + React starter, with all of that stripped out.
+Editors arrange each post from blocks in a drag-and-drop editor. Posts can
+hold photos, galleries and attachments. This is phases 1 to 3 of [the plan](docs/cms-plan.md).
+GPX maps come next.
 
-## Tech Stack
+## What lives here
 
-- **Backend**: Laravel 13 on PHP 8.5 (CI runs on PHP 8.5)
-- **Frontend**: React 19 with TypeScript
-- **UI Components**: shadcn-style components backed by Base UI primitives
-- **Styling**: Tailwind CSS v4
-- **Build**: Vite
-- **Package manager**: pnpm for JavaScript dependencies, Composer for PHP
+| Path | What it is |
+|---|---|
+| `/` | Introduction and the latest posts |
+| `/blog`, `/blog/{post}` | All posts, newest trip first, and each post |
+| `/14ers`, `/trail-running`, `/backpacking`, `/skiing`, `/adventure-travel` | Category pages. `/14ers` also lists the peaks climbed |
+| `/admin` | Where editors write, publish and delete posts |
+| `/login` | Goes to `id.bherila.net` to sign in |
+| `/contact` | A "coming soon" page |
+| `/wedding` | A link to the wedding gallery, which is a separate site |
+| `/sitemap.xml`, `/up` | Sitemap and health check |
 
-## Getting Started
+## Stack
 
-### Prerequisites
+- **Backend**: Laravel 13 on PHP 8.5
+- **Pages**: Blade, served as plain HTML
+- **Editor**: React 19 and [Puck](https://github.com/puckeditor/puck), loaded only by signed-in editors
+- **Styling**: Tailwind CSS v4, built by Vite
+- **Database**: MariaDB in production, SQLite for local development and tests
+- **Sign-in**: [`bherila/auth-laravel`](https://github.com/bherila/auth-laravel)
+- **Security headers**: `spatie/laravel-csp`. Inline scripts need `@cspNonce`
+- **Hosting**: a cPanel account behind Cloudflare
+- **Packages**: Composer for PHP and pnpm for JavaScript (never npm)
 
-- PHP 8.5
-- Composer
-- Node.js 20.19+ or 22.12+
-- pnpm
+## Getting started
 
-### Installation
-
-1. **Clone the repository**
-   ```bash
-   git clone git@github.com:bherila/kath.git
-   cd kath
-   ```
-
-2. **Install dependencies**
-   ```bash
-   composer install
-   pnpm install
-   ```
-
-3. **Configure environment**
-   ```bash
-   cp .env.example .env
-   php artisan key:generate
-   ```
-
-   `.env.example` is set up to point at shared production resources rather
-   than a local stack: MySQL on the production host directly (no local
-   database — there are no domain tables yet, so nothing actually needs to
-   connect to it), and Cloudflare R2 placeholders for future asset storage.
-   Ask for real credentials rather than inventing them.
-
-4. **Build assets when needed**
-   ```bash
-   pnpm run build
-   ```
-
-### Development
-
-Run the full local development stack:
+You need PHP 8.5, Composer, Node.js 22 or later, and pnpm.
 
 ```bash
+git clone git@github.com:bherila/kath.git
+cd kath
+composer install
+pnpm install
+cp .env.example .env
+php artisan key:generate
 composer dev
 ```
 
-Or run services separately:
+`composer dev` runs the PHP server, queue listener, log viewer and Vite together.
+To run only what the pages need, use `php artisan serve` and `pnpm run dev`.
+
+The pages read posts from the database, so create the local tables once. `.env.example`
+already selects a local SQLite file:
 
 ```bash
-php artisan serve
-pnpm run dev
+touch database/database.sqlite
+php artisan migrate --database=sqlite
 ```
 
-## Project Structure
+> **Do not put production database credentials in a local `.env`.**
 
-- `app/` - Laravel application code
-- `database/migrations/` - currently empty; no domain tables exist yet
-- `resources/js/` - React and TypeScript source (`home.tsx`, `blog.tsx`,
-  `contact.tsx` are the three page entry points, mounted from
-  `resources/views/welcome.blade.php`, `blog.blade.php`, `contact.blade.php`)
-- `resources/js/components/ui/` - shadcn-style UI components
-- `resources/css/` - Tailwind CSS entry point
-- `tests/` - PHPUnit feature and unit tests
+## Signing in
+
+Sign-in happens at `id.bherila.net`; this site stores no usable passwords. To set it up:
+
+1. Register the site at the provider with the callback `https://katherine.herila.net/oauth/callback`,
+   and give each editor access to it there.
+2. Put `OAUTH_CLIENT_ID`, `OAUTH_CLIENT_SECRET` and `OAUTH_REDIRECT_URI` in the server's `.env`.
+3. Ask each editor to open `/login`. They are refused and shown their account ID.
+4. Add those IDs to `SITE_EDITORS`, separated by commas, and run `php artisan config:cache`.
+
+People are matched by account ID, never by email. Removing an ID ends that person's
+access on their next request. Until the client values are set, `/login` returns a 404.
+
+## How the editor works
+
+Each block type has two parts:
+
+1. **An entry in `resources/js/editor/blocks.json`**: its name, the fields an editor can
+   change, and which blocks may go inside it. React builds the editor's forms from this
+   file, and Laravel checks every save against it.
+2. **A React component in `resources/js/editor/blocks.tsx`**, styled in `resources/css/app.css`.
+
+To add a block, add both. If it uses an HTML tag that no block has used before, allow that
+tag in `app/Blocks/BlockHtml.php`.
+
+The editor saves the draft about a second after each change, both as a tree of blocks and
+as HTML. Laravel cleans the HTML and serves it as it is, so the server needs no Node.js.
+
+- Readers see the last published version until someone publishes again.
+- The title, date, summary, categories and peaks are separate. Changes to those show at once.
+- Every publish keeps a version. Bringing one back replaces the draft, not the live post,
+  and keeps the replaced draft as a version too.
+- If a post is open in two tabs, the older tab stops saving instead of overwriting.
+- **Changing a block's component does not change existing posts** until someone presses
+  **Refresh all posts**, linked from the list of posts. It redraws every post and earlier
+  version, and publishes nothing. Changes to the CSS apply everywhere at once.
+
+Puck adds style tags while it runs. `resources/js/editor/signStyles.ts` gives them the
+page's nonce, so the editor has the same security policy as every other page. Puck is not
+yet at 1.0, so its version is pinned. After upgrading it, drag a few blocks and check the
+browser console for policy errors.
+
+## Photos and attachments
+
+**Photos.** The browser turns each photo upright and shrinks it to at most 2560 pixels
+before sending it. The server then makes WebP copies up to 480, 960, 1600 and 2560 pixels
+wide, and each reader's browser picks the smallest that looks sharp. Both steps draw the
+picture afresh, which leaves out its metadata, including where it was taken.
+
+- **Originals are not kept.** Editors should keep their own.
+- A browser can upload only the photo types it can open. iPhone HEIC photos may need
+  saving as JPEG first on a computer.
+
+**Attachments** can be PDF, Word, Excel, CSV or text files up to 20 MB. They are always
+served as downloads. Photos and ZIP files are refused as attachments, because they would
+keep any location data. Attachments are not altered, so check a document for private details.
+
+**Files stay after a post or block is deleted**, because earlier versions of posts may use
+them. Their addresses are random and listed nowhere, but anyone who has one can still open it.
+
+Files are in `storage/app/uploads`, which the deploy leaves alone. To move to S3-compatible
+storage, copy the files and change the `uploads` disk in `config/filesystems.php`. Posts need
+no changes, because this site serves the files at the same addresses.
+
+## Project structure
+
+- `config/site.php` - the site's name, tagline, categories and editors
+- `routes/web.php` - every page
+- `app/Models/Post.php` - posts, and the list of 14ers climbed
+- `app/Models/PostVersion.php` - what was published, and drafts that were replaced
+- `app/Models/Upload.php`, `app/Uploads/` - photos and attachments
+- `app/Blocks/` - checks saved blocks and cleans their HTML
+- `app/Auth/`, `app/Models/User.php` - who may edit
+- `app/Http/Controllers/` - public pages, sign-in and the admin area
+- `resources/views/` - Blade layout and pages
+- `resources/js/editor/` - the visual editor and its blocks
+- `resources/css/app.css` - colors, components and blocks
+- `tests/` - PHPUnit. `tests-ts/` - Jest
 
 ## Validation
 
@@ -97,7 +151,7 @@ pnpm run build
 
 Oxlint remains the type-aware linter, with import/export sorting and React Compiler
 config/gating hosted by its JS plugin API. Narrow optional-peer metadata keeps those
-rule packages without installing the ESLint engine. Biome 2.6.7 runs only the
+rule packages without installing the ESLint engine. Biome runs only the
 imports-only check; its formatter and assist features are disabled. Automatic JSX
 does not consume a legacy `React` binding, so this check now reports that binding
 as unused too. Reviewed cleanup retains React module initialization when necessary
@@ -131,61 +185,57 @@ Tests always use SQLite in-memory. This is enforced in two places:
 1. `phpunit.xml` sets `DB_CONNECTION=sqlite` and `DB_DATABASE=:memory:`.
 2. `Tests\SafeTestCase` verifies the active test database at runtime.
 
-This prevents tests from accidentally running against a persistent or shared
-database, even once the production `.env` points at real MySQL credentials.
+This keeps tests away from any persistent or shared database, whatever `.env`
+says.
 
 ## Where this is going
 
-This site is intentionally structured to not fight two future phases, neither
-of which is built yet:
+Next are GPX maps. See
+[the plan](docs/cms-plan.md).
 
-1. **A markdown-based blog** whose posts are composed of photos and videos.
-   Cloudflare R2 (S3-compatible) is the intended asset store — see the
-   `KATH_R2_*` placeholders in `.env.example` and the `r2` disk in
-   `config/filesystems.php`.
-2. **Optional auth plus a lightweight CMS**: `Pages` that can be created, with
-   `Widgets` added to them — text, image, and *container* widgets (e.g. a
-   "Two columns" widget) that can themselves contain other widgets, i.e. a
-   recursive/nestable widget tree.
+## CI and deployment
 
-Neither is implemented yet. When they land, expect real migrations to appear
-under `database/migrations/`, and a `users`/auth table to come back if login
-is added.
+`ci.yml` runs on every pull request: build, type-check, lint, and the Jest and
+PHPUnit suites for the areas that changed.
 
-## CI
+`deploy.yml` puts the site into production. **It is manual only**: merging to
+`main` does not deploy. Run it from the Actions tab. It tests, builds, copies the
+app to `~/kath-laravel/` with rsync, checks the server's PHP version and rebuilds
+the config cache. The deploy job runs only when the `DEPLOY_ENABLED` variable is
+`true`. Secrets are listed in
+[`.github/workflows/README.md`](.github/workflows/README.md).
 
-GitHub Actions workflows run on hosted `ubuntu-24.04-arm` runners (free for
-public repos): build, type-check, lint, and both test suites on every PR. The
-`deploy.yml` workflow is `workflow_dispatch`-only (manual) and has no deploy
-secrets configured yet — it will not run on push to `main`. If it's ever
-wired up, note that cPanel stores the vhost's PHP-version handler inside
-`public/.htaccess`, and a plain rsync deploy replaces that file, silently
-dropping the site to the account-default PHP and 500ing every page while the
-workflow still reports success. `htaccess-append.txt` holds the handler
-block that must be appended after every deploy to avoid that trap.
+- **It does not run migrations.** Apply them separately, on purpose. The home and blog
+  pages need the `posts` table, so run `php artisan migrate` on the server straight after
+  deploying the blog and editor for the first time. Until then those pages return a 500.
+- **The server's PHP needs the GD extension with WebP** for photos. Set `upload_max_filesize`
+  to 20M and `post_max_size` to 25M for large attachments. PHP's usual limit is 2 MB.
+- **Keep the `.htaccess` step.** cPanel stores the site's PHP version in
+  `public/.htaccess`, which rsync replaces. The workflow appends
+  `htaccess-append.txt` first. Without it every page returns a 500 while the
+  workflow still reports success.
 
-## Independent Event gallery
+## Wedding gallery
 
-The **Deploy Event gallery** workflow deploys a pinned Vora release using the
-`event-prod` GitHub environment. Kath continues to own its personal website and
-its existing manual production workflow. Upgrade the Event app by reviewing a
-PR that changes both the reusable workflow SHA and `source_ref` in
-`.github/workflows/deploy-event.yml`. Run the workflow manually after merging.
+The wedding photos, guest uploads and ceremony video live on a separate site, a
+[Vora](https://github.com/bherila/vora) instance. Here, `/wedding` only links to it.
+The hub that used to run on this site was removed in December 2026.
 
-Configure the environment's SSH secrets and deployment variables using Vora's
+**Do not delete the old storage buckets or the `wedding_uploads` table** because the code
+is gone. The gallery may have adopted the original buckets rather than copying them. The
+three `wedding_uploads` migrations stay so that the history matches production.
+
+### Deploying the Event gallery
+
+This repository also holds the **Deploy Event gallery** workflow, which deploys a
+pinned Vora release through the `event-prod` GitHub environment. To upgrade, open
+a PR that changes both the reusable workflow SHA and `source_ref` in
+`.github/workflows/deploy-event.yml`, then run the workflow after merging.
+
+Set the environment's SSH secrets and variables from Vora's
 [Event instance guide](https://github.com/bherila/vora/blob/main/docs/event-instances.md).
-Keep server configuration, credentials, and migration manifests outside this
-public repository. Existing wedding buckets may be adopted by the new instance;
-only one app may manage their uploaded media after cutover.
-
-Before transferring ownership, preserve the live database/configuration and set
-`WEDDING_MIGRATION_FROZEN=true` on the legacy site. This blocks old wedding
-requests and disables its pruning, HLS resolution, and reclustering commands.
-Import and verify originals, hidden records, and the ceremony in the new app.
-Then set `WEDDING_EXTERNAL_URL` to its HTTPS origin and refresh the configuration
-cache. Legacy pages redirect to `/events`, old API/write requests return 410
-with the new location, and legacy maintenance stays disabled. Other site pages
-continue normally. Leave these flags unset on development/test installations.
+Keep server configuration, credentials and migration manifests out of this
+public repository.
 
 ## License
 

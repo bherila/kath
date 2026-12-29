@@ -12,9 +12,11 @@ Make the smallest coherent change that solves the problem. Include adjacent low-
 
 - **Stack**: Laravel 13 on PHP 8.5, React 19 + TypeScript, Vite, Tailwind CSS v4.
 - **Package manager**: pnpm — never use npm or npx directly.
-- **Database**: one domain table, `wedding_uploads` (guest photo/video contributions for `/wedding`). Tests use SQLite in-memory regardless.
+- **Database**: MariaDB in production; SQLite for local development and in-memory for tests. Tables: `users`, `posts`, `post_versions`, `uploads`, and `wedding_uploads`, which is kept for the retired wedding hub and is not used by any code.
 - **Dependency management**: Composer (PHP) + pnpm (JS). Do not mix.
-- **No auth, no "apps"**: this site has no login/authentication (the `/wedding` hub's email prompt is a session label, not auth — upload ownership rests on a per-session token) and no finance/PHR/client-management/admin features. See README.md "Where this is going" for the two features (markdown blog, Pages/Widgets CMS) this is deliberately structured not to fight — but neither is built yet.
+- **Sign-in**: editors sign in at `id.bherila.net` through `bherila/auth-laravel`. `site.editors` (`SITE_EDITORS`) lists the account IDs allowed in; the `edit-site` gate guards `/admin`. Match people by account ID, never by email.
+- **Uploads**: files are on the `uploads` disk and served at `/media` and `/files`, never linked from storage directly. Never store or serve an original photo: it may say where it was taken.
+- **Pages**: public pages are plain Blade. React is for the visual editor only (`resources/js/editor/`). A block is an entry in `blocks.json` plus a component in `blocks.tsx`; see "How the editor works" in README.md.
 
 ## Commands
 

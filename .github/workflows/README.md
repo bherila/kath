@@ -1,10 +1,16 @@
 # GitHub Actions Deployment
 
-This directory contains the GitHub Actions workflow for deploying the application.
+| Workflow | Runs | Purpose |
+|---|---|---|
+| `ci.yml` | Pull requests, or manually | Build, lint, type-check and tests |
+| `deploy.yml` | Manually | Deploy this site to production |
+| `deploy-event.yml` | Manually | Deploy the separate Event gallery (see the main [README](../../README.md#deploying-the-event-gallery)) |
+
+The rest of this page covers `deploy.yml`.
 
 ## Setup
 
-This workflow uses a GitHub Environment named `prod`. You will need to create this environment in your repository settings (`Settings > Environments > New environment`).
+This workflow uses a GitHub Environment named `prod`, and deploys only when the `DEPLOY_ENABLED` variable is `true`. You will need to create this environment in your repository settings (`Settings > Environments > New environment`).
 
 Once the `prod` environment is created, you need to configure the following secrets as **Environment secrets** within that environment:
 
@@ -25,4 +31,4 @@ Once the `prod` environment is created, you need to configure the following secr
 
 ## Deployment Target
 
-The workflow deploys the application to the `~/bwh-php/` directory on the remote server. Make sure this directory exists and the specified SSH user has write permissions to it.
+The workflow deploys the application to the `~/kath-laravel/` directory on the remote server. Make sure this directory exists and the specified SSH user has write permissions to it.

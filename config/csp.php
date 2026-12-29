@@ -1,6 +1,5 @@
 <?php
 
-use App\Csp\WeddingMediaPreset;
 use Spatie\Csp\Presets\Basic;
 use Spatie\Csp\Presets\CloudflareWebAnalytics;
 
@@ -13,6 +12,5 @@ return [
     'presets' => [
         Basic::class,
         CloudflareWebAnalytics::class,
-        WeddingMediaPreset::class,
     ],
 ];
