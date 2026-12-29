@@ -59,6 +59,7 @@ jobs:
               - 'bootstrap/**'
               - 'config/**'
               - 'database/**'
+              - 'scripts/deploy/**'
               - 'routes/**'
               - 'tests/**'
               - '.github/workflows/**'
@@ -88,6 +89,10 @@ jobs:
         with:
           node-version: '24'
           cache: pnpm
+
+      - name: Test the manual release with temporary files
+        if: needs.changes.outputs.backend == 'true'
+        run: bash tests/deploy/release-test.sh
 
       - name: Cache Composer dependencies
         uses: actions/cache@v6

@@ -1,23 +1,46 @@
 name: Deploy to Production
 
-# Manual trigger ONLY. Do not add a `push` trigger here: on a sibling site a
-# deploy job that fired on push to main deployed to production unprompted the
-# moment its secrets existed. No deploy secrets exist for this repo yet, and
-# the `deploy` job below is additionally gated on the `prod` environment plus
-# the DEPLOY_ENABLED repo/environment variable.
+# Production is manual. Merging a PR never starts a release.
 on:
   workflow_dispatch:
+    inputs:
+      backup_ready:
+        description: 'I confirmed a restorable database and uploads backup'
+        type: boolean
+        required: true
+        default: false
+      migrations:
+        description: 'Expected pending migrations in filename order, comma-separated without .php, or none'
+        type: string
+        required: true
+        default: 'none'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: production-release
+  cancel-in-progress: false
 
 jobs:
   test:
     runs-on: ubuntu-24.04-arm
 
     steps:
+      - name: Require the main branch and a verified backup
+        if: github.ref != 'refs/heads/main' || !inputs.backup_ready
+        run: |
+          echo "Select main and confirm backup readiness before deploying."
+          exit 1
+
       - uses: actions/checkout@v7
 
       - uses: shivammathur/setup-php@v2
         with:
           php-version: '8.5'
+
+      - name: Exercise release safeguards without a server
+        run: bash tests/deploy/release-test.sh
 
       - name: Install Composer (with dev)
         run: composer install --no-interaction --prefer-dist
@@ -38,7 +61,9 @@ jobs:
     runs-on: ubuntu-24.04-arm
     needs: test
     environment: prod
+    timeout-minutes: 25
     env:
+      DEPLOY_DIR: kath-laravel
       PHP_BIN: /opt/cpanel/ea-php85/root/usr/bin/php
     if: ${{ vars.DEPLOY_ENABLED == 'true' }}
 
@@ -71,66 +96,10 @@ jobs:
           printf '%s\n' "${{ secrets.SSH_KNOWN_HOSTS }}" > ~/.ssh/known_hosts
           chmod 644 ~/.ssh/known_hosts
 
-      - name: Deploy with rsync
-        run: |
-          # Excluded paths are also protected from --delete: the server's
-          # sessions (the file driver), cache (locks, rate limits), logs and
-          # local files must survive a deploy, or every guest is signed out
-          # and loses their in-progress uploads.
-          rsync -av --delete --exclude='.env' \
-            --exclude='storage/framework/sessions/*' \
-            --exclude='storage/framework/cache/*' \
-            --exclude='storage/logs/*' \
-            --exclude='storage/app/*' \
-            -e "ssh -o StrictHostKeyChecking=yes" \
-            app \
-            bootstrap \
-            config \
-            database \
-            public \
-            resources \
-            routes \
-            storage \
-            vendor \
-            artisan \
-            composer.json \
-            composer.lock \
-            ${{ secrets.SSH_USERNAME }}@${{ secrets.SSH_HOST }}:~/kath-laravel/
-
-      - name: Verify PHP 8.5 on server (CLI and web handler)
-        run: |
-          ssh -o StrictHostKeyChecking=yes \
-            ${{ secrets.SSH_USERNAME }}@${{ secrets.SSH_HOST }} \
-            "PHP_BIN='$PHP_BIN' bash -s" <<'REMOTE'
-          set -euo pipefail
-          cd ~/kath-laravel
-          version=$("$PHP_BIN" -r 'echo PHP_MAJOR_VERSION.".".PHP_MINOR_VERSION;')
-          if [ "$version" != "8.5" ]; then
-            echo "CLI PHP is $version, expected 8.5" >&2
-            exit 1
-          fi
-          if ! grep -Eq '^[[:space:]]*AddHandler[[:space:]]+application/x-httpd-ea-php85[[:space:]]' public/.htaccess; then
-            echo "Live public/.htaccess does not set the ea-php85 AddHandler" >&2
-            exit 1
-          fi
-          echo "CLI PHP $version; web handler ea-php85 present"
-          REMOTE
-
-      # NOTE: this site is a SUBDOMAIN on a shared cPanel account, not the account's main
-      # site. The template this repo came from assumed the opposite and rebuilt the webroot
-      # symlink on every deploy with:
-      #
-      #     cd ~ && rm -rf public_html && rm -rf web && ln -s laravel/public public_html
-      #
-      # On this account ~/public_html is herila.net's document root. It holds the
-      # herila.net -> bherila.net redirect and the .well-known/acme-challenge directory
-      # AutoSSL renews against, so that step would have deleted both and repointed the
-      # apex at this app. It is removed deliberately — do not reinstate it.
-      #
-      # The webroot symlink (~/katherine.herila.net -> kath-laravel/public) is provisioned
-      # once and is not deploy-managed.
-      - name: Run artisan config clear/cache on server
-        run: |
-          ssh -o StrictHostKeyChecking=yes \
-            ${{ secrets.SSH_USERNAME }}@${{ secrets.SSH_HOST }} \
-            "cd ~/kath-laravel && $PHP_BIN artisan config:clear && $PHP_BIN artisan config:cache"
+      - name: Verify revision, pause, transfer, migrate and reopen
+        env:
+          SSH_USERNAME: ${{ secrets.SSH_USERNAME }}
+          SSH_HOST: ${{ secrets.SSH_HOST }}
+          BACKUP_READY: ${{ inputs.backup_ready }}
+          EXPECTED_MIGRATIONS: ${{ inputs.migrations }}
+        run: bash scripts/deploy/release.sh
