@@ -18,7 +18,7 @@ class ContentIndexController extends Controller
         $search = $request->query('q');
         $search = is_string($search) ? mb_substr(trim($search), 0, 200) : '';
 
-        $query = Post::query()->select(['id', 'slug', 'title', 'page_path', 'published_at', 'draft_revision', 'published_revision']);
+        $query = Post::query()->select(['id', 'slug', 'title', 'page_path', 'draft_details', 'published_at', 'draft_revision', 'published_revision']);
         if ($pages) {
             $query->whereNotNull('page_path')->withCount('incoming')->orderBy('page_path');
         } else {
@@ -35,7 +35,9 @@ class ContentIndexController extends Controller
             // Literal substring search on SQLite and MariaDB, including % and _.
             $query->where(function (Builder $match) use ($pages, $search): void {
                 $match->whereRaw('instr(lower(title), lower(?)) > 0', [$search]);
+                $match->orWhereRaw("instr(lower(json_extract(draft_details, '$.title')), lower(?)) > 0", [$search]);
                 if ($pages) {
+                    $match->orWhereRaw("instr(lower(json_extract(draft_details, '$.page_path')), lower(?)) > 0", [$search]);
                     $match->orWhereRaw('instr(lower(page_path), lower(?)) > 0', [$search]);
                 } else {
                     $match->orWhereRaw("instr(lower(concat('/blog/', slug)), lower(?)) > 0", [$search]);
@@ -43,7 +45,7 @@ class ContentIndexController extends Controller
             });
         }
 
-        $entries = $query->paginate(50)->appends(['filter' => $filter, 'q' => $search]);
+        $entries = $query->paginate(50)->through(fn (Post $entry) => $entry->draftCopy())->appends(['filter' => $filter, 'q' => $search]);
         $filtered = $filter !== 'all' || $search !== '';
 
         return view('admin.index', [

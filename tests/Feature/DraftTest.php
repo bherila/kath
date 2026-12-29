@@ -60,7 +60,7 @@ class DraftTest extends TestCase
 
         $this->get($this->url())->assertSee('First edition')->assertDontSee('Second edition');
         $this->get($this->url().'?draft')->assertSee('Second edition')->assertSee('noindex');
-        $this->get("/admin/posts/{$this->post->slug}/edit")->assertSee('Publish changes');
+        $this->get("/admin/posts/{$this->post->slug}/edit")->assertSee('Review changes');
         $this->asReader(fn () => $this->get($this->url().'?draft')->assertSee('First edition')->assertDontSee('Second edition'));
 
         $this->publish();
@@ -101,7 +101,7 @@ class DraftTest extends TestCase
         $first = $this->post->versions()->sole();
 
         $this->get("/admin/posts/{$this->post->slug}/versions/{$first->id}")->assertSee('First edition');
-        $this->post("/admin/posts/{$this->post->slug}/versions/{$first->id}/restore")->assertRedirect();
+        $this->post("/admin/posts/{$this->post->slug}/versions/{$first->id}/restore", ['revision' => $this->post->refresh()->draft_revision])->assertRedirect();
 
         $this->post->refresh();
         $this->assertSame([self::text('One')], $this->post->draft);
@@ -110,7 +110,7 @@ class DraftTest extends TestCase
         $this->save([self::text('Stale tab')], '<p>x</p>', 2)->assertConflict();
 
         // Going back and forth adds no copies of what is already kept.
-        $this->post("/admin/posts/{$this->post->slug}/versions/{$first->id}/restore");
+        $this->post("/admin/posts/{$this->post->slug}/versions/{$first->id}/restore", ['revision' => $this->post->refresh()->draft_revision]);
         $this->assertSame(2, $this->post->versions()->count());
     }
 
@@ -196,7 +196,7 @@ class DraftTest extends TestCase
 
     private function publish(): void
     {
-        $this->post("/admin/posts/{$this->post->slug}/publish")->assertRedirect();
+        $this->post("/admin/posts/{$this->post->slug}/publish", ['revision' => $this->post->refresh()->draft_revision])->assertSessionHasNoErrors()->assertRedirect();
     }
 
     private function url(): string

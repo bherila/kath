@@ -101,7 +101,7 @@ class TripListsTest extends TestCase
         $first->withdraw(delete: true);
         $this->source->restore($version, $this->editor);
         $this->get('/admin/posts/story/edit')->assertSee('Unavailable featured trip');
-        $this->post('/admin/posts/story/publish')->assertSessionHasErrors('links');
+        $this->post('/admin/posts/story/publish', ['revision' => $this->source->refresh()->draft_revision])->assertSessionHasErrors('links');
     }
 
     public function test_picker_excludes_pages_drafts_and_the_current_post(): void
@@ -133,10 +133,10 @@ class TripListsTest extends TestCase
         $page = Post::factory()->create(['page_path' => '/page']);
         foreach ([$draft->id, $page->id, $this->source->id, 999] as $id) {
             $this->draft($this->block('FeaturedTrips', ['trips' => [(string) $id]]));
-            $this->post('/admin/posts/story/publish')->assertSessionHasErrors('links');
+            $this->post('/admin/posts/story/publish', ['revision' => $this->source->refresh()->draft_revision])->assertSessionHasErrors('links');
         }
         $this->draft($this->block('CategoryPosts'));
-        $this->post('/admin/posts/story/publish')->assertSessionHasErrors('links');
+        $this->post('/admin/posts/story/publish', ['revision' => $this->source->refresh()->draft_revision])->assertSessionHasErrors('links');
         $this->assertFalse($this->source->refresh()->isPublished());
     }
 

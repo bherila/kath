@@ -3,11 +3,11 @@
         'title' => $post->title,
         'blocks' => $post->draft ?? [],
         'revision' => $post->draft_revision,
-        'isPublished' => $post->isPublished(),
         'saveUrl' => route('admin.posts.draft', $post, false),
-        'previewUrl' => $post->publicPath().'?draft=1',
+        'previewUrl' => $previewPath.'?draft=1',
         'tripLists' => \App\Blocks\TripLists::editor($post),
         'targets' => \App\Blocks\PageLinks::choices(),
+        'reviewUrl' => route('admin.posts.review', $post, false),
         'detailsUrl' => route('admin.posts.edit', $post, false),
         'uploads' => [
             'photosUrl' => route('admin.photos.store', absolute: false),
@@ -36,6 +36,5 @@
         <p class="p-6">Opening the editor…</p>
     </main>
     <noscript><p class="p-6">The editor needs JavaScript.</p></noscript>
-    <form id="publish-form" method="POST" action="{{ route('admin.posts.publish', $post) }}" hidden>@csrf</form>
 </body>
 </html>

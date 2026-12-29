@@ -10,7 +10,7 @@ class PostVersion extends Model
 {
     public const UPDATED_AT = null;
 
-    protected $fillable = ['user_id', 'published', 'blocks', 'html'];
+    protected $fillable = ['user_id', 'published', 'blocks', 'html', 'details'];
 
     /** @return BelongsTo<User, $this> */
     public function user(): BelongsTo
@@ -21,6 +21,6 @@ class PostVersion extends Model
     /** @return array<string, string> */
     protected function casts(): array
     {
-        return ['published' => 'boolean', 'blocks' => 'array'];
+        return ['published' => 'boolean', 'blocks' => 'array', 'details' => 'array'];
     }
 }

@@ -78,7 +78,7 @@ access on their next request. Until the client values are set, `/login` returns 
 From Posts, open **Pages** to add a standalone page. Choose **Create homepage**
 to use / or give a page an address such as /guides/packing. Publishing a
 homepage replaces the default list of trips. Unpublishing it restores the list.
-Saving an address change takes effect immediately. Previous public addresses
+An address change takes effect on publication. Previous public addresses
 redirect directly to the current address while the page is published. The
 details screen lists these addresses. They stay reserved while the page is
 offline and are freed when it is deleted. The homepage always stays at /.
@@ -88,7 +88,7 @@ own addresses is supported.
 Select text in a Text block, pick a page or post and choose **Insert or update
 link**. Click inside a link to retarget it. Markdown stores `[Packing](page:42)`
 as a reference to the immutable content ID. The rendered link follows the
-current address, including when an older version is restored. Use ordinary
+current address, including after an older version is restored and published. Use ordinary
 URLs for other websites. Local page addresses typed directly into Markdown
 must be replaced with the picker before publishing.
 
@@ -105,6 +105,25 @@ restricts deleting a referenced target and clears links when a source is deleted
 Run the page address migration before activating automatic redirects. Pause
 page edits during rollout so the initial address list reflects the current
 published state. It cannot recover addresses changed before this release.
+
+## Review a draft
+
+**Save draft** keeps the details and content private. **Save and review** compares
+them with the public version. From the block editor, **Review changes** waits for
+autosave first. Check the proposed address and affected links, then **Publish** or
+**Keep draft**. A proposed move does not reserve the new address. The site checks
+it again on publication.
+
+If another tab changes the draft, choose which details to keep for each field.
+Reopen the review before publishing. **Discard changes** resets the draft to the
+live version. Under **Earlier versions**, preview a snapshot and choose **Restore
+to draft**. Both actions preserve the draft being replaced. Restoring a
+content-only version keeps the current draft details. If the old address has been
+taken, choose another address or keep the current one.
+
+Apply the post details migration before serving this editor. Existing entries use
+their current details until edited. Rolling back the schema drops draft metadata
+and version details. Preserve those columns before any rollback.
 
 ## How the editor works
 
@@ -123,7 +142,7 @@ as HTML. Laravel cleans the HTML and resolves internal links and trip lists when
 visits the page. The server needs no Node.js.
 
 - Readers see the last published version until someone publishes again.
-- The title, date, summary, categories and peaks are separate. Changes to those show at once.
+- The details and content share one revision, including the title, summary, address, trip date, categories and peaks.
 - Every publish keeps a version. Bringing one back replaces the draft, not the live post,
   and keeps the replaced draft as a version too.
 - If a post is open in two tabs, the older tab stops saving instead of overwriting.

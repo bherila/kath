@@ -38,7 +38,9 @@ class PagesTest extends TestCase
         $this->get('/trips/gear?draft=1')->assertSee('Trail notes');
         $this->get('/blog/'.$page->slug)->assertNotFound();
         $page->publish($this->editor);
-        $this->put('/admin/pages/'.$page->slug, ['title' => 'Gear', 'summary' => 'Intro', 'page_path' => '/pack', 'id' => 999])->assertRedirect();
+        $this->put('/admin/pages/'.$page->slug, ['title' => 'Gear', 'summary' => 'Intro', 'page_path' => '/pack', 'id' => 999, 'revision' => 0])->assertRedirect();
+        $this->get('/trips/gear')->assertOk()->assertSee('Trail notes');
+        $page->publish($this->editor);
         $this->assertSame('/pack', $page->refresh()->page_path);
         $this->get('/trips/gear')->assertStatus(301)->assertHeader('Location', '/pack');
         $this->get('/pack')->assertOk()->assertSee('Gear');
@@ -87,18 +89,18 @@ class PagesTest extends TestCase
         $targetAdmin = '/admin/posts/'.$target->slug;
         $blocks = [['type' => 'Markdown', 'props' => ['id' => 'x', 'text' => "[Packing](page:{$target->id})"]]];
         $source->saveDraft($blocks, '<a data-page="'.$target->id.'">Packing</a>', 0);
-        $this->post($admin.'/publish')->assertSessionHasNoErrors();
+        $this->post($admin.'/publish', ['revision' => $source->refresh()->draft_revision])->assertSessionHasNoErrors();
         $version = $source->versions()->sole();
         $source->saveDraft([], '', 1);
         $this->get($targetAdmin.'/edit')->assertSee('Read me')->assertSee($admin.'/editor');
         $this->delete($targetAdmin)->assertSessionHasErrors('links');
         $this->post($targetAdmin.'/unpublish')->assertSessionHasErrors('links');
         $this->get('/gear')->assertOk();
-        $this->post($admin.'/publish')->assertSessionHasNoErrors();
+        $this->post($admin.'/publish', ['revision' => $source->refresh()->draft_revision])->assertSessionHasNoErrors();
         $source->restore($version, $this->editor);
         $this->delete($targetAdmin)->assertSessionHasNoErrors();
         $this->assertModelMissing($target);
-        $this->post($admin.'/publish')->assertSessionHasErrors('links');
+        $this->post($admin.'/publish', ['revision' => $source->refresh()->draft_revision])->assertSessionHasErrors('links');
         $this->assertSame('', $source->refresh()->html);
         $this->get($admin.'/edit')->assertSee('Packing');
     }
@@ -109,10 +111,10 @@ class PagesTest extends TestCase
         $source = Post::factory()->draft()->create();
         $blocks = [['type' => 'Markdown', 'props' => ['id' => 'x', 'text' => "[Target](page:{$target->id})"]]];
         $source->saveDraft($blocks, '<a data-page="'.$target->id.'">Target</a>', 0);
-        $this->post('/admin/posts/'.$source->slug.'/publish')->assertSessionHasErrors('links');
+        $this->post('/admin/posts/'.$source->slug.'/publish', ['revision' => $source->refresh()->draft_revision])->assertSessionHasErrors('links');
         $target->publish($this->editor);
         $source->saveDraft($blocks, '<p>missing link marker</p>', 1);
-        $this->post('/admin/posts/'.$source->slug.'/publish')->assertSessionHasErrors('links');
+        $this->post('/admin/posts/'.$source->slug.'/publish', ['revision' => $source->refresh()->draft_revision])->assertSessionHasErrors('links');
         $this->delete('/admin/posts/'.$target->slug)->assertSessionHasNoErrors();
         $this->assertModelMissing($target);
         $this->assertFalse($source->refresh()->isPublished());
@@ -123,10 +125,10 @@ class PagesTest extends TestCase
         $source = $this->page('/about');
         foreach (['/gear', '/blog/hike', 'http://localhost/gear', '../gear'] as $revision => $address) {
             $source->saveDraft([['type' => 'Markdown', 'props' => ['text' => "[See]($address)"]]], '<a href="'.$address.'">See</a>', $revision);
-            $this->post('/admin/posts/'.$source->slug.'/publish')->assertSessionHasErrors('links');
+            $this->post('/admin/posts/'.$source->slug.'/publish', ['revision' => $source->refresh()->draft_revision])->assertSessionHasErrors('links');
         }
         $source->saveDraft([['type' => 'Markdown', 'props' => ['text' => '[Map](https://example.test) [Top](#top) [Email](mailto:hi@example.test)']]], '<a href="https://example.test">Map</a><a href="#top">Top</a><a href="mailto:hi@example.test">Email</a>', 4);
-        $this->post('/admin/posts/'.$source->slug.'/publish')->assertSessionHasNoErrors();
+        $this->post('/admin/posts/'.$source->slug.'/publish', ['revision' => $source->refresh()->draft_revision])->assertSessionHasNoErrors();
         $this->get('/about')->assertSee('https://example.test');
     }
 
@@ -147,7 +149,7 @@ class PagesTest extends TestCase
         $this->putJson($url, ['html' => $html])->assertOk();
         $this->assertSame(0, $target->incoming()->count());
         $target->withdraw(delete: true);
-        $this->post('/admin/posts/'.$source->slug.'/publish')->assertSessionHasErrors('links');
+        $this->post('/admin/posts/'.$source->slug.'/publish', ['revision' => $source->refresh()->draft_revision])->assertSessionHasErrors('links');
     }
 
     public function test_directory_reserves_its_paths_and_homepage_is_in_the_sitemap_once(): void

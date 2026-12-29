@@ -47,7 +47,7 @@ class EditPostsTest extends TestCase
     {
         $post = Post::factory()->draft()->create();
 
-        $this->post("/admin/posts/{$post->slug}/publish");
+        $this->post("/admin/posts/{$post->slug}/publish", ['revision' => 0])->assertSessionHasNoErrors();
         $this->get('/blog')->assertSee($post->title);
 
         $this->post("/admin/posts/{$post->slug}/unpublish");
@@ -58,7 +58,9 @@ class EditPostsTest extends TestCase
     {
         $post = Post::factory()->create(['title' => 'First name']);
 
-        $this->put("/admin/posts/{$post->slug}", ['title' => 'Second name'] + self::FORM);
+        $this->put("/admin/posts/{$post->slug}", ['title' => 'Second name', 'revision' => 0] + self::FORM)->assertSessionHasNoErrors();
+        $this->get('/blog/first-name')->assertSee('First name')->assertDontSee('Second name');
+        $this->post("/admin/posts/{$post->slug}/publish", ['revision' => 1])->assertSessionHasNoErrors();
 
         $this->get('/blog/first-name')->assertOk()->assertSee('Second name');
     }

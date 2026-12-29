@@ -7,7 +7,7 @@
     @section('private', 'true')
 @endif
 
-@if (str_contains($html, 'data-track='))
+@if (str_contains($html ?? '', 'data-track='))
     @push('scripts')
         @vite('resources/js/track/main.ts')
     @endpush
@@ -17,12 +17,16 @@
     <article>
         <header class="mx-auto max-w-3xl">
         @if ($viewing === 'draft')
-            <p class="notice mb-6">This is a draft. Only editors can see it. <a href="{{ route('admin.posts.editor', $post) }}" class="link">Keep editing</a></p>
-        @elseif ($viewing === 'version')
-            <div class="notice mb-6 flex flex-wrap items-center justify-between gap-3">
-                <p>The version from {{ $version->created_at->format('F j, Y, g:i a') }} UTC. Only editors can see this page.</p>
-                <form method="POST" action="{{ route('admin.posts.versions.restore', [$post, $version]) }}">@csrf<button class="button">Use this version</button></form>
+            <div class="notice mb-6 wrap-anywhere">
+                <p>This is a draft. Only editors can see it.</p>
+                <p class="mt-1">Address on publication <code>{{ $post->publicPath() }}</code></p>
+                <div class="mt-2 flex flex-wrap gap-4">
+                    <a href="{{ route('admin.posts.editor', $post) }}" class="link">Keep editing</a>
+                    <a href="{{ route('admin.posts.review', $post) }}" class="link">Review changes</a>
+                </div>
             </div>
+        @elseif ($viewing === 'version')
+            @include('admin.restore')
         @endif
 
         @unless ($post->isPage())
