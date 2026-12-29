@@ -11,9 +11,10 @@ hold photos, galleries, attachments and maps of GPX tracks. This is phases 1 to 
 
 | Path | What it is |
 |---|---|
-| `/` | Introduction and the latest posts |
+| `/` | Published homepage or, by default, the latest posts |
 | `/blog`, `/blog/{post}` | All posts, newest trip first, and each post |
 | `/14ers`, `/trail-running`, `/backpacking`, `/skiing`, `/adventure-travel` | Category pages. `/14ers` also lists the peaks climbed |
+| `/admin/pages` | Standalone pages and the homepage |
 | `/admin` | Where editors write, publish and delete posts |
 | `/login` | Goes to `id.bherila.net` to sign in |
 | `/contact` | A "coming soon" page |
@@ -71,6 +72,30 @@ Sign-in happens at `id.bherila.net`; this site stores no usable passwords. To se
 
 People are matched by account ID, never by email. Removing an ID ends that person's
 access on their next request. Until the client values are set, `/login` returns a 404.
+
+## Pages and links
+
+From Posts, open **Pages** to add a standalone page. Choose **Create homepage**
+to use / or give a page an address such as /guides/packing. Publishing a
+homepage replaces the default list of trips. Unpublishing it restores the list.
+Saving an address change takes effect immediately. Old bookmarks do not redirect.
+
+Select text in a Text block, pick a page or post and choose **Insert or update
+link**. Click inside a link to retarget it. Markdown stores `[Packing](page:42)`
+as a reference to the immutable content ID. The rendered link follows the
+current address, including when an older version is restored. Use ordinary
+URLs for other websites. Local page addresses typed directly into Markdown
+must be replaced with the picker before publishing.
+
+The details screen lists published entries linking here. Open each source,
+change its link, and publish those changes before removing the destination.
+Drafts and older revisions never prevent removal. Publish checks every
+destination again and reports missing or unpublished targets.
+
+Apply the page paths and published links migration before activating this
+release. It adds a unique nullable page path, allows standalone pages without
+trip dates and creates the index of links in published content. The database
+restricts deleting a referenced target and clears links when a source is deleted.
 
 ## How the editor works
 

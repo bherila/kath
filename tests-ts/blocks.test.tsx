@@ -59,3 +59,12 @@ test('trip facts show what is filled in, including zero', () => {
 test('hints for unfinished blocks are never published', () => {
   expect(page([text('a', '  ')]).textContent).toBe('');
 });
+
+test('internal Markdown links keep a stable marker in saved HTML, including inside slots', () => {
+  const content = [text('a', '[Go](page:42) [Home](page:home) [Offsite](https://example.test) [Email](mailto:hi@example.test) [Here](#top) `[Example](page:99)`')];
+  const element = page([{ type: 'Section', props: { id: 's', background: 'tinted', width: 'wide', content } }]);
+  expect(element.querySelector('a[data-page="42"]')?.textContent).toBe('Go');
+  expect(element.querySelectorAll('[data-page]')).toHaveLength(2);
+  expect([...element.querySelectorAll('a[href]')].map((a) => a.getAttribute('href'))).toEqual(['https://example.test', 'mailto:hi@example.test', '#top']);
+  expect(element.innerHTML).not.toContain('href="page:');
+});

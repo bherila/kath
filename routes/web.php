@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Admin\DraftController;
+use App\Http\Controllers\Admin\PageController;
 use App\Http\Controllers\Admin\PostController;
 use App\Http\Controllers\Admin\PostVersionController;
 use App\Http\Controllers\Admin\RefreshController;
@@ -32,6 +33,10 @@ Route::post('/logout', [SignInController::class, 'logout'])->name('logout');
 
 Route::prefix('admin')->name('admin.')->middleware(['auth', 'can:edit-site'])->group(function (): void {
     Route::redirect('/', '/admin/posts');
+    Route::get('/pages', [PageController::class, 'index'])->name('pages.index');
+    Route::get('/pages/create', [PageController::class, 'create'])->name('pages.create');
+    Route::post('/pages', [PageController::class, 'store'])->name('pages.store');
+    Route::put('/pages/{post}', [PageController::class, 'update'])->name('pages.update');
     Route::resource('posts', PostController::class)->except('show');
     Route::post('/posts/{post}/publish', [PostController::class, 'publish'])->name('posts.publish');
     Route::post('/posts/{post}/unpublish', [PostController::class, 'unpublish'])->name('posts.unpublish');
@@ -54,7 +59,9 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'can:edit-site'])->g
     });
 });
 
-// Last, because categories sit at the top level: /14ers, /skiing and so on.
+// Fixed routes and categories take priority over editable paths.
 Route::get('/{category}', [BlogController::class, 'category'])
     ->whereIn('category', array_keys(config('site.categories')))
     ->name('category');
+
+Route::get('/{path}', [BlogController::class, 'page'])->where('path', '[a-z0-9/-]+')->name('page');

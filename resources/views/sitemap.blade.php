@@ -10,6 +10,7 @@
 @endif
 @endforeach
 @foreach ($posts as $post)
-    <url><loc>{{ route('blog.show', $post) }}</loc><lastmod>{{ $post->updated_at->toDateString() }}</lastmod></url>
+    @continue($post->page_path === '/')
+    <url><loc>{{ url($post->publicPath()) }}</loc><lastmod>{{ $post->updated_at->toDateString() }}</lastmod></url>
 @endforeach
 </urlset>

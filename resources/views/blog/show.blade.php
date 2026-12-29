@@ -2,7 +2,7 @@
 
 @section('title', $post->title)
 @section('description', $post->summary)
-@section('og_type', 'article')
+@section('og_type', $post->isPage() ? 'website' : 'article')
 @if ($viewing !== 'published')
     @section('private', 'true')
 @endif
@@ -25,10 +25,14 @@
             </div>
         @endif
 
+        @unless ($post->isPage())
         <p class="text-muted-foreground"><time datetime="{{ $post->happened_on->toDateString() }}">{{ $post->happened_on->format('F j, Y') }}</time></p>
+        @endunless
         <h1 class="page-title mt-1">{{ $post->title }}</h1>
         <p class="lead">{{ $post->summary }}</p>
+        @unless ($post->isPage())
         @include('partials.categories')
+        @endunless
 
         @if ($post->peaks !== [])
             <section class="mt-8" aria-labelledby="peaks">
@@ -43,6 +47,6 @@
         </header>
 
         {{-- Cleaned by App\Blocks\BlockHtml when it was saved. --}}
-        <div class="mt-10">{!! $html !!}</div>
+        <div class="mt-10">{!! \App\Blocks\PageLinks::resolve($html) !!}</div>
     </article>
 @endsection

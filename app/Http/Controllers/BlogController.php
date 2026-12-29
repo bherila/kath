@@ -12,26 +12,43 @@ class BlogController extends Controller
 {
     private const PER_PAGE = 20;
 
-    public function home(): View
+    public function home(Request $request): View
     {
-        return view('home', ['posts' => Post::query()->published()->newestFirst()->limit(6)->get()]);
+        $home = Post::where('page_path', '/')->first();
+        if ($home && ($home->isPublished() || ($request->has('draft') && Gate::allows('edit-site')))) {
+            return $this->content($request, $home);
+        }
+
+        return view('home', ['posts' => Post::query()->whereNull('page_path')->published()->newestFirst()->limit(6)->get()]);
     }
 
     public function index(): View
     {
-        return view('blog.index', ['posts' => Post::query()->published()->newestFirst()->paginate(self::PER_PAGE)]);
+        return view('blog.index', ['posts' => Post::query()->whereNull('page_path')->published()->newestFirst()->paginate(self::PER_PAGE)]);
     }
 
     public function category(string $category): View
     {
         return view('blog.category', [
             'name' => config('site.categories')[$category],
-            'posts' => Post::query()->published()->inCategory($category)->newestFirst()->paginate(self::PER_PAGE),
+            'posts' => Post::query()->whereNull('page_path')->published()->inCategory($category)->newestFirst()->paginate(self::PER_PAGE),
             'peaks' => $category === '14ers' ? Post::fourteeners() : collect(),
         ]);
     }
 
     public function show(Request $request, Post $post): View
+    {
+        abort_if($post->isPage(), 404);
+
+        return $this->content($request, $post);
+    }
+
+    public function page(Request $request, string $path): View
+    {
+        return $this->content($request, Post::where('page_path', '/'.$path)->firstOrFail());
+    }
+
+    private function content(Request $request, Post $post): View
     {
         // Editors can see the draft at the post's own address. Everyone else gets what
         // is published, or a 404.

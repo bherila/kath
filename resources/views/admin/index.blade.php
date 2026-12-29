@@ -7,6 +7,7 @@
     <div class="flex flex-wrap items-center justify-between gap-4">
         <h1 class="page-title">Posts</h1>
         <div class="flex items-center gap-3">
+            <a href="{{ route('admin.pages.index') }}" class="button-quiet">Pages</a>
             <a href="{{ route('admin.posts.create') }}" class="button">New post</a>
             <form method="POST" action="{{ route('logout') }}">@csrf<button class="button-quiet">Sign out</button></form>
         </div>
