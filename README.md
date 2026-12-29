@@ -319,9 +319,11 @@ The scheduler clears earlier days’ registers and expires daily totals older th
 `ci.yml` runs on every pull request: build, type-check, lint, and the Jest and
 PHPUnit suites for the areas that changed.
 
-The production workflow is manual. Merging to `main` never deploys. Select the
-current `main` revision, confirm a restorable hosting backup and specify the exact
-pending migration names. The workflow verifies the plan before pausing the site,
+Pushes to `main` automatically release the tested revision. Only pending migration
+files pinned for automatic deployment in `scripts/deploy/reviewed.sha256` may run
+unattended. Review new migrations and include their checksums in the PR.
+A manual dispatch accepts an explicit ordered list instead. Continuous hosting
+backups cover both the database and uploads. The workflow verifies the plan before pausing the site,
 transfers the release, applies only those migrations and checks the application
 before reopening. A failure can leave the site in maintenance mode. See the
 [release and recovery guide](.github/workflows/README.md) before starting.

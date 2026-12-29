@@ -1,14 +1,10 @@
 name: Deploy to Production
 
-# Production is manual. Merging a PR never starts a release.
 on:
+  push:
+    branches: [main]
   workflow_dispatch:
     inputs:
-      backup_ready:
-        description: 'I confirmed a restorable database and uploads backup'
-        type: boolean
-        required: true
-        default: false
       migrations:
         description: 'Expected pending migrations in filename order, comma-separated without .php, or none'
         type: string
@@ -27,10 +23,10 @@ jobs:
     runs-on: ubuntu-24.04-arm
 
     steps:
-      - name: Require the main branch and a verified backup
-        if: github.ref != 'refs/heads/main' || !inputs.backup_ready
+      - name: Require the main branch
+        if: github.ref != 'refs/heads/main'
         run: |
-          echo "Select main and confirm backup readiness before deploying."
+          echo "Select main before deploying."
           exit 1
 
       - uses: actions/checkout@v7
@@ -38,6 +34,10 @@ jobs:
       - uses: shivammathur/setup-php@v2
         with:
           php-version: '8.5'
+
+      - name: Check reviewed migration files
+        if: github.event_name == 'push'
+        run: bash scripts/deploy/reviewed.sh
 
       - name: Exercise release safeguards without a server
         run: bash tests/deploy/release-test.sh
@@ -100,6 +100,16 @@ jobs:
         env:
           SSH_USERNAME: ${{ secrets.SSH_USERNAME }}
           SSH_HOST: ${{ secrets.SSH_HOST }}
-          BACKUP_READY: ${{ inputs.backup_ready }}
           EXPECTED_MIGRATIONS: ${{ inputs.migrations }}
         run: bash scripts/deploy/release.sh
+
+      - name: Check public pages after reopening
+        run: |
+          for path in / /blog /sitemap.xml; do
+            curl --fail --silent --show-error --retry 3 --max-time 20 "https://katherine.herila.net$path" -o "$RUNNER_TEMP/page"
+            if [[ "$path" == /sitemap.xml ]]; then
+              grep -Fq '<urlset' "$RUNNER_TEMP/page"
+            else
+              grep -Fq '<main' "$RUNNER_TEMP/page"
+            fi
+          done

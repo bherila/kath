@@ -8,7 +8,7 @@ REAL_PHP=$(command -v php)
 root=$(mktemp -d /tmp/release-test.XXXXXXXX)
 trap 'find "$root" -depth -delete' EXIT
 export HOME="$root" PATH="$root/bin:$PATH" DEPLOY_DIR=site PHP_BIN="$root/bin/runtime"
-export SSH_HOST=example.test SSH_USERNAME=operator BACKUP_READY=true
+export SSH_HOST=example.test SSH_USERNAME=operator GITHUB_EVENT_NAME=workflow_dispatch
 export GITHUB_REF=refs/heads/main GITHUB_SHA=123abc EXPECTED_MIGRATIONS=002_addresses,003_details
 export TRACE="$root/log" FAIL_AT=''
 dest="$root/site"
@@ -120,7 +120,9 @@ expect_failure() {
 }
 # Nothing can start a transfer or a pause with failed preconditions.
 echo 001_base > "$dest/ledger"
-BACKUP_READY=false expect_failure
+GITHUB_REF=refs/heads/feature expect_failure
+[[ ! -s $TRACE ]]
+GITHUB_EVENT_NAME=pull_request expect_failure
 [[ ! -s $TRACE ]]
 TIP=changed expect_failure
 [[ ! -s $TRACE ]]
@@ -159,4 +161,21 @@ EXPECTED_MIGRATIONS=none run || { cat "$root/output"; exit 1; }
 for path in .env storage/framework/sessions/session storage/app/upload database/production.sqlite; do
     [[ $(cat "$dest/$path") == original ]]
 done
+# A push gets its plan from the live ledger and the reviewed migration
+# file hashes. The dispatch inputs cannot override it.
+export GITHUB_EVENT_NAME=push
+echo 001_base > "$dest/ledger"
+sha256sum database/migrations/002_addresses.php > scripts/deploy/reviewed.sha256
+expect_failure
+[[ $(cat "$TRACE") == before && ! -e $dest/storage/framework/down ]]
+sha256sum database/migrations/003_details.php >> scripts/deploy/reviewed.sha256
+echo "unreviewed edit" > database/migrations/003_details.php
+expect_failure
+[[ ! -s $TRACE && ! -e $dest/storage/framework/down ]]
+: > database/migrations/003_details.php
+EXPECTED_MIGRATIONS=none run || { cat "$root/output"; exit 1; }
+[[ $(paste -sd , "$TRACE") == before,down,transfer,config:clear,view:clear,transferred,migrate,config:cache,after,release:verify,up ]]
+# A later automatic release must leave previously applied migrations alone.
+run || { cat "$root/output"; exit 1; }
+[[ $(paste -sd , "$TRACE") == before,down,transfer,config:clear,view:clear,transferred,config:cache,after,release:verify,up ]]
 echo "Release safeguards passed."

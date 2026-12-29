@@ -3,7 +3,7 @@
 | Workflow | Runs | Purpose |
 |---|---|---|
 | `ci.yml` | Pull requests, or manually | Build, lint, type-check and tests |
-| `deploy.yml` | Manually | Deploy this site to production |
+| `deploy.yml` | Pushes to `main` or manual dispatch | Deploy this site to production |
 | `deploy-event.yml` | Manually | Deploy the separate Event gallery (see the main [README](../../README.md#deploying-the-event-gallery)) |
 
 The rest of this page covers `deploy.yml`.
@@ -35,11 +35,14 @@ The workflow deploys the application to the `~/kath-laravel/` directory on the r
 
 ## Release an existing installation
 
-1. Check the latest restorable hosting backup for both the database and uploads. Record the recovery point privately. The confirmation is an operator check. The workflow does not create a new backup.
-2. Review the migration files on the current main branch against the deployed migration ledger. Review the actual schema too if a previous release stopped midway. This workflow requires an installed production application with file-based maintenance, a working PHP 8.5 handler and an existing migration ledger.
-3. In Actions, choose **Deploy to Production** on **main**. Confirm the backup. Enter pending migration filenames in ascending order, separated by commas, without spaces or `.php` extensions. Use `none` when there is no schema change. This is a real release even with `none`.
-4. Monitor the job. Releases run one at a time. A stale commit, existing maintenance state or different pending list stops the workflow before transfer. On a mismatch, review the reported names against the intended changes before starting again.
-5. After the job succeeds, verify the public homepage, blog, sitemap and an existing redirect in a browser. The automated check renders the application on the server before reopening. It cannot verify the public network path.
+JetBackup continuously protects the database and uploads on the host. It runs independently of CI. Actions does not check recovery points, use JetBackup credentials or create additional copies. If backup coverage is interrupted, turn off `DEPLOY_ENABLED` until recovery points are confirmed.
+
+On a push to `main`, the production workflow tests that revision and compares its migration filenames with the live ledger before entering maintenance. Only the pending subset of reviewed files can run. If no migrations are pending, deployment skips the migration command. If the host is missing an unapproved migration or any pinned file changed, the release stops before maintenance.
+
+1. Review every new migration for existing content and compatibility with the deployed schema. Add the checksum to the same PR using `sha256sum database/migrations/<filename>.php >> scripts/deploy/reviewed.sha256`. These are checksums of repository files. Never commit a production ledger, backup or server configuration.
+2. Monitor **Deploy to Production** after merge. Releases are serialized. A stale revision, an existing maintenance state or a plan mismatch stops deployment. Review the reported names against the intended changes. The transferred files and ledger are checked again before any migration.
+3. For a manual release or a reviewed exception, choose **Deploy to Production** on **main**. Enter the exact pending migration filenames in ascending order, separated by commas, without spaces or `.php` extensions. Use `none` for no migrations. This is a real release.
+4. The workflow checks the homepage, blog and sitemap after reopening. If this last step fails, check public responses before trying another deployment. The application may already be live.
 
 The release keeps runtime storage out of synchronization. It checks the transferred migration files against the selected revision, applies only approved files, rebuilds configuration, verifies the ledger and checks current address claims and a live historical redirect when one exists. It tests rendering without creating or renaming any real pages. It never reconfigures the webroot or other sites.
 

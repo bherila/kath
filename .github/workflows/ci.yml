@@ -90,7 +90,11 @@ jobs:
           node-version: '24'
           cache: pnpm
 
-      - name: Test the manual release with temporary files
+      - name: Check reviewed migration files
+        if: needs.changes.outputs.backend == 'true'
+        run: bash scripts/deploy/reviewed.sh
+
+      - name: Test automatic and manual releases with temporary files
         if: needs.changes.outputs.backend == 'true'
         run: bash tests/deploy/release-test.sh
 
