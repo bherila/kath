@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Admin\ContentIndexController;
 use App\Http\Controllers\Admin\DraftController;
 use App\Http\Controllers\Admin\PageController;
 use App\Http\Controllers\Admin\PostController;
@@ -33,11 +34,12 @@ Route::post('/logout', [SignInController::class, 'logout'])->name('logout');
 
 Route::prefix('admin')->name('admin.')->middleware(['auth', 'can:edit-site'])->group(function (): void {
     Route::redirect('/', '/admin/posts');
-    Route::get('/pages', [PageController::class, 'index'])->name('pages.index');
+    Route::get('/pages', ContentIndexController::class)->name('pages.index');
     Route::get('/pages/create', [PageController::class, 'create'])->name('pages.create');
     Route::post('/pages', [PageController::class, 'store'])->name('pages.store');
     Route::put('/pages/{post}', [PageController::class, 'update'])->name('pages.update');
-    Route::resource('posts', PostController::class)->except('show');
+    Route::get('/posts', ContentIndexController::class)->name('posts.index');
+    Route::resource('posts', PostController::class)->except(['index', 'show']);
     Route::post('/posts/{post}/publish', [PostController::class, 'publish'])->name('posts.publish');
     Route::post('/posts/{post}/unpublish', [PostController::class, 'unpublish'])->name('posts.unpublish');
 

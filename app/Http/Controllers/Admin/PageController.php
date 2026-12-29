@@ -13,13 +13,6 @@ use Illuminate\Validation\ValidationException;
 
 class PageController extends Controller
 {
-    public function index(): View
-    {
-        return view('admin.pages', ['pages' => Post::whereNotNull('page_path')
-            ->select(['id', 'title', 'slug', 'page_path', 'published_at'])
-            ->orderBy('page_path')->withCount('incoming')->get()]);
-    }
-
     public function create(): View
     {
         $post = new Post(['categories' => [], 'peaks' => []]);

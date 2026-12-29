@@ -13,11 +13,6 @@ use Illuminate\Validation\ValidationException;
 
 class PostController extends Controller
 {
-    public function index(): View
-    {
-        return view('admin.index', ['posts' => Post::query()->whereNull('page_path')->newestFirst()->paginate(50)]);
-    }
-
     public function create(): View
     {
         return view('admin.edit', ['post' => new Post(['categories' => [], 'peaks' => []])]);
