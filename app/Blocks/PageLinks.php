@@ -58,7 +58,7 @@ final class PageLinks
     /** @param array<int, int|string> $keys
      * @return array<int|string, string>
      */
-    private static function paths(array $keys, ?Post $source = null, bool $lock = false): array
+    public static function paths(array $keys, ?Post $source = null, bool $lock = false): array
     {
         $paths = array_map(fn ($link) => $link['path'], self::fixed());
         $ids = array_filter(array_unique($keys), fn ($id) => preg_match('/^[1-9][0-9]{0,17}$/D', $id));

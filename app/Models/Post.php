@@ -63,7 +63,7 @@ class Post extends Model
     {
         DB::transaction(function () use ($delete): void {
             $target = self::query()->lockForUpdate()->findOrFail($this->id);
-            if ($target->incoming()->exists()) {
+            if (SiteMenu::references($target->id, lock: true) || $target->incoming()->exists()) {
                 throw ValidationException::withMessages(['links' => 'Remove the published links shown below before taking this content offline.']);
             }
             PageLinks::clear($target);

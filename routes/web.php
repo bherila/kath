@@ -4,6 +4,7 @@ use App\Http\Controllers\Admin\AnalyticsController;
 use App\Http\Controllers\Admin\ContentIndexController;
 use App\Http\Controllers\Admin\DetailController;
 use App\Http\Controllers\Admin\DraftController;
+use App\Http\Controllers\Admin\MenuController;
 use App\Http\Controllers\Admin\PageController;
 use App\Http\Controllers\Admin\PostController;
 use App\Http\Controllers\Admin\PostVersionController;
@@ -38,6 +39,8 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'can:edit-site'])->g
     Route::redirect('/', '/admin/posts');
     Route::get('/analytics', AnalyticsController::class)->name('analytics.index');
     Route::get('/analytics/{post}', AnalyticsController::class)->name('analytics.show');
+    Route::get('/menus', [MenuController::class, 'index'])->name('menus.index');
+    Route::put('/menus', [MenuController::class, 'update'])->name('menus.update');
     Route::get('/pages', ContentIndexController::class)->name('pages.index');
     Route::get('/pages/create', [PageController::class, 'create'])->name('pages.create');
     Route::post('/pages', [PageController::class, 'store'])->name('pages.store');

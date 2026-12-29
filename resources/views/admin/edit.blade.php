@@ -4,7 +4,8 @@
     $page = $post->isPage();
     $kind = $page ? 'page' : 'post';
     $heading = ($post->exists ? 'Edit ' : 'New ').$kind;
-    $blocked = $post->exists && $incoming->isNotEmpty();
+    $menuLinks = $post->exists ? \App\Models\SiteMenu::references($post->id) : [];
+    $blocked = $post->exists && ($menuLinks || $incoming->isNotEmpty());
 @endphp
 @section('title', $heading)
 @section('private', 'true')
@@ -173,6 +174,9 @@
                             <h2 class="font-semibold">Linked from published content</h2>
                             <p>Remove these links and publish the changes before unpublishing or deleting this {{ $kind }}.</p>
                             <ul class="mt-2 space-y-1">
+                                @foreach ($menuLinks as $group)
+                                    <li><a class="link" href="{{ route('admin.menus.index') }}#{{ $group }}">{{ ucfirst($group) }} menu</a></li>
+                                @endforeach
                                 @foreach ($incoming as $source)
                                     <li><a class="link" href="{{ route('admin.posts.editor', $source) }}">{{ $source->title }}</a> · <a class="link" href="{{ $source->publicPath() }}">View live</a></li>
                                 @endforeach
