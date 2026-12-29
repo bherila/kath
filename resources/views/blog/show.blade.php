@@ -47,6 +47,14 @@
         </header>
 
         {{-- Cleaned by App\Blocks\BlockHtml when it was saved. --}}
-        <div class="mt-10">{!! \App\Blocks\PageLinks::resolve($html) !!}</div>
+        @php
+            $body = \App\Blocks\PageLinks::resolve($html);
+            $blocks = match ($viewing) {
+                'version' => $version->blocks,
+                'draft' => $post->draft ?? [],
+                default => null,
+            };
+        @endphp
+        <div class="mt-10">{!! \App\Blocks\TripLists::render($post, $body, $blocks) !!}</div>
     </article>
 @endsection

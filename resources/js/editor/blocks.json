@@ -111,9 +111,9 @@
           { "value": "three", "label": "Three, equal" }
         ]
       },
-      "first": { "type": "slot", "label": "First column", "allow": ["Markdown", "Photo", "Gallery", "File", "Track", "TripFacts"] },
-      "second": { "type": "slot", "label": "Second column", "allow": ["Markdown", "Photo", "Gallery", "File", "Track", "TripFacts"] },
-      "third": { "type": "slot", "label": "Third column", "allow": ["Markdown", "Photo", "Gallery", "File", "Track", "TripFacts"] }
+      "first": { "type": "slot", "label": "First column", "allow": ["Markdown", "Photo", "Gallery", "File", "Track", "TripFacts", "LatestPosts", "FeaturedTrips", "CategoryPosts", "RelatedPosts"] },
+      "second": { "type": "slot", "label": "Second column", "allow": ["Markdown", "Photo", "Gallery", "File", "Track", "TripFacts", "LatestPosts", "FeaturedTrips", "CategoryPosts", "RelatedPosts"] },
+      "third": { "type": "slot", "label": "Third column", "allow": ["Markdown", "Photo", "Gallery", "File", "Track", "TripFacts", "LatestPosts", "FeaturedTrips", "CategoryPosts", "RelatedPosts"] }
     }
   },
   "Section": {
@@ -135,7 +135,7 @@
           { "value": "wide", "label": "Wide" }
         ]
       },
-      "content": { "type": "slot", "label": "Content", "allow": ["Markdown", "Photo", "Gallery", "Columns", "File", "Track", "TripFacts"] }
+      "content": { "type": "slot", "label": "Content", "allow": ["Markdown", "Photo", "Gallery", "Columns", "File", "Track", "TripFacts", "LatestPosts", "FeaturedTrips", "CategoryPosts", "RelatedPosts"] }
     }
   },
   "TripFacts": {
@@ -145,6 +145,77 @@
       "distance": { "type": "number", "label": "Distance (miles)", "min": 0, "max": 10000, "step": 0.1 },
       "gain": { "type": "number", "label": "Elevation gain (feet)", "min": 0, "max": 500000, "step": 1 },
       "time": { "type": "text", "label": "Time taken", "max": 100 }
+    }
+  },
+  "LatestPosts": {
+    "label": "Latest posts",
+    "fields": {
+      "heading": { "type": "text", "label": "Heading", "max": 120, "placeholder": "Latest posts" },
+      "limit": {
+        "type": "select",
+        "label": "Maximum posts",
+        "options": [
+          { "value": "4", "label": "4" },
+          { "value": "1", "label": "1" },
+          { "value": "2", "label": "2" },
+          { "value": "3", "label": "3" },
+          { "value": "5", "label": "5" },
+          { "value": "6", "label": "6" },
+          { "value": "8", "label": "8" },
+          { "value": "10", "label": "10" },
+          { "value": "12", "label": "12" }
+        ]
+      }
+    }
+  },
+  "FeaturedTrips": {
+    "label": "Featured trips",
+    "fields": {
+      "heading": { "type": "text", "label": "Heading", "max": 120, "placeholder": "Featured trips" },
+      "trips": { "type": "trips", "label": "Trips in display order", "max": 12 }
+    }
+  },
+  "CategoryPosts": {
+    "label": "Posts by category",
+    "fields": {
+      "heading": { "type": "text", "label": "Heading", "max": 120, "placeholder": "Posts by category" },
+      "category": { "type": "category", "label": "Category" },
+      "limit": {
+        "type": "select",
+        "label": "Maximum posts",
+        "options": [
+          { "value": "4", "label": "4" },
+          { "value": "1", "label": "1" },
+          { "value": "2", "label": "2" },
+          { "value": "3", "label": "3" },
+          { "value": "5", "label": "5" },
+          { "value": "6", "label": "6" },
+          { "value": "8", "label": "8" },
+          { "value": "10", "label": "10" },
+          { "value": "12", "label": "12" }
+        ]
+      }
+    }
+  },
+  "RelatedPosts": {
+    "label": "Related posts",
+    "fields": {
+      "heading": { "type": "text", "label": "Heading", "max": 120, "placeholder": "Related posts" },
+      "limit": {
+        "type": "select",
+        "label": "Maximum posts",
+        "options": [
+          { "value": "4", "label": "4" },
+          { "value": "1", "label": "1" },
+          { "value": "2", "label": "2" },
+          { "value": "3", "label": "3" },
+          { "value": "5", "label": "5" },
+          { "value": "6", "label": "6" },
+          { "value": "8", "label": "8" },
+          { "value": "10", "label": "10" },
+          { "value": "12", "label": "12" }
+        ]
+      }
     }
   }
 }

@@ -190,6 +190,9 @@ final class PageLinks
             throw ValidationException::withMessages(['links' => 'Fix links to missing or unpublished pages before publishing. '.self::labels($missing)]);
         }
 
+        // Only explicit selections are dependencies. Automatic lists change with publication.
+        $expected += TripLists::publishedTargets($source, $blocks, $html);
+
         self::clear($source);
         $rows = [];
         foreach (array_keys($expected) as $id) {
@@ -222,6 +225,6 @@ final class PageLinks
     {
         $refs = self::references($post->draft ?? []);
 
-        return self::labels(array_diff_key($refs, self::paths(array_keys($refs), $post)));
+        return self::labels(array_diff_key($refs, self::paths(array_keys($refs), $post)) + TripLists::broken($post));
     }
 }

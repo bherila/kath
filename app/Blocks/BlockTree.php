@@ -15,6 +15,9 @@ final class BlockTree
     /** @var array<string, array{label: string, fields: array<string, array<string, mixed>>}>|null */
     private static ?array $definitions = null;
 
+    /** @var array<string, true> */
+    private array $listIds = [];
+
     /** @param Collection<string, Upload> $uploads Every upload these blocks use, by key */
     private function __construct(private readonly Collection $uploads) {}
 
@@ -65,6 +68,13 @@ final class BlockTree
                 throw new InvalidArgumentException('A block is missing its ID.');
             }
 
+            if (in_array($type, TripLists::TYPES, true)) {
+                if (isset($this->listIds[$id])) {
+                    throw new InvalidArgumentException('Each post list needs its own block ID.');
+                }
+                $this->listIds[$id] = true;
+            }
+
             $values = ['id' => $id];
             foreach ($definition['fields'] as $name => $field) {
                 $values[$name] = $this->value($props[$name] ?? null, $field, $definition['label']);
@@ -103,6 +113,29 @@ final class BlockTree
                     'alt' => $this->text($item['alt'] ?? null, $field['textMax'], $where),
                     'caption' => $this->text($item['caption'] ?? null, $field['textMax'], $where),
                 ], array_values($value ?? []));
+
+            case 'trips':
+                $value ??= [];
+                if (! is_array($value) || ! array_is_list($value) || count($value) > $field['max']) {
+                    throw new InvalidArgumentException("{$where}: choose up to {$field['max']} trips.");
+                }
+                foreach ($value as $id) {
+                    if (! is_string($id) || ! preg_match('/^[1-9][0-9]{0,17}$/D', $id)) {
+                        throw new InvalidArgumentException("{$where}: choose trips from the list.");
+                    }
+                }
+                if (count(array_unique($value)) !== count($value)) {
+                    throw new InvalidArgumentException("{$where}: choose each trip once.");
+                }
+
+                return $value;
+
+            case 'category':
+                if ($value !== null && $value !== '' && (! is_string($value) || ! array_key_exists($value, config('site.categories')))) {
+                    throw new InvalidArgumentException("{$where}: choose a category from the list.");
+                }
+
+                return $value ?? '';
 
             case 'select':
             case 'radio':

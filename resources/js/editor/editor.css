@@ -35,3 +35,24 @@
 .page-links p {
   font-size: 0.8125rem;
 }
+
+.trip-picks li {
+  padding-block: 0.5rem;
+  border-bottom: 1px solid var(--color-border);
+  overflow-wrap: anywhere;
+}
+
+.trip-picks button {
+  min-width: 2rem;
+  min-height: 2rem;
+  cursor: pointer;
+}
+
+.trip-picks button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.trip-picks button:enabled:hover {
+  text-decoration: underline;
+}

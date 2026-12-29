@@ -7,6 +7,7 @@ import { type PageTarget, Targets } from './PageLinks';
 import { sendDraft } from './sendDraft';
 import { signStyles } from './signStyles';
 import { toHtml } from './toHtml';
+import { TripContext, type TripSettings } from './TripLists';
 import { isUploading, useIsUploading } from './uploadProgress';
 import type { UploadSettings } from './uploads';
 
@@ -20,6 +21,7 @@ export interface EditorSettings {
   detailsUrl: string;
   uploads: UploadSettings;
   targets: PageTarget[];
+  tripLists: TripSettings;
 }
 
 const PHASE_TEXT: Record<SaveState['phase'], string> = {
@@ -85,7 +87,9 @@ export function Editor({ settings, nonce }: EditorProps) {
 
   return (
     <Targets.Provider value={settings.targets}>
-      <Puck config={config} data={data} onChange={onChange} overrides={overrides} viewports={VIEWPORTS} headerTitle={settings.title} />
+      <TripContext.Provider value={settings.tripLists}>
+        <Puck config={config} data={data} onChange={onChange} overrides={overrides} viewports={VIEWPORTS} headerTitle={settings.title} />
+      </TripContext.Provider>
     </Targets.Provider>
   );
 }
