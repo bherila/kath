@@ -33,9 +33,7 @@ final class ContentHealth
         $this->issues = [];
         $this->paths = $this->publicPaths();
         $this->incoming = array_fill_keys(DB::table('published_page_links')->pluck('target_id')->all(), true);
-        if (class_exists(SiteMenu::class)) {
-            $this->incoming += array_fill_keys(SiteMenu::publishedTargetIds(), true);
-        }
+        $this->incoming += array_fill_keys(SiteMenu::publishedTargetIds(), true);
         $this->failed = DB::table('external_link_checks')->where('failed_days', '>=', 3)->pluck('failed_days', 'url_hash')->all();
         $this->scan();
 
@@ -44,7 +42,7 @@ final class ContentHealth
         foreach (Post::query()->published()->where('page_path', '!=', '/')->get(['id', 'title', 'page_path']) as $page) {
             if (! isset($this->incoming[$page->id])) {
                 $this->flag('Unlinked page', $page->id, $page->title, $page->page_path, 'Add to menu',
-                    url('/admin/menus').'?page='.$page->id);
+                    route('admin.menus.index', ['page' => $page->id]));
             }
         }
 
@@ -87,15 +85,11 @@ final class ContentHealth
             }
         }
 
-        if (class_exists(SiteMenu::class)) {
-            foreach (SiteMenu::externalLinks() as $url) {
-                $this->link($url, null, 'Navigation', 'admin.menus.index');
-            }
+        foreach (SiteMenu::externalLinks() as $url) {
+            $this->link($url, null, 'Navigation', 'admin.menus.index');
         }
-        if (class_exists(SiteSettings::class)) {
-            foreach (SiteSettings::read()['social'] as $social) {
-                $this->link($social['url'], null, 'Site settings', 'admin.settings.index');
-            }
+        foreach (SiteSettings::read()['social'] as $social) {
+            $this->link($social['url'], null, 'Site settings', 'admin.settings.index');
         }
     }
 
@@ -173,7 +167,7 @@ final class ContentHealth
     private function publicPaths(): array
     {
         $paths = array_fill_keys(['/', '/blog', '/contact', '/sitemap.xml'], 0);
-        $categories = class_exists(SiteSettings::class) ? SiteSettings::categories() : config('site.categories');
+        $categories = SiteSettings::categories();
         foreach (array_keys($categories) as $slug) {
             $paths['/'.$slug] = 0;
         }

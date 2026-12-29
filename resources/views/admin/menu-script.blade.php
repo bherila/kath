@@ -1,6 +1,7 @@
 <script @cspNonce>
 (() => {
     const form = document.getElementById('menus');
+    const limit = {{ \App\Models\SiteMenu::MAX_LINKS }};
     const initial = @js($menus);
     const groups = ['header', 'footer'];
     const publish = document.getElementById('publish');
@@ -16,7 +17,7 @@
         const preview = form.querySelector('[data-preview="' + group + '"]');
         preview.replaceChildren();
         form.querySelector('#' + group + ' [data-empty]').hidden = rows.length !== 0;
-        form.querySelector('[data-add="' + group + '"]').disabled = rows.length >= 24;
+        form.querySelector('[data-add="' + group + '"]').disabled = rows.length >= limit;
         rows.forEach((row, index) => {
             const name = label(row);
             const target = input(row, 'target');
@@ -89,7 +90,7 @@
     const suggested = new URL(location.href).searchParams.get('page');
     if (suggested && /^[1-9][0-9]*$/.test(suggested)) {
         const choice = @js($choices).find(item => item.id === suggested);
-        if (choice && initial.header.length < 24 && !groups.some(group => initial[group].some(item => item.target === suggested && !item.hidden))) {
+        if (choice && initial.header.length < limit && !groups.some(group => initial[group].some(item => item.target === suggested && !item.hidden))) {
             add('header', {target: choice.id, label: choice.title});
             refresh('header', 'Added ' + choice.title + ' to the header preview.');
         }

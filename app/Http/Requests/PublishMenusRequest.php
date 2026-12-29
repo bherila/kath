@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Models\SiteMenu;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Validator;
 
@@ -11,9 +12,9 @@ final class PublishMenusRequest extends FormRequest
     {
         $rules = ['revision' => ['required', 'integer', 'min:0']];
         foreach (['header', 'footer'] as $group) {
-            $rules[$group] = ['present', 'array', 'list', 'max:24'];
+            $rules[$group] = ['present', 'array', 'list', 'max:'.SiteMenu::MAX_LINKS];
             $rules[$group.'.*'] = ['array:label,target,hidden,url'];
-            $rules[$group.'.*.label'] = ['required', 'string', 'max:60'];
+            $rules[$group.'.*.label'] = ['required', 'string', 'max:'.SiteMenu::MAX_LABEL];
             $rules[$group.'.*.target'] = ['required', 'string', 'max:190'];
             $rules[$group.'.*.hidden'] = ['sometimes', 'boolean'];
             $rules[$group.'.*.url'] = ['nullable', 'url:https', 'max:2048'];

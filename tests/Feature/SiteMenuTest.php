@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\Post;
 use App\Models\SiteMenu;
+use App\Models\SiteSettings;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Testing\TestResponse;
@@ -83,5 +84,22 @@ class SiteMenuTest extends TestCase
         $this->assertTrue(SiteMenu::usesCategory('skiing'));
         $this->assertSame(['https://example.test/plan'], SiteMenu::externalLinks());
         $this->get('/')->assertSeeInOrder(['Ski days', 'https://example.test/plan', 'Plan trip']);
+    }
+
+    public function test_full_sized_category_defaults_can_be_published_and_health_counts_only_visible_links(): void
+    {
+        $this->actingAs($this->editor);
+        $categories = [];
+        foreach (range(1, 50) as $i) {
+            $categories[] = ['slug' => 'topic-'.$i, 'label' => str_repeat('X', 80)];
+        }
+        $this->put('/admin/settings', array_replace(SiteSettings::read(), ['categories' => $categories]))->assertSessionHasNoErrors();
+        $page = Post::factory()->create(['page_path' => '/gear']);
+        $defaults = SiteMenu::findOrFail(1)->lists();
+        $this->assertCount(51, $defaults['header']);
+        $this->save($defaults['header'], [$this->link((string) $page->id)])->assertSessionHasNoErrors();
+        $this->get('/admin/health')->assertOk()->assertDontSee('Unlinked page');
+        $this->save([], [$this->link((string) $page->id, hidden: true)], 1)->assertSessionHasNoErrors();
+        $this->get('/admin/health')->assertSee('Unlinked page')->assertSee('/admin/menus?page='.$page->id);
     }
 }

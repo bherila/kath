@@ -62,7 +62,7 @@
         </div>
         <div class="mt-3 rounded-lg bg-muted p-4" data-fields hidden>
             <div class="grid gap-4 sm:grid-cols-2">
-                <label class="field-label">Link label<input class="field" maxlength="60" data-input="label"></label>
+                <label class="field-label">Link label<input class="field" maxlength="{{ \App\Models\SiteMenu::MAX_LABEL }}" data-input="label"></label>
                 <label class="field-label min-w-0">Destination
                     <select data-input="target" class="field">
                         <option value="">Choose a destination</option>

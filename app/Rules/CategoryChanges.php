@@ -35,7 +35,7 @@ final class CategoryChanges
         }
 
         foreach ($removed as $slug) {
-            if (class_exists(SiteMenu::class) && SiteMenu::usesCategory($slug)) {
+            if (SiteMenu::usesCategory($slug)) {
                 throw ValidationException::withMessages(['categories' => "Remove /{$slug} from Menus before removing this category."]);
             }
         }

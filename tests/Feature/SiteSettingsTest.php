@@ -141,4 +141,17 @@ class SiteSettingsTest extends TestCase
         $this->post('/admin/posts/'.$post->slug.'/publish', ['revision' => $post->draft_revision])->assertSessionHasErrors('categories');
         $this->assertSame(['14ers'], $post->refresh()->categories);
     }
+
+    public function test_hidden_menu_entries_protect_categories_until_removed(): void
+    {
+        $this->actingAs($this->editor);
+        $data = $this->changes();
+        $first = array_shift($data['categories']);
+        $entry = ['target' => 'category-'.$first['slug'], 'label' => $first['label'], 'hidden' => true];
+        $this->putJson('/admin/menus', ['revision' => 0, 'header' => [$entry], 'footer' => []])->assertOk();
+        $this->put('/admin/settings', $data)->assertSessionHasErrors('categories');
+        $this->putJson('/admin/menus', ['revision' => 1, 'header' => [], 'footer' => []])->assertOk();
+        $this->put('/admin/settings', $data)->assertSessionHasNoErrors();
+        $this->putJson('/admin/menus', ['revision' => 2, 'header' => [$entry], 'footer' => []])->assertUnprocessable();
+    }
 }

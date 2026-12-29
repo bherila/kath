@@ -9,6 +9,11 @@ use Illuminate\Validation\ValidationException;
 
 final class SiteMenu extends Model
 {
+    // Allow the full set of automatic category links plus custom entries.
+    public const MAX_LINKS = 64;
+
+    public const MAX_LABEL = 150;
+
     public $timestamps = false;
 
     protected function casts(): array
