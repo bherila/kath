@@ -300,7 +300,7 @@ says.
 
 ## Where this is going
 
-The hosting platform handles CMS backups. Launch work includes real posts and migrations in the deploy. See
+The hosting platform handles CMS backups. Launch work includes real posts. See
 [the plan](docs/cms-plan.md).
 
 ## CI and deployment
@@ -308,16 +308,13 @@ The hosting platform handles CMS backups. Launch work includes real posts and mi
 `ci.yml` runs on every pull request: build, type-check, lint, and the Jest and
 PHPUnit suites for the areas that changed.
 
-`deploy.yml` puts the site into production. **It is manual only**: merging to
-`main` does not deploy. Run it from the Actions tab. It tests, builds, copies the
-app to `~/kath-laravel/` with rsync, checks the server's PHP version and rebuilds
-the config cache. The deploy job runs only when the `DEPLOY_ENABLED` variable is
-`true`. Secrets are listed in
-[`.github/workflows/README.md`](.github/workflows/README.md).
+The production workflow is manual. Merging to `main` never deploys. Select the
+current `main` revision, confirm a restorable hosting backup and specify the exact
+pending migration names. The workflow verifies the plan before pausing the site,
+transfers the release, applies only those migrations and checks the application
+before reopening. A failure can leave the site in maintenance mode. See the
+[release and recovery guide](.github/workflows/README.md) before starting.
 
-- **It does not run migrations.** Apply them separately, on purpose. The home and blog
-  pages need the `posts` table, so run `php artisan migrate` on the server straight after
-  deploying the blog and editor for the first time. Until then those pages return a 500.
 - **The server's PHP needs the GD extension with WebP** for photos, and the XML reader and
   writer extensions for GPX tracks. Set `upload_max_filesize`
   to 20M and `post_max_size` to 25M for large attachments. PHP's usual limit is 2 MB.

@@ -138,7 +138,7 @@ with no location data. This is the first version worth launching.
 
 - Add real posts and a home page introduction.
 - CMS database and local upload backups are handled by the hosting platform. No additional application backup job is planned.
-- Add migrations to the deploy workflow, with a backup taken first.
+- Manual releases require backup confirmation and an explicit list of pending migrations.
 
 ### 6. Reuse
 
