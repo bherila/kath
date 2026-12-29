@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Admin\ContentIndexController;
+use App\Http\Controllers\Admin\DetailController;
 use App\Http\Controllers\Admin\DraftController;
 use App\Http\Controllers\Admin\PageController;
 use App\Http\Controllers\Admin\PostController;
@@ -37,9 +38,12 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'can:edit-site'])->g
     Route::get('/pages', ContentIndexController::class)->name('pages.index');
     Route::get('/pages/create', [PageController::class, 'create'])->name('pages.create');
     Route::post('/pages', [PageController::class, 'store'])->name('pages.store');
-    Route::put('/pages/{post}', [PageController::class, 'update'])->name('pages.update');
+    Route::put('/pages/{post}', [DetailController::class, 'page'])->name('pages.update');
     Route::get('/posts', ContentIndexController::class)->name('posts.index');
-    Route::resource('posts', PostController::class)->except(['index', 'show']);
+    Route::resource('posts', PostController::class)->except(['index', 'show', 'update']);
+    Route::match(['put', 'patch'], '/posts/{post}', [DetailController::class, 'post'])->name('posts.update');
+    Route::get('/posts/{post}/review', [DetailController::class, 'review'])->name('posts.review');
+    Route::post('/posts/{post}/discard', [PostController::class, 'discard'])->name('posts.discard');
     Route::post('/posts/{post}/publish', [PostController::class, 'publish'])->name('posts.publish');
     Route::post('/posts/{post}/unpublish', [PostController::class, 'unpublish'])->name('posts.unpublish');
 

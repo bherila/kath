@@ -28,7 +28,7 @@ class RefreshTest extends TestCase
         foreach (['One', 'Two', 'Three'] as $revision => $text) {
             $this->putJson("{$this->url}/draft", ['blocks' => [['type' => 'Markdown', 'props' => ['id' => 'a', 'text' => $text]]], 'html' => "<p>{$text}</p>", 'revision' => $revision])->assertOk();
             if ($text !== 'Three') {
-                $this->post("{$this->url}/publish");
+                $this->post("{$this->url}/publish", ['revision' => $this->post->refresh()->draft_revision])->assertSessionHasNoErrors();
             }
         }
         $this->post->refresh();
@@ -64,7 +64,7 @@ class RefreshTest extends TestCase
     public function test_a_post_emptied_since_stays_empty(): void
     {
         $this->putJson("{$this->url}/draft", ['blocks' => [], 'html' => '', 'revision' => 3])->assertOk();
-        $this->post("{$this->url}/publish");
+        $this->post("{$this->url}/publish", ['revision' => $this->post->refresh()->draft_revision])->assertSessionHasNoErrors();
         $version = $this->post->versions()->first();
 
         $this->putJson("{$this->url}/html/{$version->id}", ['html' => '<p>Back again</p>'])->assertOk();

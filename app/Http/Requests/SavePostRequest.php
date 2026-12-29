@@ -12,6 +12,7 @@ class SavePostRequest extends FormRequest
     public function rules(): array
     {
         return [
+            'revision' => [$this->isMethod('POST') ? 'prohibited' : 'required', 'integer', 'min:0'],
             'title' => ['required', 'string', 'max:150'],
             'summary' => ['required', 'string', 'max:500'],
             'happened_on' => ['required', 'date_format:Y-m-d'],

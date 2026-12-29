@@ -27,28 +27,12 @@ class PageController extends Controller
         $post = new Post(['categories' => [], 'peaks' => []]);
         // Keep the editor address independent of both the public path and any later reuse of it.
         $post->slug = 'page-'.strtolower((string) Str::ulid());
-        $this->save($post, $request);
-
-        return to_route('admin.posts.editor', $post);
-    }
-
-    public function update(SavePageRequest $request, Post $post): RedirectResponse
-    {
-        abort_unless($post->isPage(), 404);
-        $this->save($post, $request);
-
-        return to_route('admin.posts.edit', $post)->with('status', 'Changes saved.');
-    }
-
-    private function save(Post $post, SavePageRequest $request): void
-    {
         try {
-            DB::transaction(function () use ($post, $request): void {
-                $page = $post->exists ? Post::query()->lockForUpdate()->findOrFail($post->id) : $post;
-                $page->forceFill($request->validated())->save();
-            });
+            DB::transaction(fn () => $post->forceFill($request->safe()->except('revision'))->save());
         } catch (UniqueConstraintViolationException) {
             throw ValidationException::withMessages(['page_path' => 'That address is taken. Choose another.']);
         }
+
+        return to_route('admin.posts.editor', $post);
     }
 }

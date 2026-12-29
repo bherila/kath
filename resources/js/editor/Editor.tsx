@@ -15,10 +15,10 @@ export interface EditorSettings {
   title: string;
   blocks: Content;
   revision: number;
-  isPublished: boolean;
   saveUrl: string;
   previewUrl: string;
   detailsUrl: string;
+  reviewUrl: string;
   uploads: UploadSettings;
   targets: PageTarget[];
   tripLists: TripSettings;
@@ -134,9 +134,9 @@ function HeaderActions({ saver, settings }: HeaderActionsProps) {
     }
   };
 
-  const publish = async () => {
+  const review = async () => {
     if (await saver.flush()) {
-      document.querySelector<HTMLFormElement>('#publish-form')?.submit();
+      window.location.assign(settings.reviewUrl);
     }
   };
 
@@ -151,8 +151,8 @@ function HeaderActions({ saver, settings }: HeaderActionsProps) {
       <button type="button" className="button-quiet" disabled={uploading} onClick={() => void preview()}>
         Preview
       </button>
-      <button type="button" className="button" disabled={uploading} onClick={() => void publish()}>
-        {settings.isPublished ? 'Publish changes' : 'Publish'}
+      <button type="button" className="button" disabled={uploading} onClick={() => void review()}>
+        Review changes
       </button>
     </div>
   );

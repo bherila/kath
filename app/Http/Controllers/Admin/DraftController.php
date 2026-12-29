@@ -13,7 +13,7 @@ class DraftController extends Controller
 {
     public function edit(Post $post): View
     {
-        return view('admin.editor', ['post' => $post]);
+        return view('admin.editor', ['post' => $post->draftCopy(), 'previewPath' => $post->publicPath()]);
     }
 
     public function update(SaveDraftRequest $request, Post $post): JsonResponse

@@ -1,0 +1,38 @@
+@extends('layouts.app')
+@section('title', 'Resolve changes')
+@section('private', 'true')
+
+@section('content')
+    <div class="mx-auto max-w-3xl wrap-anywhere">
+        <h1 class="page-title">Not saved. The draft changed in another tab.</h1>
+        <p class="lead">Your edits are still here. Choose which details to keep. The latest content blocks will stay in the draft.</p>
+        <form class="mt-6 space-y-6" method="POST" action="{{ route($post->isPage() ? 'admin.pages.update' : 'admin.posts.update', $post) }}">
+            @csrf @method('PUT')
+            <input type="hidden" name="revision" value="{{ $post->draft_revision }}">
+            @foreach ($mine as $key => $value)
+                @if ($key === 'categories')
+                    @foreach ($value as $slug)<input type="hidden" name="categories[]" value="{{ $slug }}">@endforeach
+                @else
+                    <input type="hidden" name="{{ $key === 'peaks' ? 'peaks_text' : $key }}" value="{{ \App\View\Details::display($key, $value) }}">
+                @endif
+                @continue($saved[$key] === $value)
+                <fieldset>
+                    <legend class="text-lg font-semibold">{{ \App\View\Details::LABELS[$key] }}</legend>
+                    <div class="mt-2 grid gap-3 sm:grid-cols-2">
+                        @foreach (['Keep mine' => $value, 'Use saved' => $saved[$key]] as $choice => $data)
+                            <label class="card min-w-0 cursor-pointer has-checked:border-primary has-checked:ring-1 has-checked:ring-primary">
+                                <input class="mr-1 accent-primary" type="radio" name="keep_saved[{{ $key }}]" value="{{ $loop->first ? 'mine' : $key }}" required>
+                                <span class="font-semibold">{{ $choice }}</span>
+                                <span class="mt-2 block whitespace-pre-line">{{ \App\View\Details::display($key, $data) ?: 'None' }}</span>
+                            </label>
+                        @endforeach
+                    </div>
+                </fieldset>
+            @endforeach
+            <div class="flex flex-wrap items-center gap-4">
+                <button class="button">Save draft</button>
+                <a class="link" href="{{ route('admin.posts.edit', $post) }}">Use the saved draft</a>
+            </div>
+        </form>
+    </div>
+@endsection

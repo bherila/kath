@@ -37,8 +37,11 @@ class PageRedirectsTest extends TestCase
 
     private function move(Post $page, string $path): void
     {
-        $this->put('/admin/pages/'.$page->slug, $this->details($path))->assertSessionHasNoErrors();
-        $this->assertSame($path, $page->refresh()->page_path);
+        $this->put('/admin/pages/'.$page->slug, $this->details($path) + ['revision' => $page->refresh()->draft_revision])->assertSessionHasNoErrors();
+        $this->assertSame($path, $page->refresh()->draftCopy()->page_path);
+        if ($page->isPublished()) {
+            $page->publish($this->editor);
+        }
     }
 
     public function test_old_addresses_go_straight_to_the_latest_path_even_after_moving_back(): void
@@ -69,8 +72,12 @@ class PageRedirectsTest extends TestCase
         $page->withdraw();
         $this->move($page, '/never-published');
         $this->move($page, '/third');
+        $this->get('/second?draft=1')->assertOk()->assertSee('/third');
+        auth()->logout();
         $this->get('/first')->assertNotFound();
         $this->get('/second')->assertNotFound();
+        $this->get('/second?draft=1')->assertNotFound();
+        $this->actingAs($this->editor);
         $page->publish($this->editor);
         $this->get('/first')->assertHeader('Location', '/third');
         $this->get('/second')->assertHeader('Location', '/third');
@@ -103,7 +110,7 @@ class PageRedirectsTest extends TestCase
         $this->move($page, '/new');
         $other = $this->createPage('/other');
         $this->post('/admin/pages', $this->details('/old'))->assertSessionHasErrors('page_path');
-        $this->put('/admin/pages/'.$other->slug, $this->details('/old'))->assertSessionHasErrors('page_path');
+        $this->put('/admin/pages/'.$other->slug, $this->details('/old') + ['revision' => 0])->assertSessionHasErrors('page_path');
         $this->assertSame('/other', $other->refresh()->page_path);
         $this->assertDatabaseCount('posts', 2);
         Route::get('/old', fn () => 'Built in');

@@ -1,0 +1,39 @@
+<?php
+
+namespace App\View;
+
+class Details
+{
+    public const LABELS = [
+        'title' => 'Title', 'page_path' => 'Address', 'summary' => 'Summary',
+        'happened_on' => 'Trip date', 'categories' => 'Categories', 'peaks' => 'Peaks',
+    ];
+
+    public static function display(string $key, mixed $value): string
+    {
+        return match ($key) {
+            'peaks' => implode("\n", array_map(fn ($peak) => $peak['name'].', '.number_format($peak['elevation']), $value)),
+            'categories' => implode(', ', array_map(fn ($slug) => config('site.categories')[$slug] ?? $slug, $value)),
+            default => (string) $value,
+        };
+    }
+
+    /** Only count top-level blocks. A change to a slot is an edit to its parent. */
+    public static function blockChanges(array $before, array $after): string
+    {
+        $old = collect($before)->keyBy('props.id');
+        $new = collect($after)->keyBy('props.id');
+        $changes = [];
+        foreach ([
+            'added' => $new->diffKeys($old)->count(),
+            'edited' => $new->intersectByKeys($old)->filter(fn ($block, $id) => $block !== $old[$id])->count(),
+            'removed' => $old->diffKeys($new)->count(),
+        ] as $label => $count) {
+            if ($count) {
+                $changes[] = $count.' '.$label;
+            }
+        }
+
+        return $changes ? implode(', ', $changes) : ($before === $after ? 'Unchanged' : 'Order changed');
+    }
+}

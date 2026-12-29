@@ -27,7 +27,7 @@ class AdminNavigationTest extends TestCase
         $page = Post::factory()->create(['title' => 'Packing', 'page_path' => '/packing']);
         $page->saveDraft([['type' => 'Markdown', 'props' => ['id' => 'm', 'text' => 'Hi']]], '<p>Hi</p>', 0);
         $page->publish($this->editor);
-        $version = $page->versions()->sole();
+        $version = $page->versions()->firstOrFail();
         Post::factory()->create(['title' => 'Camping']);
         $this->get('/')->assertDontSee('aria-label="Editing"', false);
         $this->actingAs(User::factory()->create())->get('/admin/posts')->assertForbidden()->assertDontSee('aria-label="Editing"', false);

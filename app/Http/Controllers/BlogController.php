@@ -68,7 +68,7 @@ class BlogController extends Controller
         abort_unless($post->isPublished() || $draft, 404);
 
         return view('blog.show', [
-            'post' => $post,
+            'post' => $draft ? $post->draftCopy() : $post,
             'html' => $draft ? $post->draft_html : $post->html,
             'viewing' => $draft ? 'draft' : 'published',
         ]);

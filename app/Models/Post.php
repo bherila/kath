@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Blocks\PageLinks;
+use App\Rules\PagePath;
 use Database\Factories\PostFactory;
 use Illuminate\Database\Eloquent\Attributes\Scope;
 use Illuminate\Database\Eloquent\Builder;
@@ -10,6 +11,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -68,7 +70,10 @@ class Post extends Model
             if ($delete) {
                 $target->delete();
             } else {
-                $target->forceFill(['published_at' => null])->save();
+                if ($target->isPublished()) {
+                    $target->preserveLiveVersion();
+                }
+                $target->forceFill(['published_at' => null, 'draft_revision' => $target->draft_revision + 1])->save();
             }
         }, 3);
     }
@@ -103,7 +108,7 @@ class Post extends Model
 
         // The base query leaves updated_at alone: readers' copy has not changed.
         $saved = self::query()->whereKey($this->id)->where('draft_revision', $revision)->toBase()
-            ->update(['draft' => $draft, 'draft_html' => $html, 'draft_revision' => $revision + 1]);
+            ->update(['draft' => $draft, 'draft_html' => $html, 'draft_revision' => $revision + 1, 'last_block_revision' => $revision + 1]);
         if ($saved === 1) {
             return $revision + 1;
         }
@@ -111,49 +116,195 @@ class Post extends Model
         // The same save sent twice, because the first reply was lost, is not a conflict.
         $this->refresh();
 
-        return $this->draft_revision === $revision + 1 && $this->draft === json_decode($draft, true)
+        return $this->draft_revision === $revision + 1 && $this->last_block_revision === $this->draft_revision
+            && $this->draft === json_decode($draft, true) && $this->draft_html === $html
             ? $this->draft_revision
             : null;
     }
 
-    /** Shows the draft to readers and keeps a copy of it. */
-    public function publish(User $user): void
+    /** Only these public properties are versioned. The blog slug and content ID never change. */
+    public function details(): array
     {
-        DB::transaction(function () use ($user): void {
+        $common = ['title' => $this->title, 'summary' => $this->summary];
+
+        return $common + ($this->isPage() ? ['page_path' => $this->page_path] : [
+            'happened_on' => $this->happened_on->toDateString(),
+            'categories' => $this->categories,
+            'peaks' => $this->peaks,
+        ]);
+    }
+
+    /** Render a separate copy so draft fields cannot affect route lookup or live links. */
+    public function draftCopy(): self
+    {
+        return (clone $this)->forceFill($this->draft_details ?? []);
+    }
+
+    public function saveDetails(array $details, int $revision): bool
+    {
+        return DB::transaction(function () use ($details, $revision): bool {
             $post = self::query()->lockForUpdate()->findOrFail($this->id);
-            PageLinks::publish($post, $post->draft ?? [], $post->draft_html);
-            if (($post->draft ?? []) !== [] && $post->published_revision !== $post->draft_revision) {
-                $post->keepDraft($user, published: true);
+            if ($post->draft_revision !== $revision) {
+                return false;
             }
-            $post->forceFill([
-                'html' => $post->draft_html,
-                'published_revision' => $post->draft_revision,
-                'published_at' => $post->published_at ?? now(),
-            ])->save();
-        }, 3);
+            $details = array_intersect_key($details, $post->details());
+            if ($post->draftCopy()->details() !== $details) {
+                $post->inheritLegacyBody();
+                $post->replaceDraft($details, $post->draft, $post->draft_html);
+            }
+
+            return true;
+        });
+    }
+
+    /** A legacy publication may have HTML but no separately saved draft. An explicit empty draft stays empty. */
+    private function inheritLegacyBody(): void
+    {
+        if ($this->draft === null && $this->draft_html === null && ($this->html ?? '') !== '') {
+            $this->draft_html = $this->html;
+            $this->draft = $this->liveVersion()?->blocks;
+        }
+    }
+
+    private function requireRevision(?int $revision): void
+    {
+        if ($revision !== null && $this->draft_revision !== $revision) {
+            throw ValidationException::withMessages(['revision' => 'The draft changed in another tab. Review the latest version before continuing.']);
+        }
+    }
+
+    private function replaceDraft(array $details, ?array $blocks, ?string $html, bool $discard = false): void
+    {
+        $next = $this->draft_revision + 1;
+        $this->timestamps = false;
+        $this->forceFill([
+            'draft_details' => $details === $this->details() ? null : $details,
+            'draft' => $blocks,
+            'draft_html' => $html,
+            'draft_revision' => $next,
+            'published_revision' => $discard ? $next : $this->published_revision,
+        ])->save();
+    }
+
+    /** Shows the reviewed revision, its metadata, links and redirects in one transaction. */
+    public function publish(User $user, ?int $revision = null): void
+    {
+        try {
+            DB::transaction(function () use ($user, $revision): void {
+                $post = self::query()->lockForUpdate()->findOrFail($this->id);
+                $post->requireRevision($revision);
+                $post->inheritLegacyBody();
+                $details = $post->draftCopy()->details();
+                if ($post->isPage()) {
+                    PagePath::check($post, $details['page_path']);
+                }
+                PageLinks::publish($post, $post->draft ?? [], $post->draft_html);
+                if ($post->isPublished() && $post->hasUnpublishedChanges()) {
+                    $post->preserveLiveVersion();
+                }
+                if ($post->published_revision !== $post->draft_revision) {
+                    $post->keepDraft($user, published: true);
+                }
+                $post->forceFill($details + [
+                    'draft_details' => null,
+                    'html' => $post->draft_html,
+                    'published_revision' => $post->draft_revision,
+                    'published_at' => $post->published_at ?? now(),
+                ])->save();
+            }, 3);
+        } catch (UniqueConstraintViolationException $error) {
+            if (! $this->isPage()) {
+                throw $error;
+            }
+            throw ValidationException::withMessages(['page_path' => 'That address was just taken. Choose another.']);
+        }
         $this->refresh();
     }
 
-    /** Puts an earlier version in the draft. Work not kept elsewhere becomes a version first. */
-    public function restore(PostVersion $version, User $user): void
+    /** Older releases did not snapshot metadata or empty bodies. Keep the last live copy. */
+    private function preserveLiveVersion(): void
     {
-        DB::transaction(function () use ($version, $user): void {
-            $post = self::query()->lockForUpdate()->findOrFail($this->id);
-            if (($post->draft ?? []) !== [] && ! $post->versions()->pluck('blocks')->contains(fn (array $blocks): bool => $blocks === $post->draft)) {
-                $post->keepDraft($user, published: false);
+        $live = $this->liveVersion();
+        if ($live) {
+            if ($live->details === null) {
+                $live->update(['details' => $this->details()]);
             }
-            $post->forceFill([
-                'draft' => $version->blocks,
-                'draft_html' => $version->html,
-                'draft_revision' => $post->draft_revision + 1,
-            ])->save();
+
+            return;
+        }
+
+        $this->versions()->create([
+            'published' => true,
+            'details' => $this->details(),
+            'blocks' => [],
+            'html' => $this->html ?? '',
+        ]);
+    }
+
+    public function liveVersion(): ?PostVersion
+    {
+        $version = $this->versions()->where('published', true)->first();
+
+        // Legacy publications of an empty body left an older nonempty version behind.
+        return $version && $version->html === ($this->html ?? '') ? $version : null;
+    }
+
+    /** Restore is scoped to the same entry and never mutates published data. */
+    public function restore(PostVersion $version, User $user, ?int $revision = null, ?string $path = null): void
+    {
+        DB::transaction(function () use ($version, $user, $revision, $path): void {
+            $post = self::query()->lockForUpdate()->findOrFail($this->id);
+            $post->requireRevision($revision);
+            $snapshot = $post->versions()->findOrFail($version->id);
+            $details = $snapshot->details ?? $post->draftCopy()->details();
+            if ($post->isPage()) {
+                $details['page_path'] = $path ?? $details['page_path'];
+                PagePath::check($post, $details['page_path']);
+            }
+            $post->protectDraft($user);
+            $post->replaceDraft($details, $snapshot->blocks, $snapshot->html);
         });
         $this->refresh();
+    }
+
+    public function discard(User $user, int $revision): void
+    {
+        DB::transaction(function () use ($user, $revision): void {
+            $post = self::query()->lockForUpdate()->findOrFail($this->id);
+            $post->requireRevision($revision);
+            abort_unless($post->hasUnpublishedChanges(), 409);
+            $post->protectDraft($user);
+            $live = $post->liveVersion();
+            if (! $live && ($post->html ?? '') !== '') {
+                throw ValidationException::withMessages(['revision' => 'The live blocks are unavailable. Your draft was kept.']);
+            }
+            $post->replaceDraft($post->details(), $live?->blocks ?? [], $post->html, discard: true);
+        });
+    }
+
+    private function protectDraft(User $user): void
+    {
+        if ($this->draft_revision === $this->published_revision && $this->isPublished()) {
+            return;
+        }
+        $details = $this->draftCopy()->details();
+        // Avoid loading every historical HTML body while checking for a duplicate.
+        foreach ($this->versions()->select(['blocks', 'details'])->cursor() as $known) {
+            if ($known->blocks === ($this->draft ?? []) && $known->details === $details) {
+                return;
+            }
+        }
+        $this->keepDraft($user, published: false);
     }
 
     /** Replaces the draft's HTML, unless the draft has moved on since that revision. */
     public function refreshDraftHtml(string $html, int $revision): bool
     {
+        if (($this->draft ?? []) === [] && ($this->draft_html ?? '') !== '') {
+            // Rendering an empty block array cannot reproduce legacy HTML.
+            return $this->draft_revision === $revision;
+        }
+
         return self::query()->whereKey($this->id)->where('draft_revision', $revision)->toBase()
             ->update(['draft_html' => $html]) === 1
             || self::query()->whereKey($this->id)->where('draft_revision', $revision)->exists();
@@ -164,9 +315,12 @@ class Post extends Model
     {
         DB::transaction(function () use ($version, $html): void {
             $post = self::query()->lockForUpdate()->findOrFail($this->id);
+            if ($version->blocks === [] && $version->html !== '') {
+                return;
+            }
             $version->update(['html' => $html]);
 
-            // Publishing an empty post keeps no version, so its empty HTML must stay.
+            // Do not repopulate an empty publication during HTML refresh.
             $isLive = $post->isPublished() && ($post->html ?? '') !== '' && $post->versions()->where('published', true)->first()?->is($version);
             if ($isLive) {
                 PageLinks::publish($post, $version->blocks, $html);
@@ -180,6 +334,7 @@ class Post extends Model
     {
         $this->versions()->create([
             'user_id' => $user->id,
+            'details' => $this->draftCopy()->details(),
             'published' => $published,
             'blocks' => $this->draft ?? [],
             'html' => $this->draft_html ?? '',
@@ -254,6 +409,8 @@ class Post extends Model
             'peaks' => 'array',
             'published_at' => 'datetime',
             'draft' => 'array',
+            'draft_details' => 'array',
+            'last_block_revision' => 'integer',
             'draft_revision' => 'integer',
             'published_revision' => 'integer',
         ];
