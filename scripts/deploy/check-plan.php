@@ -24,6 +24,15 @@ try {
         throw new RuntimeException('Transferred migrations differ from the release.');
     }
     $pending = array_diff($files, $migrator->getRepository()->getRan());
+    if ($phase === 'before' && str_starts_with($approved, 'reviewed:')) {
+        $reviewed = explode(',', substr($approved, strlen('reviewed:')));
+        if (array_diff($pending, $reviewed)) {
+            echo 'Automatic release stopped. Pending migrations need review: '.implode(',', array_diff($pending, $reviewed))."\n";
+            exit(1);
+        }
+        echo $pending ? implode(',', $pending) : 'none';
+        exit(0);
+    }
     if (($pending ? implode(',', $pending) : 'none') !== $approved) {
         echo "The pending migration list differs from the approved list.\n";
         echo 'Pending release migrations: '.($pending ? implode(',', $pending) : 'none')."\n";

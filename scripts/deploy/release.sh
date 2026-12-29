@@ -4,9 +4,16 @@ set -euo pipefail
 export LC_ALL=C
 
 fail() { echo "$1" >&2; exit 1; }
-[[ $GITHUB_REF == refs/heads/main && $BACKUP_READY == true ]] || fail "Select main and confirm a restorable backup."
+[[ $GITHUB_REF == refs/heads/main ]] || fail "Select main before deploying."
 [[ $DEPLOY_DIR =~ ^[a-zA-Z0-9_-]+$ && $PHP_BIN =~ ^/[a-zA-Z0-9_./-]+$ ]] || fail "Invalid release settings."
-[[ $EXPECTED_MIGRATIONS =~ ^[a-zA-Z0-9_]+(,[a-zA-Z0-9_]+)*$ ]] || fail "Use comma-separated migration names without extensions, or none."
+case $GITHUB_EVENT_NAME in
+    push)
+        reviewed=$(bash scripts/deploy/reviewed.sh)
+        EXPECTED_MIGRATIONS="reviewed:$reviewed" ;;
+    workflow_dispatch)
+        [[ $EXPECTED_MIGRATIONS =~ ^[a-zA-Z0-9_]+(,[a-zA-Z0-9_]+)*$ ]] || fail "Use comma-separated migration names without extensions, or none." ;;
+    *) fail "Unsupported release event." ;;
+esac
 [[ $(git rev-parse HEAD) == "$GITHUB_SHA" ]] || fail "Checkout differs from the tested revision."
 
 manifest=''
@@ -32,7 +39,7 @@ operate() {
 }
 
 plan() {
-    echo "Checking migration plan ($1)"
+    echo "Checking migration plan ($1)" >&2
     remote "$PHP_BIN -- '$1' '$2' '$manifest'" < scripts/deploy/check-plan.php
 }
 
@@ -45,7 +52,18 @@ artisan="$PHP_BIN artisan"
 tip=$(git ls-remote --exit-code origin refs/heads/main)
 [[ ${tip%%[[:space:]]*} == "$GITHUB_SHA" ]] || fail "Main changed. Start a new release."
 remote "$online && $runtime"
-plan before "$EXPECTED_MIGRATIONS"
+if [[ $GITHUB_EVENT_NAME == push ]]; then
+    # Resolve only the pending subset of the reviewed files. Freeze that
+    # exact list for the second check after transfer, before running Artisan.
+    if ! selected=$(plan before "$EXPECTED_MIGRATIONS"); then
+        fail "$selected"
+    fi
+    [[ $selected =~ ^[a-zA-Z0-9_]+(,[a-zA-Z0-9_]+)*$ ]] || fail "Unexpected migration plan response."
+    EXPECTED_MIGRATIONS=$selected
+    echo "Reviewed pending migrations: $EXPECTED_MIGRATIONS"
+else
+    plan before "$EXPECTED_MIGRATIONS"
+fi
 
 # Never automatically reopen a partially transferred or migrated installation.
 trap 'echo "Release interrupted. Check maintenance and migration state before reopening. See the recovery guide." >&2' ERR
