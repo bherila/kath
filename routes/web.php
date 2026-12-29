@@ -25,10 +25,6 @@ Route::withoutMiddleware('web')->where(['key' => Upload::KEY_PATTERN, 'width' =>
     Route::get('/files/{key}', [UploadController::class, 'file'])->name('files');
 });
 
-// The gallery has its own site. Old links to anything under /wedding still land here.
-Route::view('/wedding', 'wedding')->name('wedding');
-Route::get('/wedding/{path}', fn () => to_route('wedding'))->where('path', '.*');
-
 // Sign-in happens at the identity provider, so /login is a redirect, not a form.
 Route::get('/login', [SignInController::class, 'redirect'])->middleware('throttle:20,1,login')->name('login');
 Route::get('/oauth/callback', [SignInController::class, 'callback'])->middleware('throttle:20,1,oauth-callback');

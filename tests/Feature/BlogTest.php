@@ -20,7 +20,7 @@ class BlogTest extends TestCase
 
     public function test_public_pages_work_before_there_are_any_posts(): void
     {
-        foreach (['/', '/blog', '/contact', '/wedding', '/sitemap.xml'] as $path) {
+        foreach (['/', '/blog', '/contact', '/sitemap.xml'] as $path) {
             $this->get($path)->assertOk();
         }
         foreach (array_keys(config('site.categories')) as $category) {
@@ -98,9 +98,11 @@ class BlogTest extends TestCase
             ->assertSee("/blog/{$post->slug}</loc>", false);
     }
 
-    public function test_the_wedding_page_links_to_the_gallery(): void
+    public function test_retired_wedding_paths_are_absent_from_the_site(): void
     {
-        $this->get('/wedding')->assertOk()->assertSee('https://wedding.higham.net/events');
-        $this->get('/wedding/media/old-link')->assertRedirect('/wedding');
+        $this->get('/wedding')->assertNotFound();
+        $this->get('/wedding/media/old-link')->assertNotFound();
+        $this->get('/')->assertOk()->assertDontSee('/wedding')->assertSee(route('contact'));
+        $this->get('/sitemap.xml')->assertOk()->assertDontSee('/wedding');
     }
 }
