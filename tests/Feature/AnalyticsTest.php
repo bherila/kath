@@ -35,7 +35,9 @@ class AnalyticsTest extends TestCase
         $post = Post::factory()->create();
         $page = Post::factory()->create(['page_path' => '/packing']);
         $draft = Post::factory()->draft()->create();
-        $this->get('/', self::NAV)->assertOk()->assertSee('count-readers')->assertCookieMissing(CountPageViews::COOKIE);
+        $this->get('/', self::NAV)->assertOk()->assertSee('count-readers')
+            ->assertSee("const prefix = '".CountPageViews::COOKIE."=';", false)
+            ->assertCookieMissing(CountPageViews::COOKIE);
         foreach (['/blog', '/contact', '/backpacking?page=2', '/packing', $post->publicPath().'?secret=private'] as $path) {
             $this->get($path, self::NAV)->assertOk();
         }

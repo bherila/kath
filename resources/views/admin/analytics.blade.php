@@ -41,7 +41,7 @@
         <div class="card">
             <dt class="text-sm font-medium">Opted-in browsers today</dt>
             <dd class="my-1 text-3xl font-semibold tabular-nums">{{ $series->last()['consented'] ? '≈ '.number_format($series->last()['browsers']) : '—' }}</dd>
-            <dd class="field-hint">{{ number_format($series->last()['consented']) }} of {{ number_format($series->last()['views']) }} views opted in today</dd>
+            <dd class="field-hint">{{ number_format($series->last()['consented']) }} of {{ number_format($series->last()['views']) }} views from opted-in browsers</dd>
         </div>
     </dl>
 

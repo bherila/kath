@@ -15,7 +15,7 @@
     (() => {
         const toggle = document.getElementById('count-readers');
         const status = document.getElementById('reader-status');
-        const prefix = @js(\App\Http\Middleware\CountPageViews::COOKIE).'=';
+        const prefix = @js(\App\Http\Middleware\CountPageViews::COOKIE.'=');
         function refresh(change = false) {
             const enable = toggle.checked;
             toggle.disabled = true;
