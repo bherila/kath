@@ -28,6 +28,12 @@ class Post extends Model
         static::creating(function (Post $post): void {
             $post->slug ??= self::availableSlug($post->title);
         });
+
+        static::saved(function (Post $post): void {
+            if ($post->isPage() && ($post->wasRecentlyCreated || $post->wasChanged(['page_path', 'published_at']))) {
+                PageAddresses::record($post);
+            }
+        });
     }
 
     public function getRouteKeyName(): string

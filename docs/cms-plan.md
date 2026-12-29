@@ -137,7 +137,7 @@ with no location data. This is the first version worth launching.
 ### 5. Launch
 
 - Add real posts and a home page introduction.
-- Back up the database and uploads every day to another location, and test a restore.
+- CMS database and local upload backups are handled by the hosting platform. No additional application backup job is planned.
 - Add migrations to the deploy workflow, with a backup taken first.
 
 ### 6. Reuse
@@ -149,8 +149,7 @@ with no location data. This is the first version worth launching.
 
 ## Risks and things to check
 
-- **Backups matter from the first post.** Posts and photos on the server would have no
-  second copy until backups run.
+- **Recovery.** Use the hosting platform’s restore process for the CMS database and local uploads.
 - **Hosting limits.** The server's PHP needs GD with WebP. Photos are compressed to fit
   its upload limit, but attachments are not, so a low limit restricts those.
 - **Unused files** stay on the server and at their addresses. Add a way to delete them
