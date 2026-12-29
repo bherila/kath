@@ -58,6 +58,12 @@
         </div>
     </header>
 
+    @if (request()->routeIs('admin.*'))
+        @can('edit-site')
+            @include('admin.navigation')
+        @endcan
+    @endif
+
     <main id="content" tabindex="-1" class="mx-auto w-full max-w-5xl flex-1 px-4 py-10 outline-none sm:px-6">
         @yield('content')
     </main>

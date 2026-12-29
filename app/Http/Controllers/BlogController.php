@@ -2,8 +2,10 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\PageAddresses;
 use App\Models\Post;
 use Illuminate\Contracts\View\View;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Gate;
@@ -43,9 +45,19 @@ class BlogController extends Controller
         return $this->content($request, $post);
     }
 
-    public function page(Request $request, string $path): View
+    public function page(Request $request, string $path): View|RedirectResponse
     {
-        return $this->content($request, Post::where('page_path', '/'.$path)->firstOrFail());
+        $address = '/'.$path;
+        $page = Post::where('page_path', $address)->first();
+        if ($page) {
+            return $this->content($request, $page);
+        }
+
+        $destination = PageAddresses::destination($address);
+        abort_if($destination === null, 404);
+
+        // A browser must recheck after a page moves back. Do not forward preview parameters.
+        return new RedirectResponse($destination, 301, ['Cache-Control' => 'no-store']);
     }
 
     private function content(Request $request, Post $post): View

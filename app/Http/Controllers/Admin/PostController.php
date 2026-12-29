@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Blocks\PageLinks;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\SavePostRequest;
+use App\Models\PageAddresses;
 use App\Models\Post;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
@@ -13,11 +14,6 @@ use Illuminate\Validation\ValidationException;
 
 class PostController extends Controller
 {
-    public function index(): View
-    {
-        return view('admin.index', ['posts' => Post::query()->whereNull('page_path')->newestFirst()->paginate(50)]);
-    }
-
     public function create(): View
     {
         return view('admin.edit', ['post' => new Post(['categories' => [], 'peaks' => []])]);
@@ -34,6 +30,7 @@ class PostController extends Controller
     {
         return view('admin.edit', [
             'post' => $post,
+            'aliases' => $post->isPage() ? PageAddresses::aliases($post) : [],
             'incoming' => $post->incoming()->orderBy('title')->get(['posts.id', 'title', 'slug', 'page_path']),
             'broken' => PageLinks::broken($post),
             'versions' => $post->versions()->with('user')->limit(30)->get(['id', 'post_id', 'user_id', 'published', 'created_at']),

@@ -40,7 +40,7 @@ class PagesTest extends TestCase
         $page->publish($this->editor);
         $this->put('/admin/pages/'.$page->slug, ['title' => 'Gear', 'summary' => 'Intro', 'page_path' => '/pack', 'id' => 999])->assertRedirect();
         $this->assertSame('/pack', $page->refresh()->page_path);
-        $this->get('/trips/gear')->assertNotFound();
+        $this->get('/trips/gear')->assertStatus(301)->assertHeader('Location', '/pack');
         $this->get('/pack')->assertOk()->assertSee('Gear');
         $this->get('/sitemap.xml')->assertSee('/pack</loc>', false)->assertDontSee('/blog/'.$page->slug);
         $this->get('/blog')->assertDontSee('Gear');

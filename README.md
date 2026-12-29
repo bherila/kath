@@ -78,7 +78,12 @@ access on their next request. Until the client values are set, `/login` returns 
 From Posts, open **Pages** to add a standalone page. Choose **Create homepage**
 to use / or give a page an address such as /guides/packing. Publishing a
 homepage replaces the default list of trips. Unpublishing it restores the list.
-Saving an address change takes effect immediately. Old bookmarks do not redirect.
+Saving an address change takes effect immediately. Previous public addresses
+redirect directly to the current address while the page is published. The
+details screen lists these addresses. They stay reserved while the page is
+offline and are freed when it is deleted. The homepage always stays at /.
+Draft-only paths do not become redirects. Moving a page back to one of its
+own addresses is supported.
 
 Select text in a Text block, pick a page or post and choose **Insert or update
 link**. Click inside a link to retarget it. Markdown stores `[Packing](page:42)`
@@ -96,6 +101,10 @@ Apply the page paths and published links migration before activating this
 release. It adds a unique nullable page path, allows standalone pages without
 trip dates and creates the index of links in published content. The database
 restricts deleting a referenced target and clears links when a source is deleted.
+
+Run the page address migration before activating automatic redirects. Pause
+page edits during rollout so the initial address list reflects the current
+published state. It cannot recover addresses changed before this release.
 
 ## How the editor works
 
@@ -272,7 +281,7 @@ says.
 
 ## Where this is going
 
-Next is launch: real posts, daily backups, and migrations in the deploy. See
+The hosting platform handles CMS backups. Launch work includes real posts and migrations in the deploy. See
 [the plan](docs/cms-plan.md).
 
 ## CI and deployment

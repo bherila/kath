@@ -8,18 +8,12 @@ use App\Models\Post;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 class PageController extends Controller
 {
-    public function index(): View
-    {
-        return view('admin.pages', ['pages' => Post::whereNotNull('page_path')
-            ->select(['id', 'title', 'slug', 'page_path', 'published_at'])
-            ->orderBy('page_path')->withCount('incoming')->get()]);
-    }
-
     public function create(): View
     {
         $post = new Post(['categories' => [], 'peaks' => []]);
@@ -49,7 +43,10 @@ class PageController extends Controller
     private function save(Post $post, SavePageRequest $request): void
     {
         try {
-            $post->forceFill($request->validated())->save();
+            DB::transaction(function () use ($post, $request): void {
+                $page = $post->exists ? Post::query()->lockForUpdate()->findOrFail($post->id) : $post;
+                $page->forceFill($request->validated())->save();
+            });
         } catch (UniqueConstraintViolationException) {
             throw ValidationException::withMessages(['page_path' => 'That address is taken. Choose another.']);
         }
