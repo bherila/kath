@@ -142,8 +142,8 @@ class CatalogTest extends TestCase
             ['multi_choice', ['A', 'B'], ['A', 'B'], ['A', 'A']],
         ] as [$type,$input,$expected,$bad]) {
             $fields = [['id' => 'value', 'type' => $type, 'label' => 'Example', 'options' => ['A', 'B']]];
-            $this->assertSame($expected,FieldValues::normalize($fields,['value' => $input],true)['value']);
-            $this->rejected(fn () => FieldValues::normalize($fields,['value' => $bad],true));
+            $this->assertSame($expected, FieldValues::normalize($fields, ['value' => $input], true)['value']);
+            $this->rejected(fn () => FieldValues::normalize($fields, ['value' => $bad], true));
         }
     }
 }

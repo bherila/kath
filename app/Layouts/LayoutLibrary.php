@@ -228,11 +228,11 @@ final class LayoutLibrary
         foreach ($posts->lazyById(100) as $post) {
             if (isset($affected[$post->template_id ?? $default]) || array_intersect(array_keys($affected), $post->published_parts ?? [])) {
                 $pages[$post->id] = ['title' => $post->title, 'url' => $post->publicPath()];
-                hash_update($fingerprint,json_encode([$post->id, $post->published_revision, $post->publicPath()],JSON_THROW_ON_ERROR));
+                hash_update($fingerprint, json_encode([$post->id, $post->published_revision, $post->publicPath()], JSON_THROW_ON_ERROR));
             }
         }
         $impact = hash_final($fingerprint);
 
-        return compact('parents','drafts','siteWide','pages','impact');
+        return compact('parents', 'drafts', 'siteWide', 'pages', 'impact');
     }
 }

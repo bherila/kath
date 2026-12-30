@@ -160,9 +160,9 @@ final class Presentation
                 $keys[] = $value;
             }
         });
-        PublishedMedia::replace('item-'.$record->id,$keys);
+        PublishedMedia::replace('item-'.$record->id, $keys);
         if (! $record->post_id) {
-            self::claim($record->newCollection([$record]),self::current($record->collection_id)['prefix'] ?? null);
+            self::claim($record->newCollection([$record]), self::current($record->collection_id)['prefix'] ?? null);
         }
     }
 }

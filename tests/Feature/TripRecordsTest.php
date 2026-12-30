@@ -52,6 +52,6 @@ class TripRecordsTest extends TestCase
         $this->get('/14ers')->assertDontSee('Renamed');
         $catalog->archive($first, $first->revision, $user);
         $this->expectException(ValidationException::class);
-        $trip->publish($user,$trip->fresh()->draft_revision);
+        $trip->publish($user, $trip->fresh()->draft_revision);
     }
 }

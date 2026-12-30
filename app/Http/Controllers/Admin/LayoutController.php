@@ -75,8 +75,8 @@ final class LayoutController
 
     public function destroy(LayoutRequest $request, LayoutPart $part): RedirectResponse
     {
-        LayoutLibrary::archive($part,$request->integer('revision'));
+        LayoutLibrary::archive($part, $request->integer('revision'));
 
-        return to_route('admin.components.index')->with('status','Archived. Saved versions are retained.');
+        return to_route('admin.components.index')->with('status', 'Archived. Saved versions are retained.');
     }
 }
