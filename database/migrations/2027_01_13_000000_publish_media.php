@@ -1,5 +1,8 @@
 <?php
 
+use App\Models\Post;
+use App\Models\Site;
+use App\Uploads\PublishedMedia;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
@@ -21,6 +24,13 @@ return new class extends Migration
             $table->primary(['site_id', 'owner', 'asset']);
             $table->index(['site_id', 'asset']);
         });
+        foreach (Site::available()->get() as $site) {
+            $site->run(function (): void {
+                foreach (Post::published()->lazyById(100) as $post) {
+                    PublishedMedia::post($post);
+                }
+            });
+        }
     }
 
     public function down(): void

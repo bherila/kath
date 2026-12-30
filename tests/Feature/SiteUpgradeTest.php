@@ -63,6 +63,18 @@ final class SiteUpgradeTest extends TestCase
         }
     }
 
+    public function test_only_public_links_are_indexed_when_upgrading_existing_posts(): void
+    {
+        $old = ['summary' => 'Story', 'categories' => '[]', 'peaks' => '[]', 'html' => '<a href="/files/'.self::FILE.'">Download</a>'];
+        DB::table('posts')->insert($old + ['slug' => 'lake', 'title' => 'Lake', 'published_at' => now()]);
+        DB::table('posts')->insert($old + ['slug' => 'hill', 'title' => 'Hill']);
+        foreach (glob(database_path('migrations/2027_01_1[0-3]*.php')) as $path) {
+            (require $path)->up();
+        }
+        $this->assertDatabaseHas('published_media', ['site_id' => 1, 'asset' => self::FILE, 'owner' => 'post-1']);
+        $this->assertDatabaseCount('published_media', 1);
+    }
+
     public function test_mismatched_storage_copy_cannot_be_overwritten_or_activate_partial_schema(): void
     {
         $destination = 'sites/1/files/'.self::FILE;
