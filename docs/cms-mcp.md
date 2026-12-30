@@ -1,7 +1,7 @@
 # Connect an editor to a site over MCP
 
-The connection is optional and disabled by default. Publishing and saving drafts
-have a separate switch. A site editor who connects a client gives that client
+The connection is optional and disabled by default. Saving drafts and publishing
+each have their own switch. A site editor who connects a client gives that client
 access to unpublished material. Only authorize a client trusted with that content.
 
 ## Operator setup
@@ -19,7 +19,8 @@ access to unpublished material. Only authorize a client trusted with that conten
 | Setting | Value |
 | --- | --- |
 | `CMS_MCP_ENABLED` | `true` enables configured sites only |
-| `CMS_MCP_WRITES_ENABLED` | Leave `false` until save and publication are wanted |
+| `CMS_MCP_WRITES_ENABLED` | Set to `true` for reviewed draft saves |
+| `CMS_MCP_PUBLISH_ENABLED` | Also requires writes. Defaults to `false`, including on upgrades |
 | `OAUTH_RESOURCE_ISSUER` | Same HTTPS issuer as the sign-in provider, without a trailing slash |
 | `OAUTH_RESOURCE_URI` | Exact canonical resource URI, including `/api/v1/mcp` |
 | `OAUTH_INTROSPECTION_ENDPOINT` | Provider's HTTPS introspection endpoint on the issuer origin |
@@ -51,7 +52,12 @@ application's database cache is suitable.
 | --- | --- |
 | `mcp:use`, `cms:read` | `cms.list`, `cms.get` |
 | Also `cms:write` with writes enabled | `cms.preview_draft`, `cms.save_draft` |
-| Also `cms:publish` with writes enabled | `cms.preview_publish`, `cms.publish` |
+| Also `cms:publish` with both switches enabled | `cms.preview_publish`, `cms.publish` |
+
+The server exposes named tools. For draft editing, request `mcp:use cms:read cms:write`
+and leave publication off in both the provider catalog and the application.
+The provider may issue only the required read scopes when a client omits the
+scope parameter. The browser sign-in client keeps its own settings.
 
 ## Review one change
 

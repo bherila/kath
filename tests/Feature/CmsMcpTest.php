@@ -44,7 +44,7 @@ final class CmsMcpTest extends TestCase
                 'introspection_endpoint' => 'https://id.example.test/oauth/introspect',
                 'resource' => $this->resource, 'client_id' => 'site', 'client_secret' => 'synthetic',
             ],
-            'cms-mcp.enabled' => true, 'cms-mcp.writes' => true,
+            'cms-mcp.enabled' => true, 'cms-mcp.writes' => true, 'cms-mcp.publish' => true,
         ]);
         $this->claims = [
             'active' => true, 'sub' => 'writer', 'client_id' => 'editor',
@@ -95,6 +95,26 @@ final class CmsMcpTest extends TestCase
         config(['bherila-auth.oauth_resource_server.issuer' => 'https://other.example.test']);
         $this->rpc()->assertNotFound();
         Http::assertNothingSent();
+    }
+
+    public function test_draft_only_site_never_advertises_or_dispatches_publication_even_with_extra_token_scopes(): void
+    {
+        config(['cms-mcp.publish' => false]);
+        $this->get(self::METADATA)->assertOk()->assertJsonPath('scopes_supported', ['mcp:use', 'cms:read', 'cms:write']);
+        $names = array_column($this->rpc()->assertOk()->json('result.tools'), 'name');
+        self::assertSame(['cms.list', 'cms.get', 'cms.preview_draft', 'cms.save_draft'], $names);
+        $post = Post::factory()->draft()->create();
+        $target = ['kind' => 'post', 'id' => $post->id];
+        $draft = ['blocks' => [], 'html' => ''];
+        $preview = $this->toolResult('cms.preview_draft', $target + ['revision' => 0, 'draft' => $draft]);
+        $this->toolResult('cms.save_draft', $this->confirm($preview));
+        $this->rpc('cms.preview_publish', $target + ['revision' => 1])->assertJsonPath('error.code', -32602);
+        $this->rpc('cms.publish', $this->confirm($preview))->assertJsonPath('error.code', -32602);
+        self::assertFalse($post->fresh()->isPublished());
+
+        config(['cms-mcp.writes' => false, 'cms-mcp.publish' => true]);
+        $this->get(self::METADATA)->assertOk()->assertJsonPath('scopes_supported', ['mcp:use', 'cms:read']);
+        $this->rpc()->assertOk()->assertJsonCount(2, 'result.tools');
     }
 
     public function test_tool_registry_rechecks_bearer_and_editor_grants_on_every_request(): void

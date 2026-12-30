@@ -28,6 +28,16 @@ final readonly class CmsTools
 
     public function __construct(private User $actor, private IntrospectedToken $token) {}
 
+    /** @return list<string> */
+    public static function supportedScopes(): array
+    {
+        if (config('cms-mcp.writes') !== true) {
+            return self::READ;
+        }
+
+        return config('cms-mcp.publish') === true ? self::PUBLISH : self::WRITE;
+    }
+
     /** A fresh registry on every call. Missing grants remove both discovery and dispatch. */
     public function server(): Server
     {
@@ -70,7 +80,7 @@ final readonly class CmsTools
 
     private function tool(Registry $registry, array $scopes, string $name, string $title, string $description, array $properties, array $required, bool $write = false): void
     {
-        if (array_diff($scopes, $this->token->scopes)) {
+        if (array_diff($scopes, self::supportedScopes()) || array_diff($scopes, $this->token->scopes)) {
             return;
         }
         $registry->registerTool(new ToolWithSecuritySchemes(

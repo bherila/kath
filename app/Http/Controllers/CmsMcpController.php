@@ -30,7 +30,7 @@ final class CmsMcpController
             'resource' => $registration['resource'],
             'authorization_servers' => [$registration['issuer']],
             'bearer_methods_supported' => ['header'],
-            'scopes_supported' => config('cms-mcp.writes') === true ? CmsTools::PUBLISH : CmsTools::READ,
+            'scopes_supported' => CmsTools::supportedScopes(),
         ], headers: ['Cache-Control' => 'no-store']);
     }
 
