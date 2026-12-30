@@ -38,6 +38,7 @@ return new class extends Migration
         Schema::table('posts', function (Blueprint $table): void {
             $table->unsignedBigInteger('template_id')->nullable();
             $table->json('published_parts')->nullable();
+            $table->foreign(['site_id', 'template_id'])->references(['site_id', 'id'])->on('layout_parts')->restrictOnDelete();
         });
         foreach (DB::table('sites')->pluck('id') as $site) {
             LayoutLibrary::install($site);
@@ -47,6 +48,7 @@ return new class extends Migration
     public function down(): void
     {
         Schema::table('posts', function (Blueprint $table): void {
+            $table->dropForeign(['site_id', 'template_id']);
             $table->dropColumn(['template_id', 'published_parts']);
         });
         Schema::dropIfExists('layout_part_versions');

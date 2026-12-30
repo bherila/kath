@@ -29,6 +29,7 @@
             <input type="hidden" name="revision" value="{{ old('revision', $site['revision']) }}">
             <section class="card space-y-4">
                 <h2 class="text-xl font-semibold">Site identity</h2>
+                <p class="field-hint wrap-anywhere">Verified address <a class="link" href="{{ \App\Models\Site::urlRoot() }}">{{ \App\Models\Site::urlRoot() }}</a></p>
                 <label class="field-label block">Site name
                     <input class="field font-normal" type="text" name="name" required maxlength="100" value="{{ old('name', $site['name']) }}">
                 </label>

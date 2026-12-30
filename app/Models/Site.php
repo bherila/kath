@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Layouts\LayoutLibrary;
 use Closure;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -126,6 +127,8 @@ final class Site extends Model
             }
             DB::table('site_menus')->insert(['id' => $site->id, 'site_id' => $site->id]);
             DB::table('site_settings')->insert(['site_id' => $site->id, 'settings' => json_encode(['name' => $host, 'tagline' => '', 'categories' => []], JSON_THROW_ON_ERROR)]);
+
+            LayoutLibrary::install($site->id);
 
             return $site;
         });

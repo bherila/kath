@@ -3,6 +3,7 @@
 namespace App\Console\Commands;
 
 use App\Http\Controllers\BlogController;
+use App\Models\LayoutPart;
 use App\Models\PageAddresses;
 use App\Models\Site;
 use Illuminate\Console\Command;
@@ -27,12 +28,14 @@ class VerifyRelease extends Command
         }
 
         if (! Schema::hasColumns('daily_page_views', ['day', 'subject', 'views', 'opted_in_views', 'browsers', 'registers']) ||
-            ! Schema::hasColumns('posts', ['draft_details', 'last_block_revision', 'draft_changed_at', 'cover']) ||
+            ! Schema::hasColumns('posts', ['draft_details', 'last_block_revision', 'draft_changed_at', 'cover', 'template_id', 'published_parts']) ||
             ! Schema::hasColumns('uploads', ['deleted_at', 'purged_at']) ||
             ! Schema::hasColumns('external_link_checks', ['url_hash', 'checked_at', 'failed_days']) ||
             ! Schema::hasColumn('ignored_health_issues', 'fingerprint') ||
             ! Schema::hasColumns('site_settings', ['settings', 'preview_key', 'revision']) ||
             ! Schema::hasColumns('site_menus', ['menus', 'revision']) ||
+            ! Schema::hasColumns('layout_parts', ['site_id', 'draft', 'published', 'revision', 'deleted_at']) ||
+            ! Schema::hasColumns('layout_part_versions', ['site_id', 'layout_part_id', 'nodes']) ||
             ! Schema::hasColumns('sites', ['primary_host', 'enabled', 'editors', 'language']) ||
             ! Schema::hasColumns('site_domains', ['host', 'site_id', 'verified_at']) ||
             ! Schema::hasColumn('post_versions', 'details')) {
@@ -70,6 +73,7 @@ class VerifyRelease extends Command
     private function checkSite(BlogController $blog): bool
     {
         if (! DB::table('site_settings')->where('site_id', Site::currentId())->exists() ||
+            ! LayoutPart::where('code', 'default')->where('kind', 'template')->whereNotNull('published')->exists() ||
             ! DB::table('site_menus')->where('site_id', Site::currentId())->exists() || ! $this->addressesMatch()) {
             return false;
         }

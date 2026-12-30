@@ -5,7 +5,9 @@ namespace Tests\Feature;
 use App\Layouts\LayoutLibrary;
 use App\Models\LayoutPart;
 use App\Models\Post;
+use App\Models\Site;
 use App\Models\User;
+use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -132,9 +134,39 @@ class LayoutLibraryTest extends TestCase
         $trip = Post::factory()->create();
         $this->post(route('admin.components.publish', $header), ['revision' => $header->revision, 'impact' => $impact])->assertSessionHasErrors('impact');
         $this->get($trip->publicPath())->assertDontSee('New banner');
-        $this->putJson(route('admin.posts.draft',$trip),[
+        $this->putJson(route('admin.posts.draft', $trip), [
             'blocks' => [['type' => 'SharedPart', 'props' => ['id' => 'here', 'component' => '9999']]],
             'revision' => 0, 'html' => '<div data-shared-part="here"></div>',
         ])->assertUnprocessable();
+    }
+
+    public function test_provisioned_sites_have_their_own_designs_and_cannot_assign_foreign_templates_or_parts(): void
+    {
+        $this->actingAs($this->editor);
+        $header = LayoutPart::where('code', 'header')->firstOrFail();
+        $home = LayoutPart::where('code', 'default')->firstOrFail();
+        $this->save($header, [['kind' => 'text', 'text' => 'Site one only']]);
+        $this->publish($header);
+
+        $second = Site::provision('lake.example.test', ['writer']);
+        $second->update(['language' => 'fr']);
+        $this->get('https://lake.example.test/')->assertOk()->assertSee('lang="fr"', false)->assertDontSee('Site one only');
+        $this->get('https://lake.example.test/admin/components/'.$header->id)->assertNotFound();
+        $this->get('https://lake.example.test/admin/settings')->assertOk()->assertSee('https://lake.example.test');
+        $local = LayoutPart::where('code', 'header')->firstOrFail();
+        $this->assertNotEquals($header->id, $local->id);
+        $this->put('https://lake.example.test/admin/components/'.$local->id, [
+            'name' => 'Mixed', 'revision' => 0, 'nodes' => [['kind' => 'part', 'part' => $header->id]],
+        ])->assertSessionHasErrors('nodes');
+        $page = Post::factory()->create(['page_path' => '/guide']);
+        $this->put('https://lake.example.test/admin/pages/'.$page->slug, [
+            'revision' => 0, 'template_id' => $home->id,
+        ] + $page->details())->assertSessionHasErrors('template_id');
+        $this->putJson('https://lake.example.test/admin/posts/'.$page->slug.'/draft', [
+            'blocks' => [['type' => 'SharedPart', 'props' => ['id' => 'here', 'component' => (string) $header->id]]],
+            'revision' => 0, 'html' => '<div data-shared-part="here"></div>',
+        ])->assertUnprocessable();
+        $this->expectException(QueryException::class);
+        $page->forceFill(['template_id' => $home->id])->save();
     }
 }

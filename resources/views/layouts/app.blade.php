@@ -10,7 +10,7 @@
         : \App\Layouts\Layout::shell($templateId ?? (isset($viewing) ? $post->template_id : null));
 @endphp
 <!DOCTYPE html>
-<html data-accent="{{ $site['palette'] === 'custom' ? 'forest' : $site['palette'] }}" lang="{{ str_replace('_', '-', app()->getLocale()) }}">
+<html data-accent="{{ $site['palette'] === 'custom' ? 'forest' : $site['palette'] }}" lang="{{ str_replace('_', '-', $isEditorShell ? app()->getLocale() : \App\Models\Site::current()->language) }}">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -50,6 +50,9 @@
         <header class="border-b border-border">
             <div class="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-x-6 gap-y-1 px-4 py-3 sm:px-6">
                 @include('layouts.parts.nodes', ['nodes'=>$shell['before']])
+                @if ($isEditorShell)
+                    <span class="order-last text-sm text-muted-foreground wrap-anywhere">{{ \App\Models\Site::current()->primary_host }}</span>
+                @endif
             </div>
         </header>
     @endif
