@@ -5,7 +5,8 @@
 ## Recommendation
 
 **One installation, one application, one database, one upload backend.**
-Choose local disk or private S3 once per installation. A site has its own
+Choose storage and public [media delivery](#asset-delivery-on-local-disk-and-s3)
+separately, once per installation. A site has its own
 domain or subdomain, editor allowlist, content and branding. All sites in the
 installation share the application release, database schema and infrastructure.
 
@@ -168,37 +169,97 @@ storage and check that an active upload exists. A person with the URL can fetch
 an upload even if it only appears in a draft. Moving files to a private bucket
 alone would leave that behavior unchanged.
 
-**Proposed behavior.** Start with the same application serving both backends.
-Keep the S3 bucket private. The application reads the object using its configured
-disk and streams it to the client. Public pages store stable site-relative URLs.
-A CDN can cache eligible public responses in front of the application.
+### A stable URL with configurable delivery
 
-| Use | URL and access |
-|---|---|
-| Published photo, track or attachment | Stable URLs such as `/media/{key}/960.webp`, `/tracks/{key}.json` and `/files/{key}`. Check site ownership and active public use before serving. Keep attachment download headers. |
-| Library and draft preview | Separate authenticated editor endpoint, same-site check on every request, private no-store response. No shared CDN caching. |
-| Optional large private download | After authorization, issue a short-lived [S3 presigned GET](https://docs.aws.amazon.com/AmazonS3/latest/userguide/using-presigned-url.html) for one approved object. Anyone holding that URL can reuse it during its lifetime. Prefer the editor endpoint when immediate revocation matters. |
+The canonical URL belongs to the site. Readers can bookmark
+`https://river.example.test/media/{key}/960.webp`. Keep site-relative paths
+in rendered pages and stable asset keys in blocks. Generate absolute metadata
+URLs from the verified primary hostname. Switching storage providers or CDNs
+must never require rewriting posts.
 
-Never save expiring links in HTML, Markdown, blocks or metadata. Never cache
-a redirect to a private download in a shared cache. Continue to store only
-processed photo sizes and permitted track variants. Derive public
-access per variant so publishing a shortened track never exposes a private
-alternative. Keep original uploads and location metadata out of published files.
+Configure two independent choices at installation level. The proposed settings
+below are illustrative. They are not available in the current application.
 
-Record public references transactionally when a page, post or sharing default
-changes. Reuse the same public URL while any live reference remains. A draft
-that reuses an already public asset cannot make its public copy private.
-When the last live use disappears, deny public requests at the origin and queue
-a purge for the affected public URLs and hosts. Treat replacements as new
-immutable objects. Cache by host and path. Use short public cache lifetimes when
-withdrawal matters, especially without a purge integration. Previously downloaded
-copies and existing long-lived browser caches cannot be recalled.
+| Setting | Choices | Purpose |
+|---|---|---|
+| `MEDIA_STORAGE` | `local`, `s3` | Where the installation keeps private files |
+| `MEDIA_DELIVERY` | `application`, `redirect`, `direct` | How a reader fetches a published asset |
+| `MEDIA_PUBLIC_ORIGIN` | Operator-configured HTTPS origin | Optional delivery host for redirects to published copies |
 
-Before switching existing URLs to publication checks, inventory live HTML,
-blocks, settings and intentional standalone links. Flag uncertain references
-for review and verify the resulting public asset list. Keep private preview
-URLs separate from rendered public markup. Apply the same rules before enabling
-S3 or continuing with local storage.
+Each site inherits these choices. The verified hostname selects its site ID.
+The delivery layer obtains its host mapping from the same site directory as the
+application. A request cannot choose another site's prefix or a redirect host.
+
+| Delivery | Path on a cold request | Application cost |
+|---|---|---|
+| `application` | Laravel authorizes and streams the file from the configured disk | PHP handles the request and bytes. Keep for compatibility. |
+| `redirect` | The canonical URL answers with [302 Found](https://www.rfc-editor.org/rfc/rfc9110.html#section-15.4.3). The browser downloads from the destination. | Laravel can issue a small response. A web server or edge rule can issue public redirects without PHP. |
+| `direct` | A web server or CDN serves the published object at the canonical URL itself | No PHP or extra browser round trip, including on a cache miss. |
+
+**Recommended starting point.** For local disk, let the web server serve a
+published directory when hosting permits. For S3, start with a 302 to a delivery
+host when one is available. A temporary S3 download URL also works without a CDN.
+For busy sites, route the canonical media paths directly to a published origin
+at the edge. Validate the selected combination during deployment. A missing file
+or invalid mapping must never fall through to private storage.
+
+### Redirect example
+
+The following public redirect can be issued by the application, web server or
+edge. The browser follows it once. The CMS continues to link to the first URL.
+
+```http
+GET /media/abcd1234efgh5678ijkl/960.webp HTTP/1.1
+Host: river.example.test
+
+HTTP/1.1 302 Found
+Location: https://assets.example.test/sites/17/media/abcd1234efgh5678ijkl/960.webp
+Cache-Control: public, max-age=60
+```
+
+The one-minute lifetime is an example for a public, stable destination. Cache
+the redirect and the object separately. Include the verified host and path in
+the cache key, or rewrite to a site-specific key before cache lookup. The
+delivery host serves the file directly and never redirects back to the site.
+
+For direct S3 downloads, check the site, publication state and requested variant
+before issuing a short-lived [presigned GET](https://docs.aws.amazon.com/AmazonS3/latest/userguide/using-presigned-url.html).
+Send `Cache-Control: private, no-store` on the redirect and keep it out of shared
+caches and logs. Anyone with the signed URL can reuse it until expiry. Choose
+a short expiry that fits the withdrawal window. Never put it in saved markup.
+This mode offloads bandwidth but still needs an authorization
+and signing request for each uncached download. Prefer stable public CDN targets
+for image-heavy pages.
+
+### Keep drafts private in every mode
+
+- Serve library and draft previews through separate authenticated editor routes.
+  Recheck site membership and use private, no-store responses. Do not publish
+  the private disk, an entire bucket or the original upload directory.
+- For static or edge delivery, expose only a separate published directory or
+  object prefix per site. Keep S3 private. A CDN can use a restricted origin
+  identity such as [CloudFront origin access control](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/private-content-restricting-access-to-s3.html)
+  to read only published objects. Resolve the exact site before serving bytes.
+- Export approved photo sizes, track JSON, generated GPX downloads and attachments
+  with their correct content types, download headers and sniffing protections.
+  Publishing a shortened track must never expose its private alternative.
+  For redirects to another origin, verify the site's content security policy
+  and cross-origin access for the map's JSON requests.
+- Record public uses per variant when publishing content or changing the default
+  sharing image. Stage files privately first. Make publication retries safe,
+  verify copies and keep the previous live revision until delivery is ready.
+  Never expose unpublished copies through predictable public paths.
+- Keep a variant available while any public use remains. On the last withdrawal,
+  disable origin access, remove the published copy and purge both the canonical
+  URL and any delivery URL. Recheck current uses before retrying cleanup. Report
+  pending purges. Use bounded cache lifetimes where withdrawal matters. Already
+  downloaded files and browser caches cannot be recalled.
+
+Before moving existing assets, inventory live HTML, blocks, settings and
+intentional standalone links. Flag uncertain references for review and verify
+the resulting public asset list. Switch delivery only after checking the same
+canonical URLs against the new origin. Keep the old configuration available for
+rollback without bypassing publication checks.
 
 ## Design choices to keep now
 
@@ -249,6 +310,11 @@ future translations can survive a field rename or a layout reorder.
 - Test the same media lifecycle on local storage and a private test bucket in
   separate runs. Check draft access, multiple live uses, withdrawal, purging
   and deletion. River's assets must never resolve on Lake, even from cache.
+- Fetch the same published URL in each delivery mode. With a cold cache, verify
+  that direct delivery and edge redirects produce zero PHP requests. A Laravel
+  redirect must return a small 302 response without streaming the file. Confirm
+  that a signed redirect is never reused by a shared cache. Test the final
+  photo, JSON map, GPX and file download responses and both URLs after withdrawal.
 - Run both sites' jobs on one worker. Verify separate analytics, link checks
   and caches. Exercise recovery without overwriting the other team's newer work.
 
