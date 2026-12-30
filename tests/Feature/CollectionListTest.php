@@ -39,6 +39,6 @@ class CollectionListTest extends TestCase
         $this->get('/walks')->assertOk()->assertSeeInOrder(['Big hills', 'Hill 14230', 'Hill 9898', 'Hill 1010'])->assertDontSee('Hill 999')->assertDontSee('data-collection-list')->assertSee('14,230 ft');
         $this->assertDatabaseCount('cms_list_uses', 1);
         $page->withdraw();
-        $this->assertDatabaseCount('cms_list_uses',0);
+        $this->assertDatabaseCount('cms_list_uses', 0);
     }
 }

@@ -128,7 +128,7 @@ class CollectionTransferTest extends TestCase
         $file = json_decode($this->get($this->path.'/export/json')->streamedContent(), true);
         $this->preview(json_encode(['site_id' => 777] + $file), 'json')->assertSessionHasErrors('file');
         $this->preview(json_encode(['collection_id' => 888] + $file), 'json')->assertSessionHasErrors('file');
-        $this->assertSame(1,$this->collection->items()->count());
+        $this->assertSame(1, $this->collection->items()->count());
         $this->actingAs(User::factory()->create())->get($this->path.'/export/json')->assertForbidden();
     }
 }

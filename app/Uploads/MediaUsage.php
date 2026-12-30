@@ -2,6 +2,8 @@
 
 namespace App\Uploads;
 
+use App\Models\CmsItem;
+use App\Models\CmsVersion;
 use App\Models\Post;
 use App\Models\Site;
 use App\Models\SiteSettings;
@@ -132,6 +134,20 @@ final class MediaUsage
                 $index->record($keys, $only, "version-$version->id", 'Earlier version #'.$version->id, $version->title,
                     'admin.posts.versions.show', [$version->slug, $version->id], true);
             }
+        }
+
+        // Index item values and their versions once per scan, independent of thumbnail count.
+        foreach (CmsItem::whereNull('archived_at')->lazyById(80) as $record) {
+            foreach (['draft', 'live'] as $state) {
+                $values = $record->{$state}['values'] ?? [];
+                $index->record(self::keys($values, null), $only, "collection-$state-$record->id", ucfirst($state).' item', $values['title'] ?? 'Item',
+                    'admin.collections.items.edit', [$record->collection_id, $record->id]);
+            }
+        }
+        foreach (CmsVersion::whereNotNull('item_id')->select('id', 'item_id', 'collection_id', 'snapshot')->lazyById(80) as $snapshot) {
+            $values = $snapshot->snapshot['values'] ?? [];
+            $index->record(self::keys($values, null), $only, "item-version-$snapshot->id", 'Earlier item version #'.$snapshot->id, $values['title'] ?? 'Item',
+                'admin.collections.review', [$snapshot->collection_id, $snapshot->item_id], true);
         }
 
         return $index;

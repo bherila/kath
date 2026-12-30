@@ -23,7 +23,7 @@ final class DeliveryCopy
         if (! $keys || ! self::enabled()) {
             return;
         }
-        $records = Upload::query()->whereIn('key', $keys)->orWhereIn('track->hidden->key', $keys)->orWhereIn('track->whole->key', $keys)->get();
+        $records = Upload::withTrashed()->whereIn('key', $keys)->orWhereIn('track->hidden->key', $keys)->orWhereIn('track->whole->key', $keys)->get();
         $active = DB::table('published_media')->where('site_id', Site::currentId())->whereIn('asset', $keys)->pluck('asset')->all();
         $active[] = SiteSettings::previewKey();
         foreach ($records as $upload) {
@@ -34,7 +34,7 @@ final class DeliveryCopy
                 foreach ($variants as $destination => [$path,$type,$download]) {
                     $target = Site::storagePath($destination);
                     $disk = Storage::disk('delivery');
-                    if (! in_array($asset, $active, true)) {
+                    if ($upload->trashed() || ! in_array($asset, $active, true)) {
                         $disk->delete($target);
 
                         continue;
@@ -90,7 +90,7 @@ final class DeliveryCopy
         foreach ($keys as $asset) {
             DB::table('media_exports')->updateOrInsert(['site_id' => $site, 'asset' => $asset], ['token' => (string) Str::uuid()]);
         }
-        DB::afterCommit(fn () => self::drain($keys));
+        DB::afterCommit(fn () => Site::available()->find($site)?->run(fn () => self::drain($keys)));
     }
 
     public static function drain(?array $keys = null): void

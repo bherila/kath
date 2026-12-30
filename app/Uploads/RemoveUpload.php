@@ -6,6 +6,7 @@ use App\Models\Site;
 use App\Models\Upload;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
 use Throwable;
 
@@ -55,6 +56,12 @@ final class RemoveUpload
         }
 
         try {
+            if (DeliveryCopy::enabled()) {
+                $copies = array_map(fn (string $url) => Site::storagePath(ltrim($url, '/')), $urls);
+                if (! Storage::disk('delivery')->delete($copies)) {
+                    return 'Public copy cleanup is incomplete. Retry cleanup.';
+                }
+            }
             if (! Upload::disk()->delete($paths)) {
                 return 'Disk cleanup is incomplete. Retry cleanup.';
             }
@@ -68,11 +75,18 @@ final class RemoveUpload
 
         // Trust the configured public origin only. Never build purge requests from the request host.
         $origin = Site::urlRoot();
+        $targets = array_map(fn (string $path) => $origin.$path, $urls);
+        $cdn = rtrim((string) config('filesystems.media_public_origin'), '/');
+        if (DeliveryCopy::enabled() && $cdn !== '') {
+            foreach ($urls as $url) {
+                $targets[] = $cdn.'/'.Site::storagePath(ltrim($url, '/'));
+            }
+        }
         $zone = config('services.cloudflare.zone');
         try {
             $response = Http::withToken(config('services.cloudflare.token'))->withoutRedirecting()
                 ->connectTimeout(3)->timeout(8)->post("https://api.cloudflare.com/client/v4/zones/{$zone}/purge_cache", [
-                    'files' => array_map(fn (string $path) => $origin.$path, $urls),
+                    'files' => $targets,
                 ]);
             if (! $response->successful() || $response->json('success') !== true) {
                 return 'Deleted from storage. Cloudflare could not confirm the purge. Retry cleanup.';
