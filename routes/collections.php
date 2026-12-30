@@ -1,0 +1,18 @@
+<?php
+
+use App\Http\Controllers\Admin\CollectionController;
+use Illuminate\Support\Facades\Route;
+
+Route::prefix('collections')->name('collections.')->controller(CollectionController::class)->scopeBindings()->group(function (): void {
+    Route::get('/', 'index')->name('index');
+    Route::post('/', 'store')->name('store');
+    Route::get('/{collection}/fields', 'fields')->name('fields');
+    Route::put('/{collection}/fields', 'saveFields')->name('fields.update');
+    Route::get('/{collection}/items', 'items')->name('items');
+    Route::get('/{collection}/items/new', 'create')->name('items.create');
+    Route::post('/{collection}/items', 'storeItem')->name('items.store');
+    Route::get('/{collection}/items/{item}', 'edit')->name('items.edit');
+    Route::put('/{collection}/items/{item}', 'saveItem')->name('items.update');
+    Route::get('/{collection}/review/{item?}', 'review')->name('review');
+    Route::post('/{collection}/review/{item?}', 'apply')->name('apply');
+});

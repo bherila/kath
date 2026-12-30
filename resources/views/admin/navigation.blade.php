@@ -1,7 +1,7 @@
 @php
     // Standalone pages share post detail and version routes.
     $editingPages = request()->routeIs('admin.pages.*') || request()->route('post')?->isPage();
-    $sections = ['posts' => 'Posts', 'pages' => 'Pages', 'menus' => 'Menus', 'media' => 'Media', 'health' => 'Health', 'analytics' => 'Analytics', 'settings' => 'Settings'];
+    $sections = ['posts' => 'Posts', 'pages' => 'Pages', 'collections' => 'Collections', 'menus' => 'Menus', 'media' => 'Media', 'health' => 'Health', 'analytics' => 'Analytics', 'settings' => 'Settings'];
     $area = request()->segment(2);
     $section = $editingPages ? 'pages' : (isset($sections[$area]) ? $area : 'posts');
 @endphp
