@@ -14,7 +14,7 @@ final class TripLists
 {
     public const TYPES = ['LatestPosts', 'FeaturedTrips', 'CategoryPosts', 'RelatedPosts'];
 
-    private const COLUMNS = ['id', 'slug', 'title', 'summary', 'happened_on'];
+    private const COLUMNS = ['id', 'slug', 'title', 'summary', 'happened_on', 'cover'];
 
     /** @return array<string, array{type:string, props:array}> */
     public static function lists(array $tree): array
@@ -51,11 +51,13 @@ final class TripLists
         return [
             'categories' => SiteSettings::categories(),
             'related' => $source->categories ?? [],
-            'trips' => self::trips($source)->newestFirst()->get(['id', 'title', 'categories', 'happened_on'])
+            'trips' => self::trips($source)->newestFirst()->get(['id', 'title', 'categories', 'happened_on', 'cover', 'summary'])
                 ->map(fn (Post $trip) => [
                     'id' => (string) $trip->id,
                     'title' => $trip->title,
                     'categories' => $trip->categories ?? [],
+                    'cover' => $trip->cover,
+                    'summary' => $trip->summary,
                     'date' => $trip->happened_on->format('M j, Y'),
                 ])->all(),
         ];

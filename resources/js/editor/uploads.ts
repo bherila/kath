@@ -60,9 +60,10 @@ export function explain(error: unknown): string {
   return error instanceof UploadError ? error.message : 'The upload failed. Try again.';
 }
 
-export async function uploadPhoto(file: File): Promise<Photo> {
-  const { photosUrl } = uploadSettings();
-  return send<Photo>(photosUrl, 'photo', await shrink(file), file.name.replace(/\.[^.]+$/, '') + '.jpg');
+type PhotoSettings = Pick<UploadSettings, 'photosUrl' | 'maxBytes' | 'maxPhotoSide'>;
+
+export async function uploadPhoto(file: File, options: PhotoSettings = uploadSettings()): Promise<Photo> {
+  return send<Photo>(options.photosUrl, 'photo', await shrink(file, options), file.name.replace(/\.[^.]+$/, '') + '.jpg');
 }
 
 export async function uploadAttachment(file: File): Promise<Attachment> {
@@ -111,8 +112,7 @@ async function send<T>(url: string, field: string, body: Blob, name: string): Pr
  * Draws the photo again at a size worth sending. That turns it the right way up, and
  * leaves the place it was taken behind before anything is sent.
  */
-async function shrink(file: File): Promise<Blob> {
-  const { maxPhotoSide, maxBytes } = uploadSettings();
+async function shrink(file: File, { maxPhotoSide, maxBytes }: PhotoSettings): Promise<Blob> {
   let photo: ImageBitmap;
   try {
     photo = await createImageBitmap(file, { imageOrientation: 'from-image' });

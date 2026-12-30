@@ -8,6 +8,7 @@ use App\Http\Requests\SavePageRequest;
 use App\Http\Requests\SavePostRequest;
 use App\Models\Post;
 use App\Rules\PagePath;
+use App\View\TripCover;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Response;
@@ -32,6 +33,9 @@ class DetailController extends Controller
     private function save(SavePageRequest|SavePostRequest $request, Post $post): RedirectResponse|Response
     {
         $details = $request->safe()->except('revision');
+        if ($request instanceof SavePostRequest && array_key_exists('cover', $details)) {
+            $details['cover'] = TripCover::fromInput($details['cover']);
+        }
         foreach ($post->draftCopy()->details() as $key => $value) {
             if (in_array($key, $request->array('keep_saved'), true)) {
                 $details[$key] = $value;

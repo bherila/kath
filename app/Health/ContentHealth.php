@@ -67,9 +67,17 @@ final class ContentHealth
         if ($this->publishedOnly) {
             $query->published()->where('html', 'like', '%href=%');
         } else {
-            $query->addSelect(['draft_html', 'draft_revision', 'published_revision', 'draft_details', 'draft_changed_at', 'updated_at', 'created_at']);
+            $query->addSelect(['cover', 'draft_html', 'draft_revision', 'published_revision', 'draft_details', 'draft_changed_at', 'updated_at', 'created_at']);
         }
         foreach ($query->lazyById(20) as $entry) {
+            if (! $this->publishedOnly) {
+                $draft = $entry->draftCopy();
+                foreach (['Published' => $entry->isPublished() ? $entry->cover : null, 'Draft' => $draft->cover] as $state => $cover) {
+                    if ($cover && trim($cover['alt']) === '') {
+                        $this->flag('Missing alt text', $entry->id, $draft->title.' · '.$state, 'Cover image needs a description.', 'Add alt text', route('admin.posts.edit', $entry), 'cover|'.$cover['key']);
+                    }
+                }
+            }
             if ($entry->isPublished()) {
                 $this->body($entry, (string) $entry->html, true);
             }

@@ -162,6 +162,10 @@ browser console for policy errors.
 
 ## Photos and attachments
 
+**Trip covers.** Use **Cover image** on a saved trip to choose an optional
+[card and sharing image](docs/media.md#trip-covers). Publish to update all lists.
+The **Image** field keeps the existing photo format and processed copies.
+
 **Photos.** The browser turns each photo upright and shrinks it to at most 2560 pixels
 before sending it. The server then makes WebP copies up to 480, 960, 1600 and 2560 pixels
 wide, and each reader's browser picks the smallest that looks sharp. Both steps draw the

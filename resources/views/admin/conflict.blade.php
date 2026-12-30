@@ -10,7 +10,11 @@
             @csrf @method('PUT')
             <input type="hidden" name="revision" value="{{ $post->draft_revision }}">
             @foreach ($mine as $key => $value)
-                @if ($key === 'categories')
+                @if ($key === 'cover')
+                    @foreach (['key', 'alt', 'focus'] as $part)
+                        <input type="hidden" name="cover[{{ $part }}]" value="{{ $value[$part] ?? '' }}">
+                    @endforeach
+                @elseif ($key === 'categories')
                     @foreach ($value as $slug)<input type="hidden" name="categories[]" value="{{ $slug }}">@endforeach
                 @else
                     <input type="hidden" name="{{ $key === 'peaks' ? 'peaks_text' : $key }}" value="{{ \App\View\Details::display($key, $value) }}">
@@ -23,7 +27,11 @@
                             <label class="card min-w-0 cursor-pointer has-checked:border-primary has-checked:ring-1 has-checked:ring-primary">
                                 <input class="mr-1 accent-primary" type="radio" name="keep_saved[{{ $key }}]" value="{{ $loop->first ? 'mine' : $key }}" required>
                                 <span class="font-semibold">{{ $choice }}</span>
-                                <span class="mt-2 block whitespace-pre-line">{{ \App\View\Details::display($key, $data) ?: 'None' }}</span>
+                                @if ($key === 'cover')
+                                    @include('admin.cover-value', ['cover' => $data])
+                                @else
+                                    <span class="mt-2 block whitespace-pre-line">{{ \App\View\Details::display($key, $data) ?: 'None' }}</span>
+                                @endif
                             </label>
                         @endforeach
                     </div>

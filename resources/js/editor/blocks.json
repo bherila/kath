@@ -11,14 +11,14 @@
     }
   },
   "Photo": {
-    "label": "Photo + text",
+    "label": "Image + text",
     "fields": {
-      "photo": { "type": "photo", "label": "Photo" },
+      "photo": { "type": "photo", "label": "Image" },
       "alt": { "type": "text", "label": "Description, for blind readers", "max": 500 },
       "caption": { "type": "text", "label": "Caption (optional)", "max": 500 },
       "position": {
         "type": "radio",
-        "label": "Where the photo goes",
+        "label": "Where the image goes",
         "options": [
           { "value": "above", "label": "Above" },
           { "value": "left", "label": "Left" },
@@ -27,7 +27,7 @@
       },
       "size": {
         "type": "radio",
-        "label": "Photo size",
+        "label": "Image size",
         "options": [
           { "value": "large", "label": "Large" },
           { "value": "medium", "label": "Medium" },
@@ -49,7 +49,7 @@
           { "value": "one", "label": "One below another" }
         ]
       },
-      "photos": { "type": "photos", "label": "Photos", "max": 60, "textMax": 500 }
+      "photos": { "type": "photos", "label": "Images", "max": 60, "textMax": 500 }
     }
   },
   "File": {

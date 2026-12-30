@@ -135,6 +135,7 @@ class Post extends Model
             'happened_on' => $this->happened_on->toDateString(),
             'categories' => $this->categories,
             'peaks' => $this->peaks,
+            'cover' => $this->cover,
         ]);
     }
 
@@ -151,8 +152,9 @@ class Post extends Model
             if ($post->draft_revision !== $revision) {
                 return false;
             }
-            $details = array_intersect_key($details, $post->details());
-            if ($post->draftCopy()->details() !== $details) {
+            $current = $post->draftCopy()->details();
+            $details = array_replace($current, array_intersect_key($details, $current));
+            if ($current !== $details) {
                 $post->inheritLegacyBody();
                 $post->replaceDraft($details, $post->draft, $post->draft_html);
             }
@@ -179,7 +181,7 @@ class Post extends Model
 
     private function replaceDraft(array $details, ?array $blocks, ?string $html, bool $discard = false): void
     {
-        MediaUsage::hold($blocks, $html);
+        MediaUsage::hold($blocks, $html, $details['cover'] ?? null);
         $next = $this->draft_revision + 1;
         $this->timestamps = false;
         $this->forceFill([
@@ -206,7 +208,7 @@ class Post extends Model
                 } elseif (array_diff($details['categories'], array_keys(SiteSettings::categories()))) {
                     throw ValidationException::withMessages(['categories' => 'This draft uses a removed category. Choose current categories and save the details before publishing.']);
                 }
-                MediaUsage::hold($post->draft, $post->draft_html);
+                MediaUsage::hold($post->draft, $post->draft_html, $details['cover'] ?? null);
                 PageLinks::publish($post, $post->draft ?? [], $post->draft_html);
                 if ($post->isPublished() && $post->hasUnpublishedChanges()) {
                     $post->preserveLiveVersion();
@@ -265,7 +267,7 @@ class Post extends Model
             $post = self::query()->lockForUpdate()->findOrFail($this->id);
             $post->requireRevision($revision);
             $snapshot = $post->versions()->findOrFail($version->id);
-            $details = $snapshot->details ?? $post->draftCopy()->details();
+            $details = ($snapshot->details ?? []) + $post->draftCopy()->details();
             if ($post->isPage()) {
                 $details['page_path'] = $path ?? $details['page_path'];
                 PagePath::check($post, $details['page_path']);
@@ -420,6 +422,7 @@ class Post extends Model
             'happened_on' => 'date',
             'categories' => 'array',
             'peaks' => 'array',
+            'cover' => 'array',
             'published_at' => 'datetime',
             'draft' => 'array',
             'draft_details' => 'array',
