@@ -208,9 +208,27 @@ final class Catalog
     /** @return array<string,string> Edit URL => title */
     public static function incoming(CmsItem $item): array
     {
+        return self::sources(self::links()->where('item_id', $item->id));
+    }
+
+    /** @return array<string,string> Edit URL => title */
+    public static function incomingForPost(int $postId): array
+    {
+        return self::sources(self::links()->where('post_id', $postId));
+    }
+
+    /** Resolve trip edit links by slug in one batch, even for a heavily referenced item. */
+    private static function sources(Builder $references): array
+    {
+        $items = CmsItem::whereIn('id', $references->select('source_id'))
+            ->get(['id', 'collection_id', 'post_id', 'live']);
+        $posts = $items->pluck('post_id')->filter()->all();
+        $slugs = $posts ? Post::whereKey($posts)->pluck('slug', 'id') : [];
         $uses = [];
-        foreach (CmsItem::whereIn('id', self::links()->select('source_id')->where('item_id', $item->id))->get() as $source) {
-            $url = $source->post_id ? route('admin.posts.edit', Post::findOrFail($source->post_id)) : route('admin.collections.items.edit', [$source->collection_id, $source->id]);
+        foreach ($items as $source) {
+            $url = isset($slugs[$source->post_id])
+                ? route('admin.posts.edit', $slugs[$source->post_id])
+                : route('admin.collections.items.edit', [$source->collection_id, $source->id]);
             $uses[$url] = $source->live['values']['title'];
         }
 

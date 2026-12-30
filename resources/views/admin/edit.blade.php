@@ -5,7 +5,8 @@
     $kind = $page ? 'page' : 'post';
     $heading = ($post->exists ? 'Edit ' : 'New ').$kind;
     $menuLinks = $post->exists ? \App\Models\SiteMenu::references($post->id) : [];
-    $blocked = $post->exists && ($menuLinks || $incoming->isNotEmpty());
+    $collectionLinks = $post->exists ? \App\Collections\Catalog::incomingForPost($post->id) : [];
+    $blocked = $post->exists && ($menuLinks || $collectionLinks || $incoming->isNotEmpty());
 @endphp
 @section('title', $heading)
 @section('private', 'true')
@@ -192,6 +193,9 @@
                             <ul class="mt-2 space-y-1">
                                 @foreach ($menuLinks as $group)
                                     <li><a class="link" href="{{ route('admin.menus.index') }}#{{ $group }}">{{ ucfirst($group) }} menu</a></li>
+                                @endforeach
+                                @foreach ($collectionLinks as $url => $name)
+                                    <li><a class="link" href="{{ $url }}">{{ $name }}</a> · Collection item</li>
                                 @endforeach
                                 @foreach ($incoming as $source)
                                     <li><a class="link" href="{{ route('admin.posts.editor', $source) }}">{{ $source->title }}</a> · <a class="link" href="{{ $source->publicPath() }}">View live</a></li>
