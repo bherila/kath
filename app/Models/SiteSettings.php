@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Rules\CategoryChanges;
+use App\Uploads\DeliveryCopy;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -69,6 +70,7 @@ final class SiteSettings
                 throw ValidationException::withMessages(['preview_key' => 'Choose an available photo from the media library.']);
             }
 
+            DeliveryCopy::schedule([$row->preview_key, $key]);
             $categories = array_column($data['categories'], 'label', 'slug');
             CategoryChanges::check(self::remember($row)['categories'], $categories);
             $settings = [

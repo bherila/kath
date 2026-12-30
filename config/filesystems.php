@@ -28,6 +28,9 @@ return [
     |
     */
 
+    'media_delivery' => env('MEDIA_DELIVERY', 'application'),
+    'media_public_origin' => env('MEDIA_PUBLIC_ORIGIN'),
+
     'disks' => [
 
         'local' => [
@@ -50,7 +53,22 @@ return [
         // Photos and attachments. App\Http\Controllers\UploadController serves them, so
         // moving to S3-compatible storage means copying the files and changing this entry.
         // The deploy leaves everything under storage/app alone.
-        'uploads' => [
+        'delivery' => env('MEDIA_STORAGE', 'local') === 's3' ? [
+            'driver' => 's3', 'key' => env('AWS_ACCESS_KEY_ID'), 'secret' => env('AWS_SECRET_ACCESS_KEY'),
+            'region' => env('AWS_DEFAULT_REGION'), 'bucket' => env('AWS_BUCKET'), 'endpoint' => env('AWS_ENDPOINT'),
+            'use_path_style_endpoint' => env('AWS_USE_PATH_STYLE_ENDPOINT', false), 'root' => 'published', 'throw' => true,
+        ] : ['driver' => 'local', 'root' => storage_path('app/published'), 'throw' => true],
+
+        'uploads' => env('MEDIA_STORAGE', 'local') === 's3' ? [
+            'driver' => 's3',
+            'key' => env('AWS_ACCESS_KEY_ID'),
+            'secret' => env('AWS_SECRET_ACCESS_KEY'),
+            'region' => env('AWS_DEFAULT_REGION'),
+            'bucket' => env('AWS_BUCKET'),
+            'endpoint' => env('AWS_ENDPOINT'),
+            'use_path_style_endpoint' => env('AWS_USE_PATH_STYLE_ENDPOINT', false),
+            'throw' => true,
+        ] : [
             'driver' => 'local',
             'root' => storage_path('app/uploads'),
             'throw' => true,

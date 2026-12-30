@@ -16,6 +16,7 @@ use App\Http\Controllers\Admin\UploadController as AdminUploadController;
 use App\Http\Controllers\BlogController;
 use App\Http\Controllers\SignInController;
 use App\Http\Controllers\UploadController;
+use App\Http\Middleware\MediaAccess;
 use App\Http\Middleware\WithSiteCategories;
 use App\Models\Upload;
 use Illuminate\Support\Facades\Route;
@@ -27,7 +28,7 @@ Route::view('/contact', 'contact')->name('contact');
 Route::get('/sitemap.xml', [BlogController::class, 'sitemap'])->name('sitemap');
 
 // Without the web middleware there are no cookies, so Cloudflare can keep copies.
-Route::withoutMiddleware('web')->where(['key' => Upload::KEY_PATTERN, 'width' => '[0-9]{1,4}'])->group(function (): void {
+Route::withoutMiddleware('web')->middleware(MediaAccess::class)->where(['key' => Upload::KEY_PATTERN, 'width' => '[0-9]{1,4}'])->group(function (): void {
     Route::get('/media/{key}/{width}.webp', [UploadController::class, 'photo'])->name('media');
     Route::get('/tracks/{key}.json', [UploadController::class, 'track'])->name('tracks');
     Route::get('/tracks/{key}.gpx', [UploadController::class, 'gpx'])->name('tracks.gpx');

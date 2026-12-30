@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Blocks\PageLinks;
 use App\Rules\PagePath;
 use App\Uploads\MediaUsage;
+use App\Uploads\PublishedMedia;
 use Database\Factories\PostFactory;
 use Illuminate\Database\Eloquent\Attributes\Scope;
 use Illuminate\Database\Eloquent\Builder;
@@ -32,7 +33,11 @@ class Post extends Model
             $post->slug ??= self::availableSlug($post->title);
         });
 
+        static::deleted(fn (Post $post) => PublishedMedia::post($post));
         static::saved(function (Post $post): void {
+            if ($post->wasRecentlyCreated || $post->wasChanged(['html', 'cover', 'published_at'])) {
+                PublishedMedia::post($post);
+            }
             if ($post->isPage() && ($post->wasRecentlyCreated || $post->wasChanged(['page_path', 'published_at']))) {
                 PageAddresses::record($post);
             }
@@ -341,6 +346,7 @@ class Post extends Model
                 PageLinks::publish($post, $version->blocks, $html);
                 // The base query leaves updated_at alone: the story has not changed.
                 self::query()->whereKey($post->id)->toBase()->update(['html' => $html]);
+                PublishedMedia::post($post->forceFill(['html' => $html]));
             }
         });
     }

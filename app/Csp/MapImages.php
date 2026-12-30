@@ -2,6 +2,7 @@
 
 namespace App\Csp;
 
+use App\Models\Upload;
 use Spatie\Csp\Directive;
 use Spatie\Csp\Policy;
 use Spatie\Csp\Preset;
@@ -16,6 +17,16 @@ class MapImages implements Preset
 {
     public function configure(Policy $policy): void
     {
+        if (config('filesystems.media_delivery') === 'redirect') {
+            $origin = config('filesystems.media_public_origin');
+            if (! $origin && config('filesystems.disks.uploads.driver') === 's3') {
+                $origin = 'https://'.parse_url(Upload::disk()->url('example'), PHP_URL_HOST);
+            }
+            if (is_string($origin) && preg_match('~^https://[a-z0-9.-]+$~Di', $origin)) {
+                $policy->add(Directive::IMG, $origin);
+                $policy->add(Directive::CONNECT, $origin);
+            }
+        }
         $policy->add(Directive::IMG, 'https://tile.opentopomap.org');
     }
 }

@@ -1,0 +1,31 @@
+<?php
+
+use Illuminate\Database\Migrations\Migration;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\Schema;
+
+return new class extends Migration
+{
+    public function up(): void
+    {
+        Schema::create('media_exports', function (Blueprint $table): void {
+            $table->foreignId('site_id')->constrained();
+            $table->string('asset', 20);
+            $table->uuid('token');
+            $table->primary(['site_id', 'asset']);
+        });
+        Schema::create('published_media', function (Blueprint $table): void {
+            $table->foreignId('site_id')->constrained();
+            $table->string('owner', 40);
+            $table->string('asset', 20);
+            $table->primary(['site_id', 'owner', 'asset']);
+            $table->index(['site_id', 'asset']);
+        });
+    }
+
+    public function down(): void
+    {
+        Schema::dropIfExists('media_exports');
+        Schema::dropIfExists('published_media');
+    }
+};
