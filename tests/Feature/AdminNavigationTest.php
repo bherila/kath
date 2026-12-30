@@ -115,4 +115,12 @@ class AdminNavigationTest extends TestCase
         $this->assertArrayNotHasKey('draft', $response->viewData('entries')->first()->getAttributes());
         $this->get($url)->assertSee('Forest 0')->assertDontSee('Forest 50');
     }
+
+    public function test_a_missing_post_is_not_found(): void
+    {
+        $this->actingAs($this->editor);
+        foreach (['edit', 'editor', 'review'] as $screen) {
+            $this->get('/admin/posts/no-such-post/'.$screen)->assertNotFound()->assertSee('Page not found');
+        }
+    }
 }

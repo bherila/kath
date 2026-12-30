@@ -3,6 +3,7 @@
 namespace App\Collections;
 
 use App\Models\CmsCollection;
+use App\Models\Post;
 use App\Models\Site;
 use App\Models\SiteSettings;
 use App\Models\User;
@@ -32,6 +33,14 @@ final class Presentation
         $json = self::designs($collection)->when(! $preview, fn ($q) => $q->where('published', true))->value('design');
 
         return $json ? json_decode($json, true, flags: JSON_THROW_ON_ERROR) : ['prefix' => null, 'lines' => [], 'sort' => 'title', 'direction' => 'asc', 'limit' => 12];
+    }
+
+    /** The page to return to from an item. Trips and the homepage are not lists of their own. */
+    public static function listPage(int $collection): ?Post
+    {
+        $uses = DB::table('cms_list_uses')->where('site_id', Site::currentId())->where('collection_id', $collection)->select('post_id');
+
+        return Post::published()->whereIn('id', $uses)->whereNotNull('page_path')->where('page_path', '!=', '/')->orderBy('id')->first(['id', 'title', 'slug', 'page_path']);
     }
 
     private function validate(CmsCollection $collection, array $input): array

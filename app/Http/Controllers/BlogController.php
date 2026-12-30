@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Collections\ItemSummary;
 use App\Collections\Presentation;
 use App\Collections\Reader;
 use App\Models\CmsItem;
@@ -72,7 +73,10 @@ class BlogController extends Controller
             }
             $rows = app(Reader::class)->rows($item->collection, collect([$item]), Presentation::current($item->collection_id), false);
 
-            return view('collections.detail', ['row' => $rows[0]]);
+            return view('collections.detail', [
+                'row' => $rows[0], 'summary' => ItemSummary::text($rows[0]),
+                'share' => ItemSummary::image($rows[0]), 'list' => Presentation::listPage($item->collection_id),
+            ]);
         }
         $destination = PageAddresses::destination($address);
         abort_if($destination === null, 404);

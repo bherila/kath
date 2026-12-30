@@ -1,6 +1,7 @@
 @php
-    // Standalone pages share post detail and version routes.
-    $editingPages = request()->routeIs('admin.pages.*') || request()->route('post')?->isPage();
+    // Standalone pages share post detail and version routes. The post is still a plain address when it was not found.
+    $post = request()->route('post');
+    $editingPages = request()->routeIs('admin.pages.*') || ($post instanceof \App\Models\Post && $post->isPage());
     $sections = ['posts' => 'Posts', 'pages' => 'Pages', 'collections' => 'Collections', 'components' => 'Design', 'menus' => 'Menus', 'media' => 'Media', 'health' => 'Health', 'analytics' => 'Analytics', 'settings' => 'Settings'];
     $area = request()->segment(2);
     $section = $editingPages ? 'pages' : (isset($sections[$area]) ? $area : 'posts');

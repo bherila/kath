@@ -22,6 +22,8 @@ collection** and choose its destination. Select **Allow several** for a list.
 - Save fields as a draft and check the comparison before publishing. If you
   need a new required field on an existing collection, publish it as optional
   first, fill it on every published item, then require it.
+- In an image field, search the library by filename or upload a new image. Write
+  a description for each use. **Remove** keeps the image in the library.
 - The **Items** tab lets you search by name and filter by status. Existing
   items use the current *published* fields. Save an incomplete item with a
   name as a draft. Review both versions and publish when ready. Required
@@ -49,6 +51,8 @@ collection** and choose its destination. Select **Allow several** for a list.
    `summits`. Publishing a new prefix or item slug preserves the former
    address as a redirect. Withdrawing the item takes its redirects offline.
    Trips already use their story pages.
+   An item page links back to the first published page that lists its collection.
+   Its first image and long text appear in shared links and search results.
 4. Save the draft and select a published sample. The preview shows the
    sample and up to four matching cards. Links use current live destinations.
    Check **Publishing impact** and publish the saved layout.

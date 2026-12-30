@@ -78,6 +78,68 @@ function picker(element: HTMLDetailsElement, choose: (item: LibraryItem) => void
   more.addEventListener('click', () => void load(page + 1));
 }
 
+/** Upload a new image. The fieldset is disabled meanwhile, so the form must wait for it. */
+function uploader(root: HTMLFieldSetElement, choose: (item: LibraryItem) => void) {
+  const upload = root.querySelector<HTMLInputElement>('[data-upload]')!;
+  const message = root.querySelector<HTMLElement>('[data-message]')!;
+  let uploading = false;
+
+  root.form!.addEventListener('submit', (event) => {
+    if (uploading && root.isConnected) {
+      event.preventDefault();
+      message.textContent = 'Wait for the image to finish uploading before saving.';
+    }
+  });
+  upload.addEventListener('change', async () => {
+    const file = upload.files?.[0];
+    if (!file) return;
+    upload.value = '';
+    uploading = true;
+    root.disabled = true;
+    message.textContent = 'Preparing and uploading image…';
+    try {
+      const block = await uploadPhoto(file, {
+        photosUrl: root.dataset.url!,
+        maxPhotoSide: Number(root.dataset.side),
+        maxBytes: Number(root.dataset.bytes),
+      });
+      root.disabled = false;
+      choose({ name: file.name, block });
+    } catch (error) {
+      message.textContent = explain(error);
+    } finally {
+      root.disabled = false;
+      uploading = false;
+    }
+  });
+}
+
+/** An image in a collection field. A gallery has one of these for each image. */
+function imageField(root: HTMLFieldSetElement) {
+  const key = root.querySelector<HTMLInputElement>('[type=hidden]')!;
+  const chosen = root.querySelector<HTMLElement>('[data-chosen]')!;
+  const preview = chosen.querySelector('img')!;
+  const alt = chosen.querySelector('input')!;
+  const library = root.querySelector<HTMLDetailsElement>('[data-image-picker]')!;
+  const message = root.querySelector<HTMLElement>('[data-message]')!;
+
+  function select(item: LibraryItem | null) {
+    key.value = item?.block.key ?? '';
+    alt.value = '';
+    chosen.hidden = !item;
+    preview.hidden = !item;
+    if (item) preview.src = thumbnail(item.block);
+    chosen.querySelector('[data-name]')!.textContent = item?.name ?? '';
+    root.querySelector('.field-error')?.remove();
+    message.textContent = item ? 'Selected ' + item.name + '.' : 'Removed. The image stays in the library.';
+    (item ? alt : library.querySelector('summary')!).focus();
+  }
+
+  chosen.querySelector('[data-clear]')?.addEventListener('click', () => select(null));
+  picker(library, select);
+  uploader(root, select);
+}
+
 function tripCover(root: HTMLFieldSetElement, library: HTMLDetailsElement) {
   const key = root.querySelector<HTMLInputElement>('[name="cover[key]"]')!;
   const alt = root.querySelector<HTMLInputElement>('[name="cover[alt]"]')!;
@@ -87,12 +149,10 @@ function tripCover(root: HTMLFieldSetElement, library: HTMLDetailsElement) {
   const preview = root.querySelector<HTMLImageElement>('[data-preview]')!;
   const options = root.querySelector<HTMLElement>('#cover-choices')!;
   const change = root.querySelector<HTMLButtonElement>('[data-change]')!;
-  const upload = root.querySelector<HTMLInputElement>('[data-upload]')!;
   const message = root.querySelector<HTMLElement>('[data-message]')!;
   const changed = root.querySelector<HTMLElement>('[data-changed]')!;
   const names = JSON.parse(root.dataset.names!) as Record<string, string>;
   const published = JSON.parse(root.dataset.published ?? 'null') as Cover | null;
-  let uploading = false;
 
   function update() {
     const focus = root.querySelector<HTMLInputElement>('input:checked')!.value;
@@ -146,44 +206,19 @@ function tripCover(root: HTMLFieldSetElement, library: HTMLDetailsElement) {
       select({ ...photo, focus: 'center' });
     });
   });
-  picker(library, ({ block, name }) => {
+  const use = ({ block, name }: LibraryItem) => {
     names[block.key] = name;
     select({ ...block, alt: '', focus: 'center' });
-  });
-
-  root.form!.addEventListener('submit', (event) => {
-    if (uploading) {
-      event.preventDefault();
-      message.textContent = 'Wait for the image to finish uploading before saving.';
-    }
-  });
-  upload.addEventListener('change', async () => {
-    const file = upload.files?.[0];
-    if (!file) return;
-    upload.value = '';
-    uploading = true;
-    root.disabled = true;
-    message.textContent = 'Preparing and uploading image…';
-    try {
-      const image = await uploadPhoto(file, {
-        photosUrl: root.dataset.url!,
-        maxPhotoSide: Number(root.dataset.side),
-        maxBytes: Number(root.dataset.bytes),
-      });
-      names[image.key] = file.name;
-      root.disabled = false;
-      select({ ...image, alt: '', focus: 'center' });
-    } catch (error) {
-      message.textContent = explain(error);
-    } finally {
-      root.disabled = false;
-      uploading = false;
-    }
-  });
+  };
+  picker(library, use);
+  uploader(root, use);
   select(JSON.parse(root.dataset.initial!) as Cover | null, false);
 }
 
 export function initImages() {
+  document.querySelectorAll<HTMLFieldSetElement>('[data-image]').forEach(imageField);
+  document.addEventListener('image-added', (event) => imageField(event.target as HTMLFieldSetElement));
+
   const library = document.querySelector<HTMLDetailsElement>('#photo-picker');
   if (!library) return;
   const root = document.querySelector<HTMLFieldSetElement>('#trip-cover');
