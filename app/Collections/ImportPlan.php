@@ -56,7 +56,7 @@ final class ImportPlan
 
                 continue;
             }
-            $values = $row['values'] + ($item?->draft['values'] ?? []);
+            $values = $row['values'] + ($item?->draft['values'] ?? FieldValues::defaults($collection->live['fields']));
             $slug = ($row['slug'] ?? '') !== '' ? $row['slug'] : ($item?->draft['slug'] ?? null);
             try {
                 $draft = $this->catalog->itemDraft($collection, compact('slug', 'values'), false);

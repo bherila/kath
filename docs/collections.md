@@ -10,7 +10,8 @@ collection** and choose its destination. Select **Allow several** for a list.
 
 - The **Fields** tab shows where fields have values. Reorder fields with the
   arrow buttons. A field's unit is displayed with the number. Enter choice
-  labels one per line. Defaults prefill new forms and leave existing items alone.
+  labels one per line. Defaults prefill new forms and omitted fields on new imports. On existing
+  records, select **Use default** on a blank field to opt in.
 - Save fields as a draft and check the comparison before publishing. If you
   need a new required field on an existing collection, publish it as optional
   first, fill it on every published item, then require it.

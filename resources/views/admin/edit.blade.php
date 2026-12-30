@@ -5,7 +5,8 @@
     $kind = $page ? 'page' : 'post';
     $heading = ($post->exists ? 'Edit ' : 'New ').$kind;
     $menuLinks = $post->exists ? \App\Models\SiteMenu::references($post->id) : [];
-    $blocked = $post->exists && ($menuLinks || $incoming->isNotEmpty());
+    $collectionLinks = $post->exists ? \App\Collections\Catalog::incomingForPost($post->id) : [];
+    $blocked = $post->exists && ($menuLinks || $collectionLinks || $incoming->isNotEmpty());
 @endphp
 @section('title', $heading)
 @section('private', 'true')
@@ -104,7 +105,7 @@
                         @php($schema=\App\Collections\TripRecords::trips())
                         @php($fields=\App\Collections\TripRecords::fields($schema))
                         <input type="hidden" name="schema_revision" value="{{ $schema->published_revision }}">
-                        @include('admin.collections.inputs', ['fields'=>$fields, 'values'=>$post->collection_values ?? array_column($fields,'default','id'),'prefix'=>'extra'])
+                        @include('admin.collections.inputs', ['fields'=>$fields, 'values'=>$post->collection_values ?? \App\Collections\FieldValues::defaults($fields),'prefix'=>'extra'])
                         <a class="link inline-flex min-h-11 items-center" target="_blank" rel="noopener" href="{{ route('admin.collections.items', collect($fields)->firstWhere('id','peaks')['collection_id']) }}">Manage peaks in Collections ↗</a>
                         @if ($post->exists && $post->isPublished() && $post->collection_values !== $live->collection_values)
                             <p class="field-hint">Changed · Live {{ \App\View\Details::display('collection_values',$live->collection_values) }}</p>
@@ -192,6 +193,9 @@
                             <ul class="mt-2 space-y-1">
                                 @foreach ($menuLinks as $group)
                                     <li><a class="link" href="{{ route('admin.menus.index') }}#{{ $group }}">{{ ucfirst($group) }} menu</a></li>
+                                @endforeach
+                                @foreach ($collectionLinks as $url => $name)
+                                    <li><a class="link" href="{{ $url }}">{{ $name }}</a> · Collection item</li>
                                 @endforeach
                                 @foreach ($incoming as $source)
                                     <li><a class="link" href="{{ route('admin.posts.editor', $source) }}">{{ $source->title }}</a> · <a class="link" href="{{ $source->publicPath() }}">View live</a></li>

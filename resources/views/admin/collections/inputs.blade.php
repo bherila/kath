@@ -1,7 +1,7 @@
 @php
-    $choices = \App\Collections\Choices::forFields($fields);
+    $choices = \App\Collections\Choices::forFields($fields, withIds: true);
     $prefix = $prefix ?? 'values';
-    $saved = old($prefix);
+    $saved = old($prefix, session()->hasOldInput('schema_revision') ? [] : null);
 @endphp
 @foreach ($fields as $field)
     @php
@@ -34,6 +34,10 @@
                         default => array_combine($field['options'], $field['options']),
                     };
                     $selection = $multiple ? array_map([\App\Collections\Choices::class, 'scalar'], (array)$value) : [$scalar];
+                    $missing = array_diff(array_filter($selection, fn ($s) => $s !== ''), array_keys($options));
+                    foreach ($missing as $missingKey) {
+                        $options = [$missingKey => 'Unavailable #'.$missingKey] + $options;
+                    }
                 @endphp
                 @if ($multiple)
                     <div class="mt-1 max-h-56 overflow-y-auto rounded border border-border bg-card px-3">
@@ -51,16 +55,22 @@
                         @endforeach
                     </select>
                 @endif
-                @if (array_diff(array_filter($selection, fn ($s) => $s !== ''), array_keys($options)))
-                    <p class="field-error">A previous choice is unavailable. Check the selection before saving.</p>
+                @if ($missing)
+                    <p class="field-error">A saved choice is no longer available. Restore it, or explicitly clear or replace it before saving.</p>
                 @endif
                 @break
             @case('link')
+                @php
+                    $linkId = \App\Collections\Choices::scalar($value['post_id'] ?? null);
+                @endphp
                 <label class="field-hint">Page or post
                     <select class="field min-h-11 text-foreground" name="{{ $name }}[post_id]">
                         <option value="">Choose…</option>
+                        @if ($linkId !== '' && !isset($choices['posts'][$linkId]))
+                            <option value="{{ $linkId }}" selected>Unavailable #{{ $linkId }} · Clear or replace this link</option>
+                        @endif
                         @foreach ($choices['posts'] as $key => $label)
-                            <option value="{{ $key }}" @selected((string)$key === \App\Collections\Choices::scalar($value['post_id'] ?? null))>{{ $label }}</option>
+                            <option value="{{ $key }}" @selected((string)$key === $linkId)>{{ $label }}</option>
                         @endforeach
                     </select>
                 </label>
@@ -91,12 +101,26 @@
                 <input class="field min-h-11" aria-label="{{ $field['label'] }}" name="{{ $name }}" type="{{ $type === 'datetime' ? 'datetime-local' : $type }}"
                     value="{{ $scalar }}" @if ($type==='number') step="any" @endif @if ($id==='title') required maxlength="150" @elseif ($type==='text') maxlength="500" @endif>
         @endswitch
+        @if (isset($field['default']) && $scalar === '')
+            <button type="button" class="link min-h-11 text-sm wrap-anywhere" data-field-default="{{ \App\Collections\Choices::scalar($field['default']) }}">
+                Use default · {{ is_bool($field['default']) ? ($field['default'] ? 'Yes' : 'No') : Str::limit((string)$field['default'],60) }}
+            </button>
+        @endif
         @error($prefix.'.'.$id)<p class="field-error">{{ $message }}</p>@enderror
     </fieldset>
 @endforeach
 @once
     <script @cspNonce>
         document.addEventListener('click', event => {
+            const apply = event.target.closest('[data-field-default]');
+            if (apply) {
+                const input = apply.closest('fieldset').querySelector('input, textarea, select');
+                input.value = apply.dataset.fieldDefault;
+                input.dispatchEvent(new Event('input', { bubbles: true }));
+                input.dispatchEvent(new Event('change', { bubbles: true }));
+                input.focus();
+                return;
+            }
             const add = event.target.closest('[data-add-image]');
             if (add) {
                 const library = add.closest('[data-library]');

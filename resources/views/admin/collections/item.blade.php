@@ -16,7 +16,7 @@
             </label>
             @php
                 $fields = $collection->live['fields'];
-                $values = $item?->draft['values'] ?? collect($fields)->whereNotNull('default')->pluck('default','id')->all();
+                $values = $item?->draft['values'] ?? \App\Collections\FieldValues::defaults($fields);
             @endphp
             @include('admin.collections.inputs',['prefix'=>'values'])
             <input type="hidden" name="complete" value="1">

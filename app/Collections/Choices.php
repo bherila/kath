@@ -9,7 +9,7 @@ use App\Models\Upload;
 /** Load only the kinds a form needs, once per kind across all its fields. */
 final class Choices
 {
-    public static function forFields(array $fields): array
+    public static function forFields(array $fields, bool $withIds = false): array
     {
         $types = array_column($fields, 'type');
         $relationships = array_filter(array_column($fields, 'collection_id'));
@@ -17,11 +17,18 @@ final class Choices
             ->orderBy('id')->get(['id', 'collection_id', 'draft', 'published_revision'])->groupBy('collection_id') : collect();
         $choices = [];
         foreach ($records as $collection => $items) {
-            $choices[$collection] = $items->mapWithKeys(fn ($item) => [$item->id => $item->draft['values']['title'].($item->published_revision === null ? ' · Draft' : '')])->sort()->all();
+            $choices[$collection] = $items->mapWithKeys(function ($item) use ($withIds): array {
+                $values = $item->draft['values'];
+                $feet = $values['elevation'] ?? null;
+                $elevation = $feet !== null ? ' · '.(is_int($feet) ? number_format($feet) : $feet).' ft' : '';
+                $suffix = $withIds ? ' · #'.$item->id : '';
+
+                return [$item->id => $values['title'].$elevation.$suffix.($item->published_revision === null ? ' · Draft' : '')];
+            })->sort()->all();
         }
         if (array_intersect($types, ['post', 'link'])) {
             $choices['posts'] = Post::orderBy('title')->get(['id', 'title', 'draft_details', 'published_at'])
-                ->mapWithKeys(fn ($post) => [$post->id => ($post->draft_details['title'] ?? $post->title).($post->isPublished() ? '' : ' · Draft')])->all();
+                ->mapWithKeys(fn ($post) => [$post->id => ($post->draft_details['title'] ?? $post->title).($withIds ? ' · #'.$post->id : '').($post->isPublished() ? '' : ' · Draft')])->all();
         }
         $kinds = [];
         if (array_intersect($types, ['image', 'gallery'])) {

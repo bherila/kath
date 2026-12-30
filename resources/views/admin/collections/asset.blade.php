@@ -9,6 +9,7 @@
     <div class="min-w-0 flex-1 basis-48">
         <select class="field min-h-11" name="{{ $assetName }}[key]" aria-label="{{ $field['label'] }}">
             <option value="">Choose from library…</option>
+            @if ($key && !$selectedAsset)<option value="{{ $key }}" selected>Unavailable upload · Clear or replace</option>@endif
             @foreach ($assets as $asset)
                 <option value="{{ $asset->key }}" @selected($key === $asset->key)
                     @if ($asset->widths) data-src="{{ route('media',[$asset->key,min($asset->widths)]) }}" @endif>{{ $asset->name }}</option>
