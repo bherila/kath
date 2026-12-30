@@ -28,6 +28,7 @@ class VerifyRelease extends Command
         }
 
         if (! Schema::hasColumns('daily_page_views', ['day', 'subject', 'views', 'opted_in_views', 'browsers', 'registers']) ||
+            ! Schema::hasColumns('daily_page_locations', ['daily_page_view_id', 'country', 'city', 'views']) ||
             ! Schema::hasColumns('posts', ['draft_details', 'last_block_revision', 'draft_changed_at', 'cover', 'seo', 'template_id', 'published_parts', 'collection_values']) ||
             ! Schema::hasColumns('uploads', ['deleted_at', 'purged_at']) ||
             ! Schema::hasColumns('external_link_checks', ['url_hash', 'checked_at', 'failed_days']) ||

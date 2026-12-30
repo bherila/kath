@@ -88,6 +88,38 @@
             </table>
         </details>
     </section>
+    <div class="mt-5 grid items-start gap-4 md:grid-cols-2">
+        @foreach ($locations as $label => $report)
+            <section class="card min-w-0">
+                <h2 class="text-lg font-semibold">{{ $label }}</h2>
+                <p class="field-hint">{{ number_format($report['covered']) }} of {{ number_format($views) }} views with a {{ $label === 'Cities' ? 'city' : 'country' }} estimate</p>
+                @if ($report['rows']->isNotEmpty() && $views)
+                    <table class="mt-3 w-full text-right text-sm tabular-nums">
+                        <caption class="sr-only">Top {{ strtolower($label) }} by views</caption>
+                        <thead><tr>
+                            <th scope="col" class="py-2 text-left">{{ $label === 'Cities' ? 'City' : 'Country' }}</th>
+                            <th scope="col">Views</th><th scope="col">Share</th>
+                        </tr></thead>
+                        <tbody>
+                            @foreach ($report['rows'] as $place => $count)
+                                <tr class="border-t border-border">
+                                    <th scope="row" class="wrap-anywhere py-2 pr-2 text-left font-normal">{{ $place }}</th>
+                                    <td>{{ number_format($count) }}</td>
+                                    <td class="whitespace-nowrap pl-3">
+                                        <svg aria-hidden="true" class="mr-2 hidden h-1.5 w-14 rounded-full bg-border align-middle text-primary sm:inline" viewBox="0 0 100 6" preserveAspectRatio="none">
+                                            <rect width="{{ 100 * $count / $views }}" height="6" rx="3" fill="currentColor"/>
+                                        </svg>
+                                        {{ number_format(100 * $count / $views, 1) }}%
+                                    </td>
+                                </tr>
+                            @endforeach
+                        </tbody>
+                    </table>
+                @endif
+            </section>
+        @endforeach
+    </div>
+    <p class="field-hint mt-3">Top 10 by share of all views. Locations are approximate and can reflect a VPN. Earlier views may have no location.</p>
     @if (!$post)
         <div class="mt-5 grid items-start gap-4 lg:grid-cols-3">
             @foreach ($rankings as $title => $rows)

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Analytics\ReaderLocation;
 use App\Http\Controllers\Controller;
 use App\Models\DailyPageView;
 use App\Models\Post;
@@ -9,6 +10,7 @@ use App\Models\SiteSettings;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 
 final class AnalyticsController extends Controller
 {
@@ -21,9 +23,12 @@ final class AnalyticsController extends Controller
         $end = now('UTC')->toImmutable();
         $start = $end->subDays($days - 1);
         $subject = $post ? DailyPageView::subject($post) : 'site';
-        $records = DailyPageView::query()->where('subject', $subject)
-            ->whereBetween('day', [$start->subDays($days)->toDateString(), $end->toDateString()])
-            ->get(['day', 'views', 'opted_in_views', 'browsers'])->keyBy('day');
+        [$records, $locations] = DB::transaction(static fn () => [
+            DailyPageView::query()->where('subject', $subject)
+                ->whereBetween('day', [$start->subDays($days)->toDateString(), $end->toDateString()])
+                ->get(['day', 'views', 'opted_in_views', 'browsers'])->keyBy('day'),
+            ReaderLocation::report($subject, $start->toDateString(), $end->toDateString()),
+        ]);
         $previous = $records->where('day', '<', $start->toDateString())->sum('views');
         $series = collect(range(0, $days - 1))->map(function (int $offset) use ($start, $records): array {
             $date = $start->addDays($offset);
@@ -41,6 +46,7 @@ final class AnalyticsController extends Controller
             'post' => $post, 'windows' => self::WINDOWS, 'days' => $days,
             'start' => $start, 'end' => $end, 'series' => $series,
             'views' => $series->sum('views'), 'previous' => $previous,
+            'locations' => $locations,
             'peak' => $series->sortByDesc('views')->first(),
             'rankings' => $post ? [] : $this->rankings($start->toDateString(), $end->toDateString()),
         ])->header('Cache-Control', 'private, no-store');

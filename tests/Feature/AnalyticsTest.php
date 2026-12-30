@@ -7,8 +7,10 @@ use App\Http\Middleware\CountPageViews;
 use App\Models\DailyPageView;
 use App\Models\LayoutPart;
 use App\Models\Post;
+use App\Models\Site;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Tests\TestCase;
 
@@ -150,8 +152,79 @@ class AnalyticsTest extends TestCase
         $this->get(route('admin.analytics.show', $page))->assertOk()->assertViewHas('views', 1);
     }
 
+    public function test_locations_follow_a_page_across_renames_without_splitting_browser_estimates(): void
+    {
+        $page = Post::factory()->create(['page_path' => '/a']);
+        $nav = self::NAV + ['CF-IPCountry' => 'CA', 'X-Reader-City' => 'Montréal'];
+        $this->withServerVariables(['REMOTE_ADDR' => '104.16.1.2']);
+        $this->get('/a?ignore=private', $nav)->assertOk()->assertSee('country and city');
+        $page->forceFill(['page_path' => '/b'])->save();
+        $this->withUnencryptedCookie(CountPageViews::COOKIE, self::BROWSER);
+        $this->get('/a', $nav)->assertRedirect('/b');
+        $this->get('/b', $nav)->assertOk();
+        $this->get('/b', $nav + ['Purpose' => 'prefetch']);
+        $this->get('/b', $nav + ['Sec-GPC' => '1']);
+        $row = DailyPageView::where('subject', 'page:'.$page->id)->sole();
+        $this->assertEqualsCanonicalizing(['daily_page_view_id', 'country', 'city', 'views'], Schema::getColumnListing('daily_page_locations'));
+        $this->assertEquals(['daily_page_view_id' => $row->id, 'country' => 'CA', 'city' => 'Montréal', 'views' => 3],
+            (array) DB::table('daily_page_locations')->sole());
+        $this->get('/b', ['X-Reader-City' => 'Québec'] + $nav);
+        $this->assertDatabaseCount('daily_page_locations', 2);
+        $this->assertSame(1, $row->refresh()->browsers);
+        $this->assertSame(2, $row->opted_in_views);
+        $this->travel(1)->day();
+        $this->get('/b', $nav);
+        $this->assertDatabaseCount('daily_page_locations', 3);
+        $this->travel(1)->year();
+        DailyPageView::discardExpired();
+        $this->assertSame(1, DB::table('daily_page_locations')->sole()->views);
+    }
+
+    public function test_missing_or_untrusted_locations_do_not_create_arbitrary_rows(): void
+    {
+        $nav = self::NAV + ['CF-IPCountry' => 'US', 'X-Reader-City' => 'Portland'];
+        $this->withServerVariables(['REMOTE_ADDR' => '203.0.113.5'])->get('/blog', $nav);
+        $this->withServerVariables(['REMOTE_ADDR' => '104.16.1.2']);
+        $this->get('/blog', self::NAV);
+        foreach (['XX', 'T1', 'ZZ', 'foo'] as $code) {
+            $this->get('/blog', ['CF-IPCountry' => $code] + $nav);
+        }
+        $this->assertDatabaseCount('daily_page_locations', 0);
+        foreach (['', 'foo@example.test', '192.0.2.1', '<script>', str_repeat('x', 97)] as $city) {
+            $this->get('/blog', ['X-Reader-City' => $city] + $nav);
+        }
+        $this->actingAs($this->editor)->get('/blog', $nav);
+        $this->assertDatabaseHas('daily_page_views', ['subject' => 'site', 'views' => 11]);
+        $this->assertDatabaseCount('daily_page_locations', 1);
+        $this->assertDatabaseHas('daily_page_locations', ['country' => 'US', 'city' => '', 'views' => 5]);
+    }
+
+    public function test_location_rankings_are_private_and_scoped_by_site_page_and_window(): void
+    {
+        $page = Post::factory()->create(['page_path' => '/news']);
+        $detail = route('admin.analytics.show', $page);
+        Site::provision('lake.example.test', ['lake']);
+        $this->withServerVariables(['REMOTE_ADDR' => '104.16.1.2']);
+        $nav = self::NAV + ['CF-IPCountry' => 'US', 'X-Reader-City' => 'Portland'];
+        $this->get('https://lake.example.test/blog', ['X-Reader-City' => 'Boston'] + $nav)->assertOk();
+        $this->get(config('app.url').'/news', ['X-Reader-City' => 'Seattle'] + $nav)->assertOk();
+        $this->travel(7)->days();
+        $this->get('/news', $nav)->assertOk();
+        $this->get('/news', self::NAV)->assertOk();
+        $this->get('/blog', ['CF-IPCountry' => 'GB'] + $nav)->assertOk();
+        $this->get('/blog', ['X-Reader-City' => ''] + $nav)->assertOk();
+        $this->get($detail)->assertRedirect()->assertDontSee('Portland');
+        $this->actingAs($this->editor);
+        $this->get('/admin/analytics?days=7')->assertOk()->assertSee('3 of 4 views')->assertSee('2 of 4 views')
+            ->assertSee('Portland, US')->assertSee('Portland, GB')->assertDontSee('Seattle')->assertDontSee('Boston');
+        $this->get($detail.'?days=7')->assertOk()->assertSee('1 of 2 views')->assertSee('50.0%')
+            ->assertSee('Portland, US')->assertDontSee('Portland, GB')->assertDontSee('Seattle');
+        $this->get($detail.'?days=30')->assertOk()->assertSee('Seattle')->assertDontSee('Boston');
+    }
+
     public function test_counting_failure_does_not_prevent_reading(): void
     {
+        Schema::drop('daily_page_locations');
         Schema::drop('daily_page_views');
         $this->get('/blog', self::NAV)->assertOk();
     }

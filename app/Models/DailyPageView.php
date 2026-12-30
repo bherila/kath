@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Analytics\DailyEstimate;
+use App\Analytics\ReaderLocation;
 use App\Models\Concerns\BelongsToSite;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
@@ -18,13 +19,13 @@ final class DailyPageView extends Model
         return ($post->isPage() ? 'page:' : 'post:').$post->getKey();
     }
 
-    public static function record(string $day, string $subject, ?string $browser): void
+    public static function record(string $day, string $subject, ?string $browser, ?ReaderLocation $location = null): void
     {
         // Lock in the same order. A site-wide estimate cannot be obtained
         // by adding the counts of readers visiting multiple articles.
-        $first = DB::transaction(static function () use ($day, $subject, $browser): bool {
+        $first = DB::transaction(static function () use ($day, $subject, $browser, $location): bool {
             $first = self::incrementViews($day, 'site', $browser);
-            self::incrementViews($day, $subject, $browser);
+            self::incrementViews($day, $subject, $browser, $location);
 
             return $first;
         }, 3);
@@ -35,19 +36,22 @@ final class DailyPageView extends Model
         }
     }
 
-    private static function incrementViews(string $day, string $subject, ?string $browser): bool
+    private static function incrementViews(string $day, string $subject, ?string $browser, ?ReaderLocation $location = null): bool
     {
         $key = ['site_id' => Site::currentId()] + compact('day', 'subject');
         $affected = self::query()->upsert([$key + ['views' => 1]], ['site_id', 'day', 'subject'], [
             'views' => DB::raw('views + 1'),
         ]);
 
-        if ($browser !== null) {
+        if ($browser !== null || $location !== null) {
             $row = self::query()->where($key)->lockForUpdate()->firstOrFail();
-            $row->opted_in_views++;
-            $row->registers = DailyEstimate::add($row->registers, $day, $subject, $browser);
-            $row->browsers = min($row->opted_in_views, DailyEstimate::count($row->registers));
-            $row->save();
+            $location?->increment($row);
+            if ($browser !== null) {
+                $row->opted_in_views++;
+                $row->registers = DailyEstimate::add($row->registers, $day, $subject, $browser);
+                $row->browsers = min($row->opted_in_views, DailyEstimate::count($row->registers));
+                $row->save();
+            }
         }
 
         // MariaDB reports one affected row for an insert and two for an update.
