@@ -6,7 +6,7 @@
         @else
             <h1 class="page-title mr-auto">Menus</h1>
         @endif
-        <a class="button-quiet" href="{{ url()->current() }}">Discard</a>
+        <a class="button-quiet" data-discard-menu href="{{ url()->current() }}">Discard</a>
         <button class="button" id="publish" disabled>{{ ($embedded ?? false) ? 'Publish menus' : 'Publish' }}</button>
     </div>
     <p class="mt-2 text-muted-foreground">Choose where each link goes. Page links follow address changes. Both menus go live together when you publish.</p>

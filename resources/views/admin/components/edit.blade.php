@@ -32,7 +32,7 @@
                     <input class="field min-h-11 font-normal" maxlength="100" name="name" required value="{{ !$errors->has('revision') && is_string(old('name')) ? old('name') : $part->name }}">
                 </label>
                 <h2 class="text-lg font-semibold text-ui-heading">Layout</h2>
-                <p class="field-hint">{{ $part->kind==='template'?'Everything before Page content forms the header. Everything after it forms the footer.':'Use this section in a template, in another component or inside a page.' }} Edit shared sections in a new tab.</p>
+                <p class="field-hint">{{ $part->kind==='template'?'Everything before Page content forms the header. Everything after it forms the footer.':'Use this section in a template, in another component or inside a page.' }} Open a shared section in another tab. Return here to keep editing without losing your place.</p>
                 <ol class="space-y-2" id="elements">
                     @foreach ($rows as $node)
                         @include('admin.components.element')
@@ -46,10 +46,15 @@
                 <p class="field-hint" role="status" data-layout-status></p>
             </form>
             <section class="space-y-3" id="review">
-                <h2 class="text-lg font-semibold text-ui-heading">Review saved design</h2>
+                <div class="flex flex-wrap items-center gap-2">
+                    <h2 class="mr-auto text-lg font-semibold text-ui-heading">Review saved design</h2>
+                    @foreach (['full'=>'Full width','phone'=>'Phone'] as $width=>$label)
+                        <button class="button-quiet min-h-11 text-sm aria-pressed:bg-muted" type="button" data-design-width="{{ $width }}" aria-pressed="{{ $width==='full'?'true':'false' }}">{{ $label }}</button>
+                    @endforeach
+                </div>
                 @foreach (['Published'=>$live,'Saved draft'=>$preview] as $label=>$nodes)
                     @continue(!$nodes || ($loop->first && !$pending))
-                    <div class="overflow-hidden rounded-lg border border-border">
+                    <div data-design-preview class="mx-auto overflow-hidden rounded-lg border border-border">
                         <h3 class="bg-muted px-4 py-2 text-sm font-semibold">{{ $label }}</h3>
                         <div class="shared-section justify-between bg-card p-4">
                             @include('layouts.parts.nodes')
@@ -75,7 +80,7 @@
                 @endif
                 <ul class="mt-3 space-y-1">
                     @foreach ($review['parents'] as $id=>$name)
-                        <li><a class="link" href="{{ route('admin.components.edit',$id) }}">{{ $name }}</a></li>
+                        <li><a class="link" href="{{ route('admin.components.edit',$id) }}" target="_blank" rel="noopener">{{ $name }}</a></li>
                     @endforeach
                 </ul>
                 <details class="mt-3">
@@ -89,7 +94,7 @@
                 @if ($review['drafts'])
                     <p class="mt-3 field-hint">Also used in draft designs</p>
                     @foreach ($review['drafts'] as $id=>$name)
-                        <a class="link block" href="{{ route('admin.components.edit',$id) }}">{{ $name }}</a>
+                        <a class="link block" href="{{ route('admin.components.edit',$id) }}" target="_blank" rel="noopener">{{ $name }}</a>
                     @endforeach
                 @endif
             </x-ui::panel>
@@ -119,9 +124,10 @@
         </aside>
     </div>
     @if ($hasMenu)
+        <p class="notice mt-8" data-menu-locked hidden>Save the design to edit links here, or <a class="link" href="{{ route('admin.menus.index') }}" target="_blank" rel="noopener">edit menus in a new tab ↗</a>.</p>
         <details class="mt-8 border-t border-border pt-4" id="navigation">
             <summary class="cursor-pointer py-2 text-lg font-semibold text-ui-heading">Edit navigation links</summary>
-            <p class="mb-4 text-sm text-muted-foreground">Save design changes first. Publishing menus refreshes this page and updates the links on all live designs.</p>
+            <p class="mb-4 text-sm text-muted-foreground">Publish or discard menu changes before editing the design. Publishing menus refreshes this page and updates links on all live designs.</p>
             @include('admin.menu-form', $menuData+['embedded'=>true])
         </details>
     @endif

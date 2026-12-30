@@ -62,6 +62,31 @@ class LayoutLibraryTest extends TestCase
         $this->get('/')->assertDontSee('Opening weekend');
     }
 
+    public function test_template_shortcuts_follow_the_selected_design_and_menu_publishing_keeps_design_drafts_private(): void
+    {
+        $this->actingAs($this->editor);
+        $page = Post::factory()->create(['page_path' => '/guide']);
+        $minimal = LayoutLibrary::create('template', 'Minimal');
+        $this->save($minimal, [['kind' => 'content']]);
+        $this->publish($minimal);
+        $default = LayoutPart::where('code', 'default')->firstOrFail();
+        $this->get(route('admin.posts.edit', $page))->assertOk()->assertSeeInOrder([
+            'data-template=""', route('admin.components.edit', $default), 'target="_blank" rel="noopener"',
+            'data-template="'.$minimal->id.'"', route('admin.components.edit', $minimal), 'target="_blank" rel="noopener"',
+        ], false);
+
+        $this->save($default, [...$default->draft, ['kind' => 'text', 'text' => 'Unpublished footer']]);
+        $this->putJson(route('admin.menus.update'), [
+            'header' => [['target' => (string) $page->id, 'label' => 'Guide link', 'hidden' => false]],
+            'footer' => [], 'revision' => 0,
+        ])->assertOk();
+        $this->get(route('admin.components.edit', $default))->assertOk()
+            ->assertSee('data-design-width="phone"', false)->assertSee('data-menu-locked', false)
+            ->assertSee('data-discard-menu', false)->assertSee('Publish menus')
+            ->assertSeeInOrder(['Published', 'Guide link', 'Saved draft', 'Guide link', 'Unpublished footer']);
+        $this->get('/guide')->assertOk()->assertSee('Guide link')->assertDontSee('Unpublished footer');
+    }
+
     public function test_component_nesting_requires_acyclic_site_owned_dependencies_and_protects_live_uses(): void
     {
         $this->actingAs($this->editor);
