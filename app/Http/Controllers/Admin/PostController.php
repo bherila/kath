@@ -10,6 +10,7 @@ use App\Http\Requests\SavePostRequest;
 use App\Models\PageAddresses;
 use App\Models\Post;
 use App\Models\Upload;
+use App\View\PageMeta;
 use App\View\TripCover;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
@@ -45,7 +46,7 @@ class PostController extends Controller
         $cover = $draft->cover;
         $old = old('cover');
         $key = is_string($old['key'] ?? null) ? $old['key'] : null;
-        $choices = $post->isPage() ? [] : TripCover::choices($post->draft ?? []);
+        $choices = TripCover::choices($post->draft ?? []);
         $images = Upload::where('kind', 'photo')->whereIn('key', array_filter([$key, $cover['key'] ?? null, $post->cover['key'] ?? null, ...array_keys($choices)]))->get()->keyBy('key');
         if ($key && isset($images[$key])) {
             $cover = $images[$key]->forBlock() + [
@@ -60,6 +61,7 @@ class PostController extends Controller
             'post' => $draft,
             'cover' => $cover,
             'choices' => array_intersect_key($choices, $images->all()),
+            'shared' => PageMeta::trip($draft, draft: true),
             'imageNames' => $images->pluck('name', 'key'),
             'live' => $post,
             'aliases' => $post->isPage() ? PageAddresses::aliases($post) : [],

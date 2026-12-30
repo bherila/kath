@@ -29,10 +29,10 @@
             @foreach (\App\View\Details::LABELS as $key => $label)
                 @continue(!array_key_exists($key, $next) || ($previous[$key] ?? null) === $next[$key])
                 <div class="grid gap-2 py-4 sm:grid-cols-[9rem_1fr_1fr] sm:gap-4">
-                    <dt class="font-semibold">{{ $label }}</dt>
+                    <dt class="font-semibold">{{ $key === 'cover' && $post->isPage() ? 'Share image' : $label }}</dt>
                     @if ($key === 'cover')
-                        <dd><span class="sm:sr-only">Live </span>@include('admin.cover-value', ['cover' => $previous[$key] ?? null])</dd>
-                        <dd><span class="sm:sr-only">New </span>@include('admin.cover-value', ['cover' => $next[$key]])</dd>
+                        <dd><span class="sm:sr-only">Live </span>@include('admin.cover-value', ['cover' => $previous[$key] ?? null, 'crop' => ! $post->isPage()])</dd>
+                        <dd><span class="sm:sr-only">New </span>@include('admin.cover-value', ['cover' => $next[$key], 'crop' => ! $post->isPage()])</dd>
                     @else
                         <dd class="whitespace-pre-line text-muted-foreground"><span class="mr-2 font-semibold sm:sr-only">Live</span>{{ isset($previous[$key]) ? (\App\View\Details::display($key, $previous[$key]) ?: 'None') : '—' }}</dd>
                         <dd class="whitespace-pre-line"><span class="mr-2 font-semibold sm:sr-only">New</span>{{ \App\View\Details::display($key, $next[$key]) ?: 'None' }}</dd>

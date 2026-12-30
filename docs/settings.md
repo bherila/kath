@@ -6,7 +6,20 @@ Open **Settings** in the editing menu. **Save settings** applies the whole form 
 - **Categories** controls labels and order. Use the arrows to reorder. Renaming a label leaves its address and assigned posts intact. A new address is a single word or hyphenated phrase in lowercase, without the leading slash. Include at least one letter. Existing pages, previous addresses, pending page addresses and built-in routes take priority. Keep at least one category for new posts.
 - To remove a category, remove any links from menus, change assigned posts and replace links or category lists in drafts and published content. Publish those changes before removing the category. Earlier versions remain available. If you restore one that used a removed category, update the draft before publishing.
 - **Social links** appear in the public footer. Enter a readable label and an HTTPS URL for each public profile.
-- **Search and sharing** sets the fallback description and preview image. Leave the description blank to use the tagline. Pages and posts use their own summaries. Choose a photo from the media library only if it is suitable for public sharing. **Remove** clears the selection without deleting the photo. External services may cache earlier previews.
+- **Search and sharing** sets the format of page titles, such as `{page} · {site}`, the fallback description and preview image, and meta tags for every public page. Leave the description blank to use the tagline. Pages and posts use their own summaries. Choose a photo from the media library only if it is suitable for public sharing. **Remove** clears the selection without deleting the photo. External services may cache earlier previews.
+
+## Titles and meta tags
+
+Each saved page and trip has its own **Search and sharing** section: search title, search description, whether to add the site name, **Hide from search engines** and other meta tags. Pages can also have a share image. Trips use their cover. These are part of the draft, so they go live when you publish, and restoring an earlier version brings them back.
+
+The first of these with a value is used:
+
+1. The page's or trip's own setting.
+2. The [collection's pattern](collections.md#titles-and-meta-tags-from-fields), for trips and item pages.
+3. The title, summary or first image of the page.
+4. The defaults in Settings.
+
+Write other meta tags one per line as `name = content`, or paste a complete `<meta>` tag from another service. A page's tag replaces a site-wide tag with the same name. Tags that the site sets itself, such as `description` and `og:title`, are refused. Hidden pages get `noindex` and are left out of the sitemap, but anyone with the link can still open them.
 
 ## Implementation
 

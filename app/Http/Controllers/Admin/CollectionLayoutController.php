@@ -10,6 +10,7 @@ use App\Http\Requests\CollectionLayoutRequest;
 use App\Models\CmsCollection;
 use App\Models\Post;
 use App\Models\Site;
+use App\View\PageMeta;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -31,6 +32,9 @@ final class CollectionLayoutController extends Controller
         $fields = array_column($collection->live['fields'], null, 'id');
         $uses = DB::table('cms_list_uses')->where('site_id', Site::currentId())->where('collection_id', $collection->id)->select('post_id');
 
+        $detail = $sample ? $reader->rows($collection, collect([$sample]), $design, false)[0] : null;
+        $trip = $sample?->post_id ? Post::find($sample->post_id) : null;
+
         return view('admin.collections.layout', [
             'collection' => $collection, 'fields' => $fields,
             'scalars' => array_filter($fields, fn ($f) => in_array($f['type'], Fields::SCALARS, true)),
@@ -38,7 +42,12 @@ final class CollectionLayoutController extends Controller
             'revision' => $latest->revision ?? 0, 'pending' => $latest && ! $latest->published,
             'history' => Presentation::designs($collection->id)->paginate(10, ['revision', 'created_at', 'published'])->appends($request->only('sample', 'samples')),
             'samples' => $samples, 'sample' => $sample,
-            'detail' => $sample ? $reader->rows($collection, collect([$sample]), $design, false)[0] : null,
+            'detail' => $detail,
+            'meta' => match (true) {
+                $trip !== null => PageMeta::post($trip, $design),
+                $detail !== null => PageMeta::item($collection, $sample, $detail, $design),
+                default => null,
+            },
             'count' => $matches->count(), 'cards' => $reader->rows($collection, $matches->take(4), $design, true),
             'pages' => Post::published()->whereIn('id', $uses)->orderBy('title')->get(['id', 'title', 'slug', 'page_path']),
         ]);
@@ -58,7 +67,7 @@ final class CollectionLayoutController extends Controller
                 $version = Presentation::designs($collection->id)->where('revision', $request->integer('version'))->firstOrFail();
                 $design = json_decode($version->design, true, flags: JSON_THROW_ON_ERROR);
             } else {
-                $design = $request->design();
+                $design = $request->design($collection->live['fields']);
             }
             $layouts->save($collection, $design, $revision, $request->user());
             $message = 'Draft saved. Review the preview before publishing.';

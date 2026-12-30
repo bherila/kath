@@ -132,7 +132,7 @@ final class Reader
                         }];
                 }
                 if ($content) {
-                    $parts[] = ['before' => $line['before'] ?? '', 'after' => $line['after'] ?? '', 'content' => $content];
+                    $parts[] = ['field' => $id, 'before' => $line['before'] ?? '', 'after' => $line['after'] ?? '', 'content' => $content];
                 }
             }
             $rows[] = ['title' => $values['title'], 'url' => $destination($item), 'parts' => $parts];

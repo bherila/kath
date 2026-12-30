@@ -3,10 +3,22 @@
 namespace App\View;
 
 use App\Models\Upload;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
+/** A trip's cover, or the image a page shows in shared links. */
 final class TripCover
 {
+    public static function rules(bool $creating): array
+    {
+        return [
+            'cover' => [$creating ? 'prohibited' : 'sometimes', 'nullable', 'array:key,alt,focus'],
+            'cover.key' => ['required_with:cover', 'string', 'regex:/^'.Upload::KEY_PATTERN.'$/D'],
+            'cover.alt' => ['nullable', 'string', 'max:500'],
+            'cover.focus' => ['required_with:cover', Rule::in(['start', 'center', 'end'])],
+        ];
+    }
+
     /** Only accept descriptive fields from the form. Resolve image sizes from the library. */
     public static function fromInput(?array $choice): ?array
     {

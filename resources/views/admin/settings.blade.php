@@ -101,6 +101,11 @@
             <section class="card space-y-4">
                 <h2 class="text-xl font-semibold">Search and sharing</h2>
                 <div>
+                    <label class="field-label" for="title_format">Page titles</label>
+                    <p class="field-hint">{page} is the page’s title and {site} is the site name.</p>
+                    <input class="field" id="title_format" name="title_format" maxlength="100" required value="{{ old('title_format', $site['title_format']) }}">
+                </div>
+                <div>
                     <label class="field-label" for="description">Default description</label>
                     <p class="field-hint">Leave blank to use the tagline. Posts and pages keep their own summaries.</p>
                     <textarea class="field" id="description" name="description" maxlength="320" rows="3">{{ old('description', $site['description']) }}</textarea>
@@ -115,6 +120,11 @@
                         <button class="link" type="button">Remove</button>
                     </div>
                     <div class="mt-4">@include('admin.image-picker')</div>
+                </div>
+                <div>
+                    <label class="field-label" for="meta-tags">Other meta tags</label>
+                    <p class="field-hint">Added to every public page. One per line, such as author = Example Name. You can also paste a tag, such as a verification code.</p>
+                    <textarea class="field font-mono text-sm" id="meta-tags" name="meta_tags" rows="3" maxlength="20000" spellcheck="false">{{ old('meta_tags', \App\Rules\MetaTags::text($site['tags'])) }}</textarea>
                 </div>
             </section>
             <div class="flex flex-wrap items-center justify-end gap-6">

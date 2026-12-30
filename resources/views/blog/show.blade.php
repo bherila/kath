@@ -1,7 +1,6 @@
 @extends('layouts.app')
 
 @section('title', $post->title)
-@section('description', $post->summary)
 @section('og_type', $post->isPage() ? 'website' : 'article')
 @if ($viewing !== 'published')
     @section('private', 'true')

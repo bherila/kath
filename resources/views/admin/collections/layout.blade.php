@@ -93,6 +93,34 @@
                     </label>
                 </div>
             </section>
+            <section class="card space-y-4">
+                <h2 class="text-xl font-semibold">Search and sharing</h2>
+                @php
+                    $saved = $design['meta'] ?? [];
+                    $named = fn ($text) => \App\Collections\MetaPattern::decode($text, $collection->live['fields']);
+                    foreach (['title', 'description'] as $key) {
+                        if (isset($saved[$key])) $saved[$key] = $named($saved[$key]);
+                    }
+                    $saved['tags'] = array_map(fn ($tag) => ['content' => $named($tag['content'])] + $tag, $saved['tags'] ?? []);
+                    $isTrips = $collection->system_key === 'trips';
+                    $insert = collect($fields)->filter(\App\Collections\MetaPattern::isText(...))->pluck('label')->all();
+                @endphp
+                <p class="field-hint">{{ $isTrips ? 'Used by every trip. A trip’s own search title or description comes first.' : 'Used by every item page.' }} Leave blank for automatic text. A sentence, or a part between · or |, is left out when its field is empty.</p>
+                @include('admin.meta-fields', ['name' => 'meta', 'meta' => $saved, 'titleMax' => 300, 'descriptionMax' => 1000, 'noHide' => $isTrips,
+                    'auto' => ['title' => '{'.$fields['title']['label'].'}', 'description' => $isTrips ? 'The trip’s summary' : 'The first long text, or the short facts', 'site_name' => true]])
+                @php($images = array_filter($fields, fn ($field) => in_array($field['type'], ['image', 'gallery'], true)))
+                @if ($images)
+                    <label class="field-label block">Share image
+                        <select name="meta[image]" class="field min-h-11">
+                            <option value="">{{ $isTrips ? 'Cover image' : 'First image on the page' }}</option>
+                            @foreach ($images as $id => $field)
+                                @continue($isTrips && $id === 'cover')
+                                <option value="{{ $id }}" @selected(old('meta.image', $saved['image'] ?? '') === $id)>{{ $field['label'] }}{{ $isTrips ? ', when there is no cover' : '' }}</option>
+                            @endforeach
+                        </select>
+                    </label>
+                @endif
+            </section>
             <div class="flex flex-wrap items-center gap-3">
                 <button class="button min-h-11" id="save-layout" disabled>Save draft &amp; preview</button>
                 <p id="unsaved" class="field-hint" role="status"></p>
@@ -128,6 +156,10 @@
                             <h3 class="text-2xl font-semibold">{{ $detail['title'] }}</h3>
                             @include('collections.parts',['row'=>$detail])
                         </div>
+                    @endif
+                    @if ($meta && ($isTrips || ! empty($design['prefix'])))
+                        <h3 class="font-semibold">Search and sharing</h3>
+                        @include('admin.search-preview', ['address' => \App\Models\Site::current()->primary_host.($isTrips ? '/blog/' : '/'.$design['prefix'].'/').$sample->live['slug']])
                     @endif
                     <p class="field-hint">{{ count($cards) }} of {{ $count }} cards shown. Links open current live destinations.</p>
                     @include('collections.cards',['rows'=>$cards,'heading'=>''])

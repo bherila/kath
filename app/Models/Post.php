@@ -142,13 +142,13 @@ class Post extends Model
     /** Only these public properties are versioned. The blog slug and content ID never change. */
     public function details(): array
     {
-        $common = ['title' => $this->title, 'summary' => $this->summary, 'template_id' => $this->template_id];
+        $common = ['title' => $this->title, 'summary' => $this->summary, 'template_id' => $this->template_id,
+            'cover' => $this->cover, 'seo' => $this->seo];
 
         return $common + ($this->isPage() ? ['page_path' => $this->page_path] : [
             'happened_on' => $this->happened_on->toDateString(),
             'categories' => $this->categories,
             'peaks' => $this->peaks,
-            'cover' => $this->cover,
             'collection_values' => $this->collection_values,
         ]);
     }
@@ -445,6 +445,7 @@ class Post extends Model
             'categories' => 'array',
             'peaks' => 'array',
             'cover' => 'array',
+            'seo' => 'array',
             'collection_values' => 'array',
             'template_id' => 'integer',
             'published_parts' => 'array',

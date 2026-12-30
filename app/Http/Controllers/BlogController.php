@@ -2,13 +2,13 @@
 
 namespace App\Http\Controllers;
 
-use App\Collections\ItemSummary;
 use App\Collections\Presentation;
 use App\Collections\Reader;
 use App\Models\CmsItem;
 use App\Models\PageAddresses;
 use App\Models\Post;
 use App\Models\SiteSettings;
+use App\View\PageMeta;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -71,11 +71,11 @@ class BlogController extends Controller
             if ($current !== $address) {
                 return new RedirectResponse($current, 301, ['Cache-Control' => 'no-store']);
             }
-            $rows = app(Reader::class)->rows($item->collection, collect([$item]), Presentation::current($item->collection_id), false);
+            $design = Presentation::current($item->collection_id);
+            $row = app(Reader::class)->rows($item->collection, collect([$item]), $design, false)[0];
 
             return view('collections.detail', [
-                'row' => $rows[0], 'summary' => ItemSummary::text($rows[0]),
-                'share' => ItemSummary::image($rows[0]), 'list' => Presentation::listPage($item->collection_id),
+                'row' => $row, 'meta' => PageMeta::item($item->collection, $item, $row, $design), 'list' => Presentation::listPage($item->collection_id),
             ]);
         }
         $destination = PageAddresses::destination($address);
@@ -96,13 +96,17 @@ class BlogController extends Controller
             'post' => $draft ? $post->draftCopy() : $post,
             'html' => $draft ? $post->draft_html : $post->html,
             'viewing' => $draft ? 'draft' : 'published',
+            'meta' => $draft ? [] : PageMeta::post($post),
         ]);
     }
 
     public function sitemap(): Response
     {
         return response()
-            ->view('sitemap', ['posts' => Post::query()->published()->newestFirst()->get()])
+            ->view('sitemap', [
+                'posts' => Post::query()->published()->newestFirst()->get(),
+                'items' => Presentation::listed()->orderBy('path')->pluck('path'),
+            ])
             ->header('Content-Type', 'application/xml');
     }
 }

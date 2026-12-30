@@ -1,8 +1,10 @@
 @php
     $site = \App\Models\SiteSettings::read();
     $siteName = $site['name'];
-    $pageTitle = trim($__env->yieldContent('title'));
-    $description = trim($__env->yieldContent('description')) ?: ($site['description'] ?: $site['tagline']);
+    $plain = fn ($section) => html_entity_decode(trim($__env->yieldContent($section)), ENT_QUOTES);
+    $meta ??= [];
+    $pageTitle = $meta['title'] ?? $plain('title');
+    $description = ($meta['description'] ?? $plain('description')) ?: ($site['description'] ?: $site['tagline']);
     $isEditorShell = request()->routeIs('admin.*');
     $navigation = $isEditorShell ? [] : \App\Models\SiteMenu::visible();
     $shell = $isEditorShell
@@ -15,18 +17,21 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="color-scheme" content="dark light">
-    <title>{{ $pageTitle === '' ? $siteName : html_entity_decode($pageTitle, ENT_QUOTES).' · '.$siteName }}</title>
+    <title>{{ \App\View\PageMeta::fullTitle($pageTitle, $meta['site_name'] ?? true) }}</title>
     @hasSection('private')
         <meta name="robots" content="noindex">
     @else
-        <meta name="description" content="{{ html_entity_decode($description, ENT_QUOTES) }}">
+        @if ($meta['hidden'] ?? false)
+            <meta name="robots" content="noindex">
+        @endif
+        <meta name="description" content="{{ $description }}">
         <link rel="canonical" href="{{ url()->current() }}">
         <meta property="og:site_name" content="{{ $siteName }}">
         <meta property="og:type" content="@yield('og_type', 'website')">
-        <meta property="og:title" content="{{ $pageTitle === '' ? $siteName : html_entity_decode($pageTitle, ENT_QUOTES) }}">
-        <meta property="og:description" content="{{ html_entity_decode($description, ENT_QUOTES) }}">
+        <meta property="og:title" content="{{ $pageTitle === '' ? $siteName : $pageTitle }}">
+        <meta property="og:description" content="{{ $description }}">
         <meta property="og:url" content="{{ url()->current() }}">
-        @php($share = ($viewing ?? null) === 'published' ? $post->cover : ($share ?? null))
+        @php($share = $meta['image'] ?? null)
         @if ($share)
             @php($width = \App\View\TripCover::width($share))
             <meta property="og:image" content="{{ route('media', [$share['key'], $width]) }}">
@@ -37,6 +42,9 @@
             <meta property="og:image" content="{{ route('media', [$site['preview_key'], $site['preview_width']]) }}">
         @endif
         <meta name="twitter:card" content="{{ $share || $site['preview_key'] ? 'summary_large_image' : 'summary' }}">
+        @foreach (\App\View\PageMeta::tags($meta['tags'] ?? []) as $tag)
+            <meta {{ \App\Rules\MetaTags::attribute($tag['name']) }}="{{ $tag['name'] }}" content="{{ $tag['content'] }}">
+        @endforeach
     @endif
     @include('partials.theme')
     @vite(['resources/css/app.css'])

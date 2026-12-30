@@ -1,10 +1,10 @@
-<fieldset id="trip-cover" class="min-w-0 space-y-3 rounded-lg border border-border p-4"
+<fieldset id="trip-cover" @if ($page) data-no-crop @endif class="min-w-0 space-y-3 rounded-lg border border-border p-4"
           data-initial="{{ json_encode($cover) }}" data-names="{{ json_encode($imageNames) }}"
           @if ($live->isPublished()) data-published="{{ json_encode($live->cover) }}" @endif
           data-url="{{ route('admin.photos.store', absolute: false) }}"
           data-side="{{ \App\Uploads\PhotoCopies::MAX_SIDE }}" data-bytes="{{ \App\Http\Requests\StoreFileRequest::maxBytes() }}">
-    <legend class="field-label px-1">Cover image <span class="font-normal text-muted-foreground">(optional)</span></legend>
-    <p class="field-hint">Shown on trip cards and in shared links after publishing. The story stays as it is.</p>
+    <legend class="field-label px-1">{{ $page ? 'Share image' : 'Cover image' }} <span class="font-normal text-muted-foreground">(optional)</span></legend>
+    <p class="field-hint">{{ $page ? 'Blank uses the site’s default photo. The page stays as it is.' : 'Shown on trip cards and in shared links after publishing. The story stays as it is.' }}</p>
     <input type="hidden" name="cover[key]" value="{{ $cover['key'] ?? '' }}">
     <div data-selected @if (!$cover) hidden @endif>
         <div class="flex flex-wrap items-center gap-4">
@@ -16,7 +16,7 @@
                 <button class="link min-h-11 text-destructive" type="button" data-remove>Remove</button>
             </div>
         </div>
-        <fieldset class="my-3" data-crop>
+        <fieldset class="my-3" data-crop @if ($page) hidden @endif>
             <legend class="field-label">Keep in view</legend>
             <div class="mt-1 flex flex-wrap gap-1">
                 @foreach (['start' => 'Top', 'center' => 'Center', 'end' => 'Bottom'] as $focus => $label)
@@ -33,7 +33,7 @@
     </div>
     <div id="cover-choices" @if ($cover) hidden @endif>
         @if ($choices)
-            <p class="field-label">In this trip</p>
+            <p class="field-label">{{ $page ? 'On this page' : 'In this trip' }}</p>
             <div class="my-2 flex flex-wrap gap-2">
                 @foreach ($choices as $choice)
                     <button type="button" class="rounded-lg hover:ring-2 hover:ring-primary" data-choice="{{ json_encode($choice) }}">
@@ -53,7 +53,7 @@
     <div data-changed hidden>
         <span class="rounded-full bg-muted px-2 py-1 text-sm font-medium">Changed</span>
         <button type="button" class="link ml-2 min-h-11" data-revert>Undo</button>
-        <div class="text-sm text-muted-foreground">Live · @include('admin.cover-value', ['cover' => $live->cover])</div>
+        <div class="text-sm text-muted-foreground">Live · @include('admin.cover-value', ['cover' => $live->cover, 'crop' => ! $page])</div>
     </div>
     <p data-message class="field-hint empty:hidden" role="status"></p>
     @if ($problem = $errors->first('cover') ?: $errors->first('cover.*'))<p class="field-error">{{ $problem }}</p>@endif
