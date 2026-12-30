@@ -37,6 +37,30 @@ collection** and choose its destination. Select **Allow several** for a list.
 - Built-in collections and their required structural fields are protected.
   Trips use their existing post editor and version history.
 
+## Showing items on a page
+
+1. Under **Layout & cards**, connect fields in display order. Choose which
+   ones appear on repeated cards. Add text around a value, for example
+   `Elevation ` and ` ft`. Both disappear when the field is empty.
+2. Choose a sort field and direction, up to 100 results and an optional
+   filter. To list high peaks first, sort by elevation descending and
+   filter elevation with `>=` and `14000`.
+3. To give each published item its own page, choose a path prefix such as
+   `summits`. Publishing a new prefix or item slug preserves the former
+   address as a redirect. Withdrawing the item takes its redirects offline.
+   Trips already use their story pages.
+4. Save the draft and select a published sample. The preview shows the
+   sample and up to four matching cards. Links use current live destinations.
+   Check **Publishing impact** and publish the saved layout.
+5. Insert a collection list in the visual page editor. Choose the collection,
+   preview it and publish the page. All lists for this collection share its
+   card layout and filter. New publications appear automatically.
+
+For a trip, create each peak once and choose it in the trip's details.
+Equal names stay separate. The 14ers page counts distinct linked peaks at
+or above 14,000 feet from published trips in that category. Peak elevations
+use whole feet. Renaming a peak updates the trips that refer to it.
+
 ## Moving data
 
 **Import & export** operates on active items, including private drafts.
