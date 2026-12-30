@@ -166,7 +166,8 @@ read them. Signing out or disabling offline editing removes offline access
 and retains unsynced changes for the same account. Clearing site data or
 running out of browser storage can lose local work. Check **Saved to server**
 before switching devices. Use HTTPS (or localhost) with IndexedDB, Web Locks
-and service workers enabled. Offline downloads use the built Vite assets.
+and service workers enabled. Avoid private browsing windows, which can drop
+offline copies between visits. Offline downloads use the built Vite assets.
 
 Readers can choose **Save for offline reading** on a published article, then
 bookmark **Offline library** (`/offline.html`) or add it to the home screen.

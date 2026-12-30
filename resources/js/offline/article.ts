@@ -3,7 +3,7 @@ export interface Article {
   title: string;
   saved: number;
   body: Part[];
-  files: Map<string, Blob>;
+  files: Map<string, ArrayBuffer>;
 }
 
 type Part = string | { tag: string; children: Part[]; file?: string; alt?: string; href?: string };
@@ -54,24 +54,26 @@ export async function download(path: string, report: (text: string) => void): Pr
   const response = await fetch(path, options);
   if (!response.ok) throw new Error('Unavailable');
   const { body, title, files } = extract(await response.text(), path);
-  const blobs = new Map<string, Blob>();
+  const bytes = new Map<string, ArrayBuffer>();
   for (const file of files) {
-    report(`Saving photos and tracks · ${blobs.size + 1} of ${files.size}`);
+    report(`Saving photos and tracks · ${bytes.size + 1} of ${files.size}`);
     const asset = await fetch(file, { credentials: 'omit', cache: 'no-store', referrerPolicy: 'no-referrer' });
     const type = photo.test(file) ? 'image/webp' : 'application/gpx+xml';
     if (!asset.ok || asset.headers.get('Content-Type')?.split(';')[0] !== type) throw new Error('Missing file');
-    blobs.set(file, await asset.blob());
+    bytes.set(file, await asset.arrayBuffer());
   }
-  return { path, title, body, saved: Date.now(), files: blobs };
+  return { path, title, body, saved: Date.now(), files: bytes };
 }
 
 export function display(article: Article, urls: string[]): DocumentFragment {
   function render(part: Part): Node {
     if (typeof part === 'string') return document.createTextNode(part);
     const node = document.createElement(tags.has(part.tag) ? part.tag : 'span');
-    const blob = part.file && article.files.get(part.file);
-    if (blob) {
-      const url = URL.createObjectURL(blob);
+    const bytes = part.file && article.files.get(part.file);
+    if (bytes && part.file) {
+      // Some WebKit stores cannot persist Blobs. Create them only while reading.
+      const type = photo.test(part.file) ? 'image/webp' : 'application/gpx+xml';
+      const url = URL.createObjectURL(new Blob([bytes], { type }));
       urls.push(url);
       if (node instanceof HTMLImageElement) {
         node.src = url;
