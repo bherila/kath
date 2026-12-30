@@ -11,7 +11,12 @@ return new class extends Migration
 {
     public function up(): void
     {
-        $host = Site::normalize((string) parse_url(config('app.url'), PHP_URL_HOST));
+        $origin = (string) config('app.url');
+        $host = Site::normalize((string) parse_url($origin, PHP_URL_HOST));
+        if (config('app.env') === 'production' && (! str_contains($host, '.') || filter_var($host, FILTER_VALIDATE_IP)
+            || ! in_array(strtolower($origin), ['https://'.$host, 'https://'.$host.'/'], true))) {
+            throw new RuntimeException('Set APP_URL to the primary HTTPS origin before installing sites.');
+        }
         $this->copyExistingUploads();
         Schema::create('sites', function (Blueprint $table): void {
             $table->id();

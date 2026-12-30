@@ -63,6 +63,21 @@ final class SiteUpgradeTest extends TestCase
         }
     }
 
+    public function test_invalid_production_origins_stop_before_moving_files_or_changing_schema(): void
+    {
+        foreach (['http://localhost', 'https://localhost', 'https://www.example.test/path', 'http://www.example.test'] as $url) {
+            config(['app.env' => 'production', 'app.url' => $url]);
+            try {
+                (require database_path('migrations/2027_01_10_000000_create_sites.php'))->up();
+                $this->fail('Invalid production origin accepted');
+            } catch (RuntimeException $e) {
+                $this->assertStringContainsString('APP_URL', $e->getMessage());
+            }
+            $this->assertFalse(Schema::hasTable('sites'));
+            Storage::disk('uploads')->assertMissing('sites/1/files/'.self::FILE);
+        }
+    }
+
     public function test_delivery_upgrade_includes_the_site_preview_even_without_any_posts(): void
     {
         config(['filesystems.media_delivery' => 'direct']);
