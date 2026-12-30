@@ -16,6 +16,11 @@
         <a href="{{ route('admin.'.$plural.'.create') }}" class="button inline-flex min-h-11 items-center">New {{ $kind }}</a>
     </div>
     @include('admin.status')
+    <div class="mt-4 flex flex-wrap items-center gap-3 text-sm" id="offline-controls" hidden>
+        <button type="button" class="button-quiet" id="offline-toggle">Enable offline editing</button>
+        <a href="/offline-editor.html" class="link" id="offline-link" hidden>Open offline editor</a>
+        <span id="sync-status" role="status"></span>
+    </div>
 
     <form method="GET" action="{{ route($index) }}" role="search" aria-label="Search {{ $plural }}"
           class="mt-4 flex flex-wrap items-end gap-2 sm:mt-6">

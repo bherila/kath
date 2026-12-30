@@ -42,13 +42,15 @@ final class TripLists
     }
 
     /** @return Builder<Post> */
-    private static function trips(Post $source): Builder
+    private static function trips(?Post $source): Builder
     {
-        return Post::query()->published()->whereNull('page_path')->whereKeyNot($source->id);
+        $query = Post::query()->published()->whereNull('page_path');
+
+        return $source ? $query->whereKeyNot($source->id) : $query;
     }
 
     /** An inexpensive snapshot for the editing canvas. The preview page queries live data. */
-    public static function editor(Post $source): array
+    public static function editor(?Post $source): array
     {
         return [
             'categories' => SiteSettings::categories(),

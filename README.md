@@ -142,6 +142,39 @@ Apply the post details migration before serving this editor. Existing entries us
 their current details until edited. Rolling back the schema drops draft metadata
 and version details. Preserve those columns before any rollback.
 
+## Offline editing and reading
+
+In **Posts** or **Pages**, choose **Enable offline editing** once on a trusted
+device. Wait for the sync count, then bookmark **Open offline editor**
+(`/offline-editor.html`). It downloads the block editor and the draft bodies of
+all existing posts and pages on this site. Open the bookmark to switch between
+them or reopen a draft without a connection. Creating an entry, changing
+details or design, media uploads, live previews and publication require a
+connection. Media is referenced by its existing address, so an image or map
+may be unavailable offline.
+
+Every block edit goes to IndexedDB first, even online. Without offline editing
+enabled, a local draft is retained only until the server acknowledges it.
+The editor retries on reconnect. Other queued drafts sync in the editor,
+the offline list or an admin page. If all tabs are closed, reopen one to sync.
+An expired session needs a fresh sign-in to the same account. If someone
+changed the server revision, **Compare drafts** shows both versions. Combine
+edits manually or choose which body to keep. Nothing publishes automatically.
+
+Local copies belong to this browser profile. Anyone using it may be able to
+read them. Signing out or disabling offline editing removes offline access
+and retains unsynced changes for the same account. Clearing site data or
+running out of browser storage can lose local work. Check **Saved to server**
+before switching devices. Use HTTPS (or localhost) with IndexedDB, Web Locks
+and service workers enabled. Offline downloads use the built Vite assets.
+
+Readers can choose **Save for offline reading** on a published article, then
+bookmark **Offline library** (`/offline.html`) or add it to the home screen.
+The saved snapshot includes public photo copies and downloadable GPX tracks.
+Map tiles, external images and other attachments need a connection. Save the
+article again to update it, or use **Remove** in the library. Copies remain
+on the device even if the article is later unpublished.
+
 ## How the editor works
 
 Each block type has two parts:
@@ -154,7 +187,7 @@ Each block type has two parts:
 To add a block, add both. If it uses an HTML tag that no block has used before, allow that
 tag in `app/Blocks/BlockHtml.php`.
 
-The editor saves the draft about a second after each change, both as a tree of blocks and
+The editor syncs the draft about a second after each change, both as a tree of blocks and
 as HTML. Laravel cleans the HTML and resolves internal links and trip lists when someone
 visits the page. The server needs no Node.js.
 
@@ -162,7 +195,7 @@ visits the page. The server needs no Node.js.
 - The details and content share one revision, including the title, summary, address, trip date, categories and peaks.
 - Every publish keeps a version. Bringing one back replaces the draft, not the live post,
   and keeps the replaced draft as a version too.
-- If a post is open in two tabs, the older tab stops saving instead of overwriting.
+- Only one tab in a browser profile may edit the same draft at a time.
 - **Changing a block's component does not change existing posts** until someone presses
   **Refresh all posts**, linked from the list of posts. It redraws every post and earlier
   version, and publishes nothing. Changes to the CSS apply everywhere at once.

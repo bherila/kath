@@ -25,6 +25,12 @@ use Illuminate\Support\Facades\Route;
 
 Route::withoutMiddleware('web')->get('/.well-known/oauth-protected-resource/api/v1/mcp', [CmsMcpController::class, 'metadata']);
 
+// These two application shells are identical for every visitor. No session or draft data.
+Route::withoutMiddleware('web')->group(function (): void {
+    Route::view('/offline.html', 'offline', ['editor' => false]);
+    Route::view('/offline-editor.html', 'offline', ['editor' => true]);
+});
+
 Route::get('/', [BlogController::class, 'home'])->name('home');
 Route::get('/blog', [BlogController::class, 'index'])->name('blog.index');
 Route::get('/blog/{post}', [BlogController::class, 'show'])->name('blog.show');
@@ -70,6 +76,7 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'can:edit-site'])->g
     Route::post('/posts/{post}/publish', [PostController::class, 'publish'])->name('posts.publish');
     Route::post('/posts/{post}/unpublish', [PostController::class, 'unpublish'])->name('posts.unpublish');
 
+    Route::get('/offline', [DraftController::class, 'index'])->name('offline');
     Route::get('/posts/{post}/editor', [DraftController::class, 'edit'])->name('posts.editor');
     Route::put('/posts/{post}/draft', [DraftController::class, 'update'])->name('posts.draft')->middleware(WithSiteCategories::class);
 

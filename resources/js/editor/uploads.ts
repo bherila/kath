@@ -84,6 +84,7 @@ function checkSize(file: File): void {
 }
 
 async function send<T>(url: string, field: string, body: Blob, name: string): Promise<T> {
+  if (!navigator.onLine) throw new UploadError('Reconnect to upload files.');
   const form = new FormData();
   form.append(field, body, name);
 

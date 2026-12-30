@@ -24,6 +24,12 @@ class User extends Authenticatable
             && Site::current()->allows($this->oauth_subject);
     }
 
+    /** A browser storage namespace, never a credential. */
+    public function draftOwner(): string
+    {
+        return hash('sha256', json_encode([Site::currentId(), $this->getKey(), $this->oauth_provider, $this->oauth_subject], JSON_THROW_ON_ERROR));
+    }
+
     /** Asked by the sign-in package before it starts a session. */
     public function canLogin(): bool
     {
