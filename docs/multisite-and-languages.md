@@ -329,9 +329,67 @@ database to recover just one team. Test that procedure before onboarding a
 second live site.
 
 **Stop here for the first release.** Success means two teams can independently
-manage their websites on one installation. Either extension below can ship later.
+manage their websites on one installation. The extensions below can ship separately.
 
 ## Future extensions
+
+### Cover photos and collections
+
+These are separate product proposals. Neither depends on translation support,
+additional roles or a package extraction. Start with the cover workflow in
+[#62](https://github.com/bherila/kath/issues/62). Use it to test the same media
+and draft rules that collection photos will need.
+
+**Cover photos.** Choose an optional photo from the story, the library or a new
+upload. Keep the description and crop position with each use of the photo.
+Review live and draft thumbnails side by side. Show a 3:2 crop on cards, keep
+a text-only card when absent and avoid duplicating the cover above the story.
+A shared link uses the published cover or the site's default preview image.
+Use the canonical image URL, never a signed preview link. A changed draft cover
+must leave live cards and metadata alone. Removing a cover keeps the library
+asset. Count references in published details, drafts and restorable versions.
+
+**Collections.** Give editors three tabs within a collection.
+
+| Tab | Editor experience | Rules |
+|---|---|---|
+| Fields | Add, label, reorder and mark fields required. Show where a field is used. | Bind by stable field ID. Preserve bindings across renames. Block removal or incompatible changes while in use and link to affected templates, filters and pages. |
+| Items | Search and filter records. Edit a form generated from fields. Show draft, changed or published status and where an item appears. | Reuse draft review, publication, version history, conflict checks and media protections. Restrict references to the same site. |
+| Item page | Optionally design one shared layout and preview it with different records. | A collection can be list-only. Before publishing a layout, show the number of affected public pages and representative previews. |
+
+**Bindings.** Use one field per selected element with optional text before and
+after it. Offer only compatible choices with a sample value. A photo slot accepts
+a photo. A text line can display a name, number, choice or formatted date.
+A list of trips uses references to posts. Other collection relationships use
+stable item IDs. Keep mixed-field expressions out of the initial editor.
+
+For example, connecting Elevation to a text line with the suffix “ ft” displays
+“14,438 ft”. If the binding changes to First climbed, clear the old suffix.
+If the value is absent, show a helpful placeholder in the editor and omit the
+whole line in public output. Preserve meaningful values such as zero and false.
+
+**Lists and detail pages.** Edit one card and preview the change across the
+list. Support filters, order and a result limit. Fetch only published records
+in batches, following the [trip list](../app/Blocks/TripLists.php) approach.
+Hide the entire list from readers when empty. A published item update refreshes
+every affected list and detail page, including cached results. Invalidate lists
+that an item newly qualifies for as well as those it leaves.
+
+Reserve optional item paths through the same site address registry as pages and
+redirects. A rename preserves old public paths. Withdrawing an item removes it
+from lists and makes its detail URL unavailable. Check incoming links before
+withdrawal. Keep drafts and template previews out of public search and caches.
+
+**Existing peaks.** Pilot with synthetic records before changing the current
+[14ers list](../app/Models/Post.php). It groups by lowercased name and uses the
+first elevation encountered. Produce a read-only comparison of names, elevations
+and trip associations. Flag conflicting elevations, spelling variants and
+ambiguous names for review. Do not merge two mountains on name alone.
+
+After approval, keep one relationship between trips and peak IDs, and derive the
+reverse trip list from it. Compare every trip association, ordering and inclusion
+at the 14,000-foot threshold before switching readers. Preserve the original
+values for rollback and for older revisions.
 
 ### Roles when teammates need different powers
 
