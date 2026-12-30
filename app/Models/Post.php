@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Blocks\PageLinks;
+use App\Collections\TripRecords;
 use App\Models\Concerns\BelongsToSite;
 use App\Rules\PagePath;
 use App\Uploads\MediaUsage;
@@ -75,6 +76,7 @@ class Post extends Model
             if (SiteMenu::references($target->id, lock: true) || $target->incoming()->exists()) {
                 throw ValidationException::withMessages(['links' => 'Remove the published links shown below before taking this content offline.']);
             }
+            TripRecords::retire($target, $delete);
             PageLinks::clear($target);
             if ($delete) {
                 $target->delete();
@@ -144,6 +146,7 @@ class Post extends Model
             'categories' => $this->categories,
             'peaks' => $this->peaks,
             'cover' => $this->cover,
+            'collection_values' => $this->collection_values,
         ]);
     }
 
@@ -200,6 +203,9 @@ class Post extends Model
             'draft_changed_at' => now(),
             'published_revision' => $discard ? $next : $this->published_revision,
         ])->save();
+        if ($this->collection_values !== null) {
+            TripRecords::sync($this, auth()->user(), $discard);
+        }
     }
 
     /** Shows the reviewed revision, its metadata, links and redirects in one transaction. */
@@ -217,6 +223,7 @@ class Post extends Model
                     throw ValidationException::withMessages(['categories' => 'This draft uses a removed category. Choose current categories and save the details before publishing.']);
                 }
                 MediaUsage::hold($post->draft, $post->draft_html, $details['cover'] ?? null);
+                TripRecords::sync($post, $user, true);
                 PageLinks::publish($post, $post->draft ?? [], $post->draft_html);
                 if ($post->isPublished() && $post->hasUnpublishedChanges()) {
                     $post->preserveLiveVersion();
@@ -400,7 +407,7 @@ class Post extends Model
     public static function fourteeners(): Collection
     {
         $peaks = [];
-        foreach (self::query()->published()->inCategory('14ers')->newestFirst()->get() as $post) {
+        foreach (self::query()->whereNull('collection_values')->published()->inCategory('14ers')->newestFirst()->get() as $post) {
             foreach ($post->peaks as $peak) {
                 if ($peak['elevation'] >= 14000) {
                     $key = Str::lower($peak['name']);
@@ -410,7 +417,7 @@ class Post extends Model
             }
         }
 
-        return collect($peaks)->sortBy([['elevation', 'desc'], ['name', 'asc']])->values();
+        return collect([...array_values($peaks), ...TripRecords::climbed()])->sortBy([['elevation', 'desc'], ['name', 'asc']])->values();
     }
 
     private static function availableSlug(string $title): string
@@ -432,6 +439,7 @@ class Post extends Model
             'categories' => 'array',
             'peaks' => 'array',
             'cover' => 'array',
+            'collection_values' => 'array',
             'published_at' => 'datetime',
             'draft' => 'array',
             'draft_details' => 'array',

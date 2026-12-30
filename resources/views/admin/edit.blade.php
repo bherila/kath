@@ -98,6 +98,16 @@
                         @include('admin.live-value', ['key' => 'categories'])
                     </fieldset>
 
+                    @if (!$post->exists || $post->collection_values !== null)
+                        @php($schema=\App\Collections\TripRecords::trips())
+                        @php($fields=\App\Collections\TripRecords::fields($schema))
+                        <input type="hidden" name="schema_revision" value="{{ $schema->published_revision }}">
+                        @include('admin.collections.inputs', ['fields'=>$fields, 'values'=>$post->collection_values ?? array_column($fields,'default','id'),'prefix'=>'extra'])
+                        <a class="link inline-flex min-h-11 items-center" target="_blank" rel="noopener" href="{{ route('admin.collections.items', collect($fields)->firstWhere('id','peaks')['collection_id']) }}">Manage peaks in Collections ↗</a>
+                        @if ($post->exists && $post->isPublished() && $post->collection_values !== $live->collection_values)
+                            <p class="field-hint">Changed · Live {{ \App\View\Details::display('collection_values',$live->collection_values) }}</p>
+                        @endif
+                    @else
                     <div>
                         <label for="peaks_text" class="field-label">Peaks (optional)</label>
                         <p id="peaks-hint" class="field-hint">One on each line, with its elevation in feet: Example Peak, 14,000</p>
@@ -105,6 +115,7 @@
                         @if ($peakError)<p id="peaks-error" class="field-error">{{ $peakError }}</p>@endif
                         @include('admin.live-value', ['key' => 'peaks'])
                     </div>
+                    @endif
 
                     @endunless
                     <div class="flex flex-wrap gap-3">

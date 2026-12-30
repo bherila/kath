@@ -24,6 +24,8 @@ class SavePostRequest extends FormRequest
             'cover.key' => ['required_with:cover', 'string', 'regex:/^'.Upload::KEY_PATTERN.'$/D'],
             'cover.alt' => ['nullable', 'string', 'max:500'],
             'cover.focus' => ['required_with:cover', Rule::in(['start', 'center', 'end'])],
+            'schema_revision' => ['sometimes', 'integer', 'min:1'],
+            'extra' => ['sometimes', 'array', 'max:60'],
             'peaks' => ['array', 'max:30'],
             'peaks.*.name' => ['required', 'string', 'max:100'],
             'peaks.*.elevation' => ['required', 'integer', 'between:1,29032'],

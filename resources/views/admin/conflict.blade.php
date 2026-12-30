@@ -10,7 +10,10 @@
             @csrf @method('PUT')
             <input type="hidden" name="revision" value="{{ $post->draft_revision }}">
             @foreach ($mine as $key => $value)
-                @if ($key === 'cover')
+                @if ($key === 'collection_values')
+                    <input type="hidden" name="schema_revision" value="{{ request('schema_revision') }}">
+                    @include('admin.hidden-values',['prefix'=>'extra','values'=>$value ?? []])
+                @elseif ($key === 'cover')
                     @foreach (['key', 'alt', 'focus'] as $part)
                         <input type="hidden" name="cover[{{ $part }}]" value="{{ $value[$part] ?? '' }}">
                     @endforeach

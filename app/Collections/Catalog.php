@@ -5,6 +5,7 @@ namespace App\Collections;
 use App\Models\CmsCollection;
 use App\Models\CmsItem;
 use App\Models\CmsRecord;
+use App\Models\Post;
 use App\Models\Site;
 use App\Models\User;
 use Illuminate\Database\Query\Builder;
@@ -209,7 +210,8 @@ final class Catalog
     {
         $uses = [];
         foreach (CmsItem::whereIn('id', self::links()->select('source_id')->where('item_id', $item->id))->get() as $source) {
-            $uses[route('admin.collections.items.edit', [$source->collection_id, $source->id])] = $source->live['values']['title'];
+            $url = $source->post_id ? route('admin.posts.edit', Post::findOrFail($source->post_id)) : route('admin.collections.items.edit', [$source->collection_id, $source->id]);
+            $uses[$url] = $source->live['values']['title'];
         }
 
         return $uses;
@@ -232,7 +234,7 @@ final class Catalog
                     'item_id' => $field['type'] === 'reference' ? $target : null, 'post_id' => $field['type'] !== 'reference' ? $target : null];
             }
         }
-        foreach (array_chunk($rows,150) as $chunk) {
+        foreach (array_chunk($rows, 150) as $chunk) {
             DB::table('cms_references')->insert($chunk);
         }
     }
