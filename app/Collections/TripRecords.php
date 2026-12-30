@@ -102,6 +102,7 @@ final class TripRecords
             $text = match ($field['type']) {
                 'post','reference' => implode(', ', array_map(fn ($id) => ($labels[$id] ?? 'Unavailable').' (#'.$id.')', (array) $value)),
                 'boolean' => $value ? 'Yes' : 'No',
+                'choice', 'multi_choice' => ChoiceLabels::display($field, $value),
                 default => is_array($value) ? json_encode($value, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) : (string) $value,
             };
             $out[] = $field['label'].' · '.$text;

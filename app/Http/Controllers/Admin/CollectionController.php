@@ -3,6 +3,8 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Collections\Catalog;
+use App\Collections\ChoiceLabels;
+use App\Collections\Choices;
 use App\Collections\Fields;
 use App\Collections\FieldValues;
 use App\Http\Controllers\Controller;
@@ -57,9 +59,11 @@ final class CollectionController extends Controller
     public function saveFields(CollectionRequest $request, CmsCollection $collection): RedirectResponse
     {
         $fields = [];
+        $prior = array_column($collection->draft['fields'], null, 'id');
         foreach ($request->array('fields') as $field) {
             if (isset($field['choices'])) {
-                $field['options'] = preg_split('/\R/', trim($field['choices']), -1, PREG_SPLIT_NO_EMPTY);
+                $id = Choices::scalar($field['id'] ?? null);
+                $field = array_replace($field, ChoiceLabels::parse($field['choices'], $prior[$id]['options'] ?? []));
             }
             unset($field['choices']);
             $fields[] = $field;

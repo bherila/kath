@@ -55,6 +55,9 @@ final class Presentation
         ])->validate();
         if ($filter = $data['filter'] ?? null) {
             $type = $fields[$filter]['type'];
+            if ($type === 'choice' && ! in_array($data['match'] ?? null, $fields[$filter]['options'], true)) {
+                Fields::error('Enter the stored value of a choice for this filter.');
+            }
             if (! isset($data['match'],$data['operator']) || ($type === 'number' && ! is_numeric($data['match'])) || ($type === 'boolean' && ! in_array($data['match'], ['0', '1'], true))) {
                 Fields::error('Supply a compatible filter value.');
             }
@@ -139,11 +142,16 @@ final class Presentation
                 Fields::error('Remove this collection from published lists first.');
             }
             if ($record->live) {
+                $fields = array_column($record->draft['fields'], null, 'id');
                 foreach ([false, true] as $preview) {
                     $design = self::current($record->id, $preview);
                     $ids = array_filter([...array_column($design['lines'], 'field'), $design['sort'], $design['filter'] ?? null]);
-                    if (array_diff($ids, array_column($record->draft['fields'], 'id'))) {
+                    if (array_diff($ids, array_keys($fields))) {
                         Fields::error('Disconnect the field from the saved and published item page or list before removing it.');
+                    }
+                    $filter = $fields[$design['filter'] ?? ''] ?? null;
+                    if (($filter['type'] ?? null) === 'choice' && ! in_array($design['match'], $filter['options'], true)) {
+                        Fields::error('Remove this choice from the saved and published list filters before deleting it.');
                     }
                 }
             }

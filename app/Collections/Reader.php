@@ -127,7 +127,7 @@ final class Reader
                             'boolean' => $value ? 'Yes' : 'No',
                             'number' => is_int($value) ? number_format($value) : $value,
                             'date','datetime' => Carbon::parse($value)->format($type === 'date' ? 'M j, Y' : 'M j, Y H:i'),
-                            'multi_choice' => implode(', ', $value),
+                            'choice', 'multi_choice' => ChoiceLabels::display($fields[$id], $value),
                             default => $value,
                         }];
                 }

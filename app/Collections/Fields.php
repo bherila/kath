@@ -30,7 +30,7 @@ final class Fields
         Validator::make($draft, [
             'name' => ['required', 'string', 'max:100'],
             'fields' => ['required', 'array', 'list', 'max:60'],
-            'fields.*' => ['array:id,type,label,required,description,default,unit,options,multiple,collection_id'],
+            'fields.*' => ['array:id,type,label,required,description,default,unit,options,labels,multiple,collection_id'],
             'fields.*.id' => ['nullable', 'string', 'max:64', 'regex:/^[a-zA-Z][a-zA-Z0-9_-]*$/D'],
             'fields.*.type' => ['required', 'string', Rule::in(array_keys(self::TYPES))],
             'fields.*.label' => ['required', 'string', 'max:100'],
@@ -44,6 +44,7 @@ final class Fields
             'fields.*.required' => ['sometimes', 'boolean'],
             'fields.*.multiple' => ['sometimes', 'boolean'],
             'fields.*.collection_id' => ['nullable', 'integer', 'min:1'],
+            'fields.*.labels' => ['sometimes', 'array', 'max:120'],
             'fields.*.options' => ['nullable', 'array', 'list', 'max:120'],
             'fields.*.options.*' => ['required', 'string', 'max:120'],
         ])->validate();
@@ -78,6 +79,17 @@ final class Fields
                     self::error("Provide distinct choices for $label.");
                 }
                 $field['options'] = $options;
+                if (! empty($raw['labels'])) {
+                    foreach ($raw['labels'] as $key => $display) {
+                        if (! in_array((string) $key, $options, true) || ! is_string($display) || trim($display) === '' || mb_strlen($display) > 120 || preg_match('/\R/', $display)) {
+                            self::error("Provide a single display label of up to 120 characters for each renamed choice in $label.");
+                        }
+                        $field['labels'][$key] = trim($display);
+                    }
+                    if (count(array_unique(ChoiceLabels::pairs($field))) !== count($options)) {
+                        self::error("Provide distinct display labels for $label.");
+                    }
+                }
             }
             if (in_array($type, ['post', 'reference'], true)) {
                 $field['multiple'] = (bool) ($raw['multiple'] ?? false);
