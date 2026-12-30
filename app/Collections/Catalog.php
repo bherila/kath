@@ -54,7 +54,7 @@ final class Catalog
         }, 3);
     }
 
-    private function itemDraft(CmsCollection $collection, array $draft, bool $publishing): array
+    public function itemDraft(CmsCollection $collection, array $draft, bool $publishing): array
     {
         if (! $collection->live || $collection->archived_at) {
             Fields::error('Publish the collection fields first.');

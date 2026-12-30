@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Admin\CollectionController;
+use App\Http\Controllers\Admin\CollectionTransferController;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('collections')->name('collections.')->controller(CollectionController::class)->scopeBindings()->group(function (): void {
@@ -15,4 +16,11 @@ Route::prefix('collections')->name('collections.')->controller(CollectionControl
     Route::put('/{collection}/items/{item}', 'saveItem')->name('items.update');
     Route::get('/{collection}/review/{item?}', 'review')->name('review');
     Route::post('/{collection}/review/{item?}', 'apply')->name('apply');
+});
+
+Route::prefix('collections/{collection}')->name('collections.')->controller(CollectionTransferController::class)->group(function (): void {
+    Route::get('transfer', 'index')->name('transfer');
+    Route::get('export/{format}', 'export')->whereIn('format', ['csv', 'json'])->name('export');
+    Route::post('transfer', 'preview')->name('import.preview');
+    Route::post('transfer/apply', 'apply')->name('import.apply');
 });
