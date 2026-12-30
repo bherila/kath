@@ -35,10 +35,13 @@
             @endif
             @break
         @case('heading')
-            <h2 class="basis-full text-xl font-semibold text-ui-heading">{{ $node['text'] }}</h2>
+            <h2 class="basis-full text-xl font-semibold text-ui-heading">{{ \App\View\Tags::inSite($node['text'], $pageTitle ?? 'Page title') }}</h2>
             @break
         @case('text')
-            <p class="basis-full whitespace-pre-line wrap-anywhere">{{ $node['text'] }}</p>
+            <p class="basis-full whitespace-pre-line wrap-anywhere">{{ \App\View\Tags::inSite($node['text'], $pageTitle ?? 'Page title') }}</p>
+            @break
+        @case('privacy')
+            @include('layouts.parts.privacy')
             @break
         @case('rule')
             <hr class="basis-full border-border">

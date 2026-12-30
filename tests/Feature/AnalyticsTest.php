@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Analytics\DailyEstimate;
 use App\Http\Middleware\CountPageViews;
 use App\Models\DailyPageView;
+use App\Models\LayoutPart;
 use App\Models\Post;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -35,7 +36,7 @@ class AnalyticsTest extends TestCase
         $post = Post::factory()->create();
         $page = Post::factory()->create(['page_path' => '/packing']);
         $draft = Post::factory()->draft()->create();
-        $this->get('/', self::NAV)->assertOk()->assertSee('count-readers')
+        $this->get('/', self::NAV)->assertOk()->assertSee('data-privacy-choices')
             ->assertSee("const prefix = '".CountPageViews::COOKIE."=';", false)
             ->assertCookieMissing(CountPageViews::COOKIE);
         foreach (['/blog', '/contact', '/backpacking?page=2', '/packing', $post->publicPath().'?secret=private'] as $path) {
@@ -95,6 +96,24 @@ class AnalyticsTest extends TestCase
         $this->travel(2)->years();
         DailyPageView::discardExpired();
         $this->assertDatabaseCount('daily_page_views', 0);
+    }
+
+    public function test_no_browser_is_estimated_while_the_site_offers_no_privacy_choices(): void
+    {
+        $post = Post::factory()->create();
+        $footer = LayoutPart::where('code', 'footer')->sole();
+        $footer->forceFill(['published' => [['kind' => 'copyright']]])->save();
+        $this->withUnencryptedCookie(CountPageViews::COOKIE, self::BROWSER);
+        $this->get($post->publicPath(), self::NAV)->assertOk()->assertDontSee('Privacy choices');
+        $this->assertDatabaseHas('daily_page_views', ['subject' => 'site', 'views' => 1, 'opted_in_views' => 0]);
+
+        $choices = LayoutPart::forceCreate(['kind' => 'component', 'name' => 'Choices', 'draft' => [['kind' => 'privacy']], 'published' => [['kind' => 'privacy']]]);
+        $this->get($post->publicPath(), self::NAV)->assertOk();
+        $this->assertDatabaseHas('daily_page_views', ['subject' => 'site', 'views' => 2, 'opted_in_views' => 0]);
+
+        Post::factory()->create(['page_path' => '/privacy'])->forceFill(['published_parts' => [$choices->id]])->save();
+        $this->get($post->publicPath(), self::NAV)->assertOk();
+        $this->assertDatabaseHas('daily_page_views', ['subject' => 'site', 'views' => 3, 'opted_in_views' => 1]);
     }
 
     public function test_reports_are_private_linked_ranked_and_scoped_to_the_chosen_window_and_post(): void

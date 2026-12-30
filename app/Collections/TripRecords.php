@@ -61,14 +61,20 @@ final class TripRecords
             return;
         }
         $schema = self::trips();
-        $values = ['title' => $draft->title, 'summary' => $draft->summary, 'categories' => $draft->categories,
-            'happened_on' => $draft->happened_on->toDateString(), 'cover' => $draft->cover] + $draft->collection_values;
+        $values = self::values($draft);
         $item = CmsItem::where('post_id', $post->id)->first();
         $catalog = app(Catalog::class);
         $item = $catalog->saveItem($schema, $item, ['slug' => $post->slug, 'values' => $values], $item?->revision ?? 0, $user, $post->id);
         if ($publish) {
             $catalog->publish($item, $item->revision, $user);
         }
+    }
+
+    /** The trip as its item in the Trips collection. */
+    public static function values(Post $post): array
+    {
+        return ['title' => $post->title, 'summary' => $post->summary, 'categories' => $post->categories,
+            'happened_on' => $post->happened_on?->toDateString(), 'cover' => $post->cover] + ($post->collection_values ?? []);
     }
 
     public static function retire(Post $post, bool $delete): void

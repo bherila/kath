@@ -28,6 +28,7 @@
         <h1 class="page-title mt-2">{{ $heading }}</h1>
 
         @include('admin.status')
+        @include('admin.tags', ['sets' => ['summary' => \App\View\Tags::post($post, ['summary']), 'details' => \App\View\Tags::post($post)]])
         @if ($errors->any())
             <p class="notice notice-error mt-6" role="alert">Not saved. {{ $errors->first() }}</p>
         @endif
@@ -81,7 +82,7 @@
                     <div>
                         <label for="summary" class="field-label">Summary</label>
                         <p id="summary-hint" class="field-hint">A sentence or two, shown in lists and link previews.</p>
-                        <textarea id="summary" name="summary" required maxlength="500" rows="3" class="field" aria-describedby="summary-hint @error('summary') summary-error @enderror" @error('summary') aria-invalid="true" @enderror>{{ old('summary', $post->summary) }}</textarea>
+                        <textarea data-tags="summary" id="summary" name="summary" required maxlength="500" rows="3" class="field" aria-describedby="summary-hint @error('summary') summary-error @enderror" @error('summary') aria-invalid="true" @enderror>{{ old('summary', $post->summary) }}</textarea>
                         @error('summary')<p id="summary-error" class="field-error">{{ $message }}</p>@enderror
                         @include('admin.live-value', ['key' => 'summary'])
                     </div>
@@ -237,6 +238,7 @@
                     const input = undo.form.elements.namedItem(key === 'peaks' ? 'peaks_text' : key);
                     input.value = value ?? '';
                     if (key === 'template_id') input.dispatchEvent(new Event('change'));
+                    input.dispatchEvent(new Event('input', { bubbles: true }));
                     input.focus();
                 }
             });

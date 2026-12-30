@@ -1,6 +1,5 @@
-{{-- $name: form group. $meta: saved choices. $auto: what a blank field uses. $insert: field names to offer. --}}
+{{-- $name: form group. $meta: saved choices. $auto: what a blank field uses. $tags: the set of fields its text can use. --}}
 @php
-    $insert ??= [];
     $retry = session()->hasOldInput($name);
     $was = fn ($key, $saved) => $retry ? old($name.'.'.$key) : $saved;
     $text = fn ($key, $saved) => is_string($found = $was($key, $saved)) ? $found : '';
@@ -8,19 +7,11 @@
 @endphp
 @foreach (['title' => ['Search title', $titleMax], 'description' => ['Search description', $descriptionMax]] as $key => [$label, $max])
     <div>
-        <div class="flex flex-wrap items-end justify-between gap-2">
-            <label for="{{ $name }}-{{ $key }}" class="field-label">{{ $label }}</label>
-            @if ($insert)
-                <select class="field min-h-11 w-auto max-w-full py-1 text-sm" data-insert="{{ $name }}-{{ $key }}" aria-label="Insert a field in the {{ Str::lower($label) }}">
-                    <option value="">Insert field</option>
-                    @foreach ($insert as $field)<option>{{ $field }}</option>@endforeach
-                </select>
-            @endif
-        </div>
+        <label for="{{ $name }}-{{ $key }}" class="field-label">{{ $label }}</label>
         @if ($key === 'title')
-            <input id="{{ $name }}-title" name="{{ $name }}[title]" maxlength="{{ $max }}" value="{{ $text('title', $meta['title'] ?? '') }}" placeholder="{{ $auto['title'] }}" class="field">
+            <input data-tags="{{ $tags }}" id="{{ $name }}-title" name="{{ $name }}[title]" maxlength="{{ $max }}" value="{{ $text('title', $meta['title'] ?? '') }}" placeholder="{{ $auto['title'] }}" class="field">
         @else
-            <textarea id="{{ $name }}-description" name="{{ $name }}[description]" maxlength="{{ $max }}" rows="3" placeholder="{{ $auto['description'] }}" class="field">{{ $text('description', $meta['description'] ?? '') }}</textarea>
+            <textarea data-tags="{{ $tags }}" id="{{ $name }}-description" name="{{ $name }}[description]" maxlength="{{ $max }}" rows="3" placeholder="{{ $auto['description'] }}" class="field">{{ $text('description', $meta['description'] ?? '') }}</textarea>
         @endif
         @error($name.'.'.$key)<p class="field-error">{{ $message }}</p>@enderror
     </div>
@@ -35,7 +26,8 @@
 </div>
 <details @if (($meta['tags'] ?? []) || $errors->has($name.'.tags')) open @endif>
     <summary class="min-h-11 cursor-pointer py-2">Other meta tags</summary>
-    <label for="{{ $name }}-tags" class="field-hint block">One per line, such as author = Example Name. You can also paste a tag.</label>
-    <textarea id="{{ $name }}-tags" name="{{ $name }}[tags]" rows="3" maxlength="20000" class="field font-mono text-sm" spellcheck="false">{{ $text('tags', \App\Rules\MetaTags::text($meta['tags'] ?? [])) }}</textarea>
+    <p id="{{ $name }}-tags-hint" class="field-hint">One per line, such as author = Example Name. You can also paste a tag.</p>
+    <label for="{{ $name }}-tags" class="sr-only">Other meta tags</label>
+    <textarea data-tags="{{ $tags }}" aria-describedby="{{ $name }}-tags-hint" id="{{ $name }}-tags" name="{{ $name }}[tags]" rows="3" maxlength="20000" class="field font-mono text-sm" spellcheck="false">{{ $text('tags', \App\Rules\MetaTags::text($meta['tags'] ?? [])) }}</textarea>
     @error($name.'.tags')<p class="field-error">{{ $message }}</p>@enderror
 </details>

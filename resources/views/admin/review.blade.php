@@ -85,6 +85,9 @@
                 <p class="mt-2 {{ $broken ? 'text-destructive' : '' }}">{{ $broken ? 'Fix these links before publishing. '.$broken : 'No broken page links' }}</p>
                 @if ($broken)<a class="link" href="{{ route('admin.posts.editor', $post) }}">Edit content</a>@endif
                 @if ($addressProblem)<a class="link" href="{{ route('admin.posts.edit', $post) }}">Choose a different address</a>@endif
+                @if ($empty = \App\View\Tags::empty($draft->setAttribute('draft', $blocks)))
+                    <p class="mt-2">Empty fields · {{ implode(', ', $empty) }}. Readers see nothing in their place.</p>
+                @endif
                 <p class="field-hint mt-2">Publish checks the saved revision, links and content again.</p>
             </section>
         </div>

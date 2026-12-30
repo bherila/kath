@@ -4,6 +4,7 @@ namespace App\Blocks;
 
 use App\Models\Post;
 use App\Models\SiteSettings;
+use App\View\Tags;
 use Dom\HTMLDocument;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
@@ -14,7 +15,8 @@ final class TripLists
 {
     public const TYPES = ['LatestPosts', 'FeaturedTrips', 'CategoryPosts', 'RelatedPosts'];
 
-    private const COLUMNS = ['id', 'slug', 'title', 'summary', 'happened_on', 'cover'];
+    // Fields and categories fill the tags in a summary.
+    private const COLUMNS = ['id', 'slug', 'title', 'summary', 'happened_on', 'cover', 'categories', 'peaks', 'collection_values'];
 
     /** @return array<string, array{type:string, props:array}> */
     public static function lists(array $tree): array
@@ -51,13 +53,13 @@ final class TripLists
         return [
             'categories' => SiteSettings::categories(),
             'related' => $source->categories ?? [],
-            'trips' => self::trips($source)->newestFirst()->get(['id', 'title', 'categories', 'happened_on', 'cover', 'summary'])
+            'trips' => self::trips($source)->newestFirst()->get(self::COLUMNS)
                 ->map(fn (Post $trip) => [
                     'id' => (string) $trip->id,
                     'title' => $trip->title,
                     'categories' => $trip->categories ?? [],
                     'cover' => $trip->cover,
-                    'summary' => $trip->summary,
+                    'summary' => $trip->summaryText(),
                     'date' => $trip->happened_on->format('M j, Y'),
                 ])->all(),
         ];
@@ -161,7 +163,7 @@ final class TripLists
             }
             $marker->removeAttribute('data-trip-list');
             $marker->setAttribute('class', 'block-trips');
-            $marker->innerHTML = view('partials.trip-list', ['heading' => $props['heading'], 'posts' => $posts])->render();
+            $marker->innerHTML = view('partials.trip-list', ['heading' => Tags::inPost($source, $props['heading']), 'posts' => $posts])->render();
         }
 
         return $doc->body->innerHTML;

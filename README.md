@@ -21,6 +21,7 @@ hold photos, galleries, attachments and maps of GPX tracks. This is phases 1 to 
 | `/admin/menus` | [Publish header and footer links](docs/menus.md) |
 | `/admin/media` | [Find, reuse and safely remove uploads](docs/media.md) |
 | `/admin/health` | [Find broken links, missing alt text, unlinked pages and old drafts](docs/health.md) |
+| Any text box | [Insert a trip's or the site's current values](docs/tags.md) |
 | `/admin/settings` | [Edit site identity, colors, categories and social sharing defaults](docs/settings.md) |
 | `/admin/pages` | Standalone pages and the homepage |
 | `/admin` | Where editors write, publish and delete posts |
@@ -344,7 +345,7 @@ Editors can open Analytics from the editing menu or follow the Analytics link be
 
 Successful public document navigations count on the original GET. Reloads can count again. Requests without document navigation headers, known bots, prefetches, editor visits, drafts, redirects, errors, media and admin pages are excluded. The write runs after the response. Failed writes leave the page usable and undercount views.
 
-The footer offers an optional 30-day host-only browser cookie. Do Not Track and Global Privacy Control suppress identifier processing while anonymous views still count. Separate keyed HyperLogLog estimates for each day and content ID, and for the site as a whole, cover only opted-in browsers. Estimates have typical error around 3% for large samples. Do not sum them across days or articles. The counters contain no event log, raw identifiers, IP addresses, query strings or referrers.
+The Privacy choices element offers an optional 30-day host-only browser cookie. It starts in the footer and can move to any template or shared component, and through a Shared component block to a page such as `/privacy`. While no live design shows it, nobody can withdraw permission, so the site ignores the cookie. Do Not Track and Global Privacy Control suppress identifier processing while anonymous views still count. Separate keyed HyperLogLog estimates for each day and content ID, and for the site as a whole, cover only opted-in browsers. Estimates have typical error around 3% for large samples. Do not sum them across days or articles. The counters contain no event log, raw identifiers, IP addresses, query strings or referrers.
 
 The scheduler clears earlier days’ registers and expires daily totals older than a year at 00:05 UTC. The first recorded visit each day also runs cleanup. The release check requires the `daily_page_views` migration.
 

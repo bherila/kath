@@ -4,7 +4,7 @@
     $plain = fn ($section) => html_entity_decode(trim($__env->yieldContent($section)), ENT_QUOTES);
     $meta ??= [];
     $pageTitle = $meta['title'] ?? $plain('title');
-    $description = ($meta['description'] ?? $plain('description')) ?: ($site['description'] ?: $site['tagline']);
+    $description = ($meta['description'] ?? $plain('description')) ?: \App\View\Tags::inSite($site['description'] ?: $site['tagline'], $pageTitle);
     $isEditorShell = request()->routeIs('admin.*');
     $navigation = $isEditorShell ? [] : \App\Models\SiteMenu::visible();
     $shell = $isEditorShell
@@ -82,10 +82,10 @@
                 @can('edit-site')
                     <a href="{{ route('admin.posts.index') }}">Edit posts</a>
                 @endcan
-                @include('partials.reader-privacy')
             </div>
         </footer>
     @endunless
+    @include('layouts.parts.reader-choice')
 
     <script @cspNonce>
         document.addEventListener('click', function (event) {

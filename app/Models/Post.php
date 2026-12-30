@@ -10,6 +10,7 @@ use App\Models\Concerns\BelongsToSite;
 use App\Rules\PagePath;
 use App\Uploads\MediaUsage;
 use App\Uploads\PublishedMedia;
+use App\View\Tags;
 use Database\Factories\PostFactory;
 use Illuminate\Database\Eloquent\Attributes\Scope;
 use Illuminate\Database\Eloquent\Builder;
@@ -154,6 +155,12 @@ class Post extends Model
     }
 
     /** Render a separate copy so draft fields cannot affect route lookup or live links. */
+    /** The summary as readers see it. */
+    public function summaryText(): string
+    {
+        return Tags::inPost($this, $this->summary);
+    }
+
     public function draftCopy(): self
     {
         return (clone $this)->forceFill($this->draft_details ?? []);

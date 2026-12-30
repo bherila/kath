@@ -1,5 +1,6 @@
 import { createContext, useContext } from 'react';
 
+import { useTags } from './TagInput';
 import type { Photo } from './uploads';
 
 export interface TripSettings {
@@ -95,6 +96,7 @@ interface PreviewProps extends ListProps {
 
 function TripList({ id, heading, type, trips: picks = [], category, limit = '4', puck }: PreviewProps) {
   const { related, trips } = useContext(TripContext);
+  const fill = useTags(puck.isEditing);
   // Only the marker is saved. Readers always see current, server-rendered trips.
   if (!puck.isEditing) return <div data-trip-list={id} />;
 
@@ -116,7 +118,7 @@ function TripList({ id, heading, type, trips: picks = [], category, limit = '4',
 
   return (
     <div className="block-trips">
-      {heading.trim() && <h2 className="mb-4 text-2xl font-semibold tracking-tight">{heading}</h2>}
+      {heading.trim() && <h2 className="mb-4 text-2xl font-semibold tracking-tight">{fill(heading)}</h2>}
       {type === 'FeaturedTrips' && matches.length < picks.length && <p className="block-empty">Remove unavailable trips before publishing.</p>}
       {matches.length === 0 ? <p className="block-empty">{hint}</p> : (
         <ul className="trip-cards">

@@ -2,7 +2,7 @@ import type { Field } from '@puckeditor/core';
 
 import blocks from './blocks.json';
 import { CollectionField } from './CollectionList';
-import { MarkdownField } from './PageLinks';
+import { LineField, MarkdownField } from './PageLinks';
 import { SharedField } from './SharedPart';
 import { CategoryField, FeaturedField } from './TripLists';
 import { FileField, PhotoField, PhotosField, TrackField } from './UploadFields';
@@ -12,6 +12,8 @@ interface TextDefinition {
   label: string;
   max: number;
   placeholder?: string;
+  /** Without tags, because the text describes one photo. */
+  plain?: boolean;
 }
 
 interface NumberDefinition {
@@ -75,8 +77,11 @@ export function buildFields({ fields }: BlockDefinition): Record<string, Field> 
         return [name, { ...field, type: 'custom', key: 'markdown', render: MarkdownField } as unknown as Field];
       }
       if (field.type === 'text') {
+        if (!field.plain) {
+          return [name, { ...field, type: 'custom', key: 'line', render: LineField } as unknown as Field];
+        }
         // Puck has no length limit. The server checks it and names the field.
-        const { max: _max, ...rest } = field;
+        const { max: _max, plain: _plain, ...rest } = field;
         return [name, rest as Field];
       }
       if (field.type === 'photo' || field.type === 'photos' || field.type === 'file' || field.type === 'track') {

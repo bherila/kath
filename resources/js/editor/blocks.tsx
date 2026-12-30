@@ -6,7 +6,9 @@ import { showTrack } from '../track/showTrack';
 import { formatFeet, formatMiles } from '../track/track';
 import { CollectionList } from './CollectionList';
 import { type BlockType, buildFields, defaultProps, definitions } from './fields';
+import { escapeLabel } from './PageLinks';
 import { SharedPart } from './SharedPart';
+import { useTags } from './TagInput';
 import { tripRenderers } from './TripLists';
 import type { GalleryItem } from './UploadFields';
 import { type Attachment, formatSize, type Photo as PhotoValue, type Track as TrackValue, type TrackVersion } from './uploads';
@@ -30,6 +32,7 @@ interface MarkdownProps extends EditingProps {
 }
 
 function Markdown({ text, puck }: MarkdownProps) {
+  const fill = useTags(puck.isEditing, escapeLabel);
   if (text.trim() === '') {
     return <EmptyHint puck={puck}>Empty text. Select it to write.</EmptyHint>;
   }
@@ -48,7 +51,7 @@ function Markdown({ text, puck }: MarkdownProps) {
         }}
         disallowedElements={['img']}
       >
-        {text}
+        {fill(text)}
       </ReactMarkdown>
     </div>
   );
@@ -92,12 +95,13 @@ interface PhotoProps extends EditingProps {
 }
 
 function Photo({ photo, alt, caption, position, size, content: Content, puck }: PhotoProps) {
+  const fill = useTags(puck.isEditing);
   return (
     <div className={`block-photo is-${position} is-${size}`}>
       {photo ? (
         <figure>
           <Picture photo={photo} alt={alt.trim()} sizes="(min-width: 48rem) 48rem, 100vw" />
-          {caption.trim() && <figcaption>{caption.trim()}</figcaption>}
+          {caption.trim() && <figcaption>{fill(caption.trim())}</figcaption>}
         </figure>
       ) : (
         <EmptyHint puck={puck}>No image yet. Select this to choose one.</EmptyHint>
@@ -113,6 +117,7 @@ interface GalleryProps extends EditingProps {
 }
 
 function Gallery({ layout, photos, puck }: GalleryProps) {
+  const fill = useTags(puck.isEditing);
   if (photos.length === 0) {
     return <EmptyHint puck={puck}>Empty gallery. Select it to choose photos.</EmptyHint>;
   }
@@ -126,7 +131,7 @@ function Gallery({ layout, photos, puck }: GalleryProps) {
             <a href={photoUrl(photo, photo.width)}>
               <Picture photo={photo} alt={alt.trim() || `Photo ${index + 1}`} sizes={layout === 'one' ? '(min-width: 48rem) 48rem, 100vw' : '(min-width: 48rem) 24rem, 50vw'} />
             </a>
-            {caption.trim() && <figcaption>{caption.trim()}</figcaption>}
+            {caption.trim() && <figcaption>{fill(caption.trim())}</figcaption>}
           </figure>
         </li>
       ))}
@@ -140,6 +145,7 @@ interface FileProps extends EditingProps {
 }
 
 function File({ file, text, puck }: FileProps) {
+  const fill = useTags(puck.isEditing);
   if (!file) {
     return <EmptyHint puck={puck}>No file yet. Select this to choose one.</EmptyHint>;
   }
@@ -147,7 +153,7 @@ function File({ file, text, puck }: FileProps) {
 
   return (
     <p className="block-file">
-      <a href={`/files/${file.key}`}>{text.trim() || file.name}</a>{' '}
+      <a href={`/files/${file.key}`}>{fill(text.trim()) || file.name}</a>{' '}
       <span>
         ({type}, {formatSize(file.size)})
       </span>
@@ -275,11 +281,12 @@ interface TripFactsProps extends EditingProps {
 }
 
 function TripFacts({ route, distance, gain, time, puck }: TripFactsProps) {
+  const fill = useTags(puck.isEditing);
   const facts = [
-    { label: 'Route', value: route.trim() },
+    { label: 'Route', value: fill(route.trim()) },
     { label: 'Distance', value: measure(distance, 'miles') },
     { label: 'Elevation gain', value: measure(gain, 'ft') },
-    { label: 'Time', value: time.trim() },
+    { label: 'Time', value: fill(time.trim()) },
   ].filter((fact) => fact.value !== '');
 
   if (facts.length === 0) {

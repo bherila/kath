@@ -6,12 +6,13 @@ use App\Models\LayoutPart;
 use App\Models\Post;
 use App\Models\SiteMenu;
 use App\Models\SiteSettings;
+use App\View\Tags;
 use Dom\HTMLDocument;
 use Illuminate\Validation\ValidationException;
 
 final class Layout
 {
-    /** A public template always leaves the body, skip link and privacy controls under application control. */
+    /** A public template always leaves the body and skip link under application control. */
     public static function shell(?int $templateId = null): array
     {
         $parts = LayoutLibrary::all();
@@ -90,7 +91,7 @@ final class Layout
             if ($part->kind === 'component' && $part->published !== null) {
                 $nodes = LayoutLibrary::expand($part->published, $parts);
                 $shared[] = ['id' => (string) $part->id, 'name' => $part->name,
-                    'summary' => implode(' · ', array_map(fn ($node) => $node['text'] ?? LayoutLibrary::ELEMENTS[$node['kind']], $nodes)),
+                    'summary' => implode(' · ', array_map(fn ($node) => isset($node['text']) ? Tags::readable($node['text']) : LayoutLibrary::ELEMENTS[$node['kind']], $nodes)),
                     'edit' => route('admin.components.edit', $part, false)];
             }
         }
@@ -121,7 +122,7 @@ final class Layout
                 continue;
             }
             $used[$key] = true;
-            $rendered[$id] ??= view('layouts.parts.nodes', ['nodes' => LayoutLibrary::expand($part->published, $parts), 'site' => SiteSettings::read(), 'navigation' => $navigation])->render();
+            $rendered[$id] ??= view('layouts.parts.nodes', ['nodes' => LayoutLibrary::expand($part->published, $parts), 'site' => SiteSettings::read(), 'navigation' => $navigation, 'pageTitle' => $source->title])->render();
             $marker->removeAttribute('data-shared-part');
             $marker->setAttribute('class', 'shared-section');
             $marker->innerHTML = $rendered[$id];

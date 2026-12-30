@@ -128,17 +128,7 @@
     };
     filterControls();
     controls.filter.addEventListener('change', filterControls);
-    editor.addEventListener('input', event => { if (event.target !== chooser && !event.target.dataset.insert) changed(); });
-    for (const chooser of editor.querySelectorAll('[data-insert]')) {
-        chooser.addEventListener('change', () => {
-            if (!chooser.value) return;
-            const input = document.getElementById(chooser.dataset.insert);
-            input.setRangeText('{' + chooser.value + '}', input.selectionStart, input.selectionEnd, 'end');
-            chooser.value = '';
-            input.focus();
-            changed();
-        });
-    }
+    editor.addEventListener('input', event => { if (event.target !== chooser) changed(); });
     editor.addEventListener('submit', () => {
         controls.bindings.value = JSON.stringify(Array.from(list.children, row => ({
             field: row.querySelector('select').value,
