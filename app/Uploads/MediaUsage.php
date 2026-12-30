@@ -61,14 +61,22 @@ final class MediaUsage
         }
 
         // This must be a locking read, even for rows that are still active.
-        $locked = $query->orderBy('id')->lockForUpdate()->get(['key', 'kind', 'deleted_at']);
+        $locked = $query->orderBy('id')->lockForUpdate()->get(['key', 'kind', 'deleted_at', 'track']);
         if ($cover && ! $locked->contains(fn ($upload) => $upload->key === $cover['key'] && $upload->kind === 'photo' && ! $upload->trashed())) {
             throw ValidationException::withMessages(['cover.key' => 'The cover image is unavailable. Choose another image.']);
         }
+        $missing = array_fill_keys($keys, true);
         foreach ($locked as $upload) {
+            unset($missing[$upload->key]);
+            foreach (array_filter($upload->track ?? []) as $variant) {
+                unset($missing[$variant['key']]);
+            }
             if ($upload->trashed()) {
                 throw ValidationException::withMessages(['media' => 'This content uses deleted media. Choose another upload before saving.']);
             }
+        }
+        if ($missing) {
+            throw ValidationException::withMessages(['media' => 'This content refers to unavailable media. Choose an upload from this site.']);
         }
     }
 

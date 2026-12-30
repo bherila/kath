@@ -15,6 +15,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\ValidationException;
 use Tests\TestCase;
 
 final class SiteIsolationTest extends TestCase
@@ -110,6 +111,24 @@ final class SiteIsolationTest extends TestCase
         $this->actingAs($editor)->get('https://lake.example.test/admin/media/pick?kind=file')->assertOk()->assertJsonCount(0, 'items');
         $this->get('https://lake.example.test/files/'.$file->key)->assertNotFound();
         $this->get('https://lake.example.test/admin/media/'.$file->id)->assertNotFound();
+    }
+
+    public function test_raw_html_cannot_attach_a_foreign_upload_or_track_variant_even_on_draft_save(): void
+    {
+        $site = Site::provision('lake.example.test', []);
+        $foreign = $site->run(fn () => Upload::create(['key' => str_repeat('x', 20), 'kind' => 'photo', 'name' => 'photo.webp', 'size' => 3]));
+        $variant = str_repeat('h', 20);
+        $site->run(fn () => Upload::create(['key' => str_repeat('y', 20), 'kind' => 'track', 'name' => 'ridge.gpx', 'size' => 3, 'track' => ['hidden' => ['key' => $variant], 'whole' => null]]));
+        $post = Post::factory()->draft()->create();
+        foreach (['<img src="/media/'.$foreign->key.'/480.webp">', '<div data-track="'.$variant.'"></div>'] as $html) {
+            try {
+                $post->saveDraft([], $html, 0);
+                $this->fail('An upload from another site was accepted.');
+            } catch (ValidationException $e) {
+                $this->assertArrayHasKey('media', $e->errors());
+            }
+        }
+        $this->assertSame(0, $post->refresh()->draft_revision);
     }
 
     public function test_database_refuses_cross_site_links_even_outside_models(): void

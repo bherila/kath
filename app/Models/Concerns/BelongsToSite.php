@@ -24,6 +24,12 @@ trait BelongsToSite
         static::deleting(static fn (Model $model) => $model->assertSiteOwner());
     }
 
+    /** Laravel otherwise restores queued models without any global scopes. */
+    public function newQueryForRestoration($ids): Builder
+    {
+        return $this->newQuery()->whereKey($ids);
+    }
+
     private function assertSiteOwner(): void
     {
         if ((int) $this->getAttribute('site_id') !== Site::currentId()

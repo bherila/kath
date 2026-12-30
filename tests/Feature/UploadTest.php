@@ -146,6 +146,7 @@ class UploadTest extends TestCase
     public function test_a_post_shows_only_photos_from_this_site(): void
     {
         $post = Post::factory()->draft()->create();
+        Upload::create(['key' => str_repeat('a', 20), 'kind' => 'photo', 'width' => 480, 'height' => 360, 'widths' => [480], 'size' => 3, 'name' => 'example.webp']);
         $url = '/media/'.str_repeat('a', 20).'/480.webp';
         $good = '<img src="'.$url.'" srcset="'.$url.' 480w, '.$url.' 960w" sizes="auto, 100vw" width="4" height="3" alt="A lake" loading="lazy" decoding="async" />';
 
