@@ -3,6 +3,7 @@
 namespace App\Analytics;
 
 use App\Models\DailyPageView;
+use App\Models\Site;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Locale;
@@ -13,7 +14,7 @@ final readonly class ReaderLocation
 
     public static function fromRequest(Request $request): ?self
     {
-        if (! $request->isFromTrustedProxy()) {
+        if (! $request->isFromTrustedProxy() && ! self::hasEdgeMarker($request)) {
             return null;
         }
 
@@ -28,6 +29,17 @@ final readonly class ReaderLocation
         }
 
         return new self($country, $city);
+    }
+
+    // Some web servers replace REMOTE_ADDR before PHP runs. This opt-in marker
+    // only vouches for analytics labels on the configured site, never forwarded IPs.
+    private static function hasEdgeMarker(Request $request): bool
+    {
+        $digest = config('proxies.reader_edge_digest');
+        $marker = $request->header('X-Reader-Edge');
+
+        return is_string($digest) && is_string($marker) && preg_match('/^[a-f0-9]{64}$/D', $marker)
+            && hash_equals($digest, hash('sha256', Site::current()->primary_host.':'.$marker));
     }
 
     public function increment(DailyPageView $row): void

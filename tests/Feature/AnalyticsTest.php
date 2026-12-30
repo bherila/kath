@@ -199,6 +199,26 @@ class AnalyticsTest extends TestCase
         $this->assertDatabaseHas('daily_page_locations', ['country' => 'US', 'city' => '', 'views' => 5]);
     }
 
+    public function test_restored_client_addresses_require_a_matching_host_bound_edge_marker(): void
+    {
+        $marker = bin2hex(random_bytes(32));
+        $nav = self::NAV + ['CF-IPCountry' => 'CA', 'X-Reader-City' => 'Montréal'];
+        $this->withServerVariables(['REMOTE_ADDR' => '203.0.113.5']);
+        $this->get('/blog', $nav + ['X-Reader-Edge' => $marker])->assertOk();
+        config(['proxies.reader_edge_digest' => hash('sha256', Site::current()->primary_host.':'.$marker)]);
+        $this->get('/blog', $nav + ['X-Reader-Edge' => str_repeat('b', 64)])->assertOk();
+        $this->get('/blog', $nav)->assertOk();
+        $this->assertDatabaseCount('daily_page_locations', 0);
+
+        $this->get('/blog', $nav + ['X-Reader-Edge' => $marker])->assertOk()->assertDontSee($marker);
+        $this->assertDatabaseHas('daily_page_views', ['subject' => 'blog.index', 'views' => 4]);
+        $this->assertDatabaseHas('daily_page_locations', ['country' => 'CA', 'city' => 'Montréal', 'views' => 1]);
+
+        Site::provision('lake.example.test', []);
+        $this->get('https://lake.example.test/blog', $nav + ['X-Reader-Edge' => $marker])->assertOk();
+        $this->assertDatabaseCount('daily_page_locations', 1);
+    }
+
     public function test_location_rankings_are_private_and_scoped_by_site_page_and_window(): void
     {
         $page = Post::factory()->create(['page_path' => '/news']);

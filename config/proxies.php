@@ -18,6 +18,8 @@ return [
 
     'trusted' => env('TRUSTED_PROXIES', 'cloudflare'),
 
+    'reader_edge_digest' => env('READER_EDGE_DIGEST'),
+
     /*
     | Published at https://www.cloudflare.com/ips-v4 and /ips-v6. Refresh when
     | Cloudflare announces a change (rare); a stale list fails safe by treating a
