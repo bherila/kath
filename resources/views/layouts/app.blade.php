@@ -21,10 +21,17 @@
         <meta property="og:title" content="{{ $pageTitle === '' ? $siteName : html_entity_decode($pageTitle, ENT_QUOTES) }}">
         <meta property="og:description" content="{{ html_entity_decode($description, ENT_QUOTES) }}">
         <meta property="og:url" content="{{ url()->current() }}">
-        @if ($site['preview_key'])
+        @php($share = ($viewing ?? null) === 'published' ? $post->cover : null)
+        @if ($share)
+            @php($width = \App\View\TripCover::width($share))
+            <meta property="og:image" content="{{ route('media', [$share['key'], $width]) }}">
+            <meta property="og:image:width" content="{{ $width }}">
+            <meta property="og:image:height" content="{{ max(1, round($share['height'] * $width / $share['width'])) }}">
+            <meta property="og:image:alt" content="{{ $share['alt'] }}">
+        @elseif ($site['preview_key'])
             <meta property="og:image" content="{{ route('media', [$site['preview_key'], $site['preview_width']]) }}">
         @endif
-        <meta name="twitter:card" content="{{ $site['preview_key'] ? 'summary_large_image' : 'summary' }}">
+        <meta name="twitter:card" content="{{ $share || $site['preview_key'] ? 'summary_large_image' : 'summary' }}">
     @endif
     {{-- Runs before the page is drawn, so a dark-mode visitor never sees a white flash. --}}
     <script @cspNonce>

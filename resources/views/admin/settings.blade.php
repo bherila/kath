@@ -97,15 +97,7 @@
                         <span class="min-w-0 flex-1 wrap-anywhere">{{ $photo?->name }}</span>
                         <button class="link" type="button">Remove</button>
                     </div>
-                    <details class="mt-4" id="photo-picker">
-                        <summary class="link cursor-pointer">Choose from media library</summary>
-                        <label class="field-label mt-4 block">Search photos
-                            <input class="field font-normal" type="search" autocomplete="off">
-                        </label>
-                        <p class="field-hint mt-2" role="status"></p>
-                        <div class="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3" data-results></div>
-                        <button type="button" class="button-quiet mt-3" hidden>Show more</button>
-                    </details>
+                    <div class="mt-4">@include('admin.image-picker')</div>
                 </div>
             </section>
             <div class="flex flex-wrap items-center justify-end gap-6">
@@ -156,59 +148,6 @@
                     }
                 });
             }
-
-            const chosen = document.getElementById('chosen-photo');
-            const picker = document.getElementById('photo-picker');
-            const results = picker.querySelector('[data-results]');
-            const search = picker.querySelector('input');
-            const more = picker.querySelector('button');
-            const status = picker.querySelector('[role=status]');
-            let page, timer, current;
-            function select(photo, src) {
-                chosen.previousElementSibling.value = photo?.block.key ?? '';
-                chosen.querySelector('span').textContent = photo?.name ?? '';
-                if (photo) chosen.querySelector('img').src = src;
-                chosen.hidden = !photo;
-                picker.open = false;
-                picker.querySelector('summary').focus();
-            }
-            chosen.querySelector('button').addEventListener('click', () => select(null));
-            async function load(number) {
-                current?.abort();
-                const controller = current = new AbortController();
-                if (number === 1) results.replaceChildren();
-                more.hidden = true;
-                status.textContent = 'Looking for photos…';
-                try {
-                    const url = new URL(@js(route('admin.media.pick')));
-                    url.search = new URLSearchParams({kind:'photo', q:search.value, page:number});
-                    const response = await fetch(url, {signal:controller.signal, headers:{Accept:'application/json'}});
-                    if (!response.ok) throw new Error();
-                    const data = await response.json();
-                    if (current !== controller) return;
-                    for (const photo of data.items) {
-                        const button = document.createElement('button');
-                        button.type = 'button';
-                        button.className = 'rounded border border-border p-2 text-left text-sm wrap-anywhere hover:bg-muted';
-                        const image = document.createElement('img');
-                        image.alt = '';
-                        image.className = 'mb-2 aspect-video w-full rounded object-cover';
-                        image.src = '/media/' + photo.block.key + '/' + Math.min(...photo.block.widths) + '.webp';
-                        button.append(image, photo.name);
-                        button.addEventListener('click', () => select(photo, image.src));
-                        results.append(button);
-                    }
-                    page = number;
-                    more.hidden = !data.more;
-                    status.textContent = results.children.length ? 'Choose a photo for link previews.' : 'No matching photos.';
-                } catch (error) {
-                    if (!controller.signal.aborted) status.textContent = 'Could not load photos. Reopen the picker to try again.';
-                }
-            }
-            picker.addEventListener('toggle', () => { if (picker.open) load(1); });
-            search.addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(() => load(1), 250); });
-            search.addEventListener('keydown', event => { if (event.key === 'Enter') event.preventDefault(); });
-            more.addEventListener('click', () => load(page + 1));
         })();
     </script>
 @endsection

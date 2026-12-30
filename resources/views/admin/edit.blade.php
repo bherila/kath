@@ -84,6 +84,9 @@
                     </div>
 
                     @unless ($page)
+                    @if ($post->exists)
+                        @include('admin.trip-cover')
+                    @endif
                     <fieldset @if ($categoryError) aria-describedby="categories-error" @endif>
                         <legend class="field-label">Categories</legend>
                         <div class="mt-2 flex flex-wrap gap-x-6 gap-y-3">

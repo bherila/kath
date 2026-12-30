@@ -8,6 +8,8 @@ use App\Http\Requests\RevisionRequest;
 use App\Http\Requests\SavePostRequest;
 use App\Models\PageAddresses;
 use App\Models\Post;
+use App\Models\Upload;
+use App\View\TripCover;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Validation\ValidationException;
@@ -28,8 +30,26 @@ class PostController extends Controller
 
     public function edit(Post $post): View
     {
+        $draft = $post->draftCopy();
+        $cover = $draft->cover;
+        $old = old('cover');
+        $key = is_string($old['key'] ?? null) ? $old['key'] : null;
+        $choices = $post->isPage() ? [] : TripCover::choices($post->draft ?? []);
+        $images = Upload::where('kind', 'photo')->whereIn('key', array_filter([$key, $cover['key'] ?? null, $post->cover['key'] ?? null, ...array_keys($choices)]))->get()->keyBy('key');
+        if ($key && isset($images[$key])) {
+            $cover = $images[$key]->forBlock() + [
+                'alt' => is_string($old['alt'] ?? null) ? $old['alt'] : '',
+                'focus' => in_array($old['focus'] ?? null, ['start', 'center', 'end'], true) ? $old['focus'] : 'center',
+            ];
+        } elseif (session()->hasOldInput('cover') && $old === null) {
+            $cover = null;
+        }
+
         return view('admin.edit', [
-            'post' => $post->draftCopy(),
+            'post' => $draft,
+            'cover' => $cover,
+            'choices' => array_intersect_key($choices, $images->all()),
+            'imageNames' => $images->pluck('name', 'key'),
             'live' => $post,
             'aliases' => $post->isPage() ? PageAddresses::aliases($post) : [],
             'incoming' => $post->incoming()->orderBy('title')->get(['posts.id', 'title', 'slug', 'page_path']),
