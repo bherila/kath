@@ -4,6 +4,7 @@ namespace App\Http\Requests;
 
 use App\Models\Upload;
 use App\Rules\AccentColor;
+use App\Rules\MetaTags;
 use BWH\Ui\Accent;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -17,6 +18,8 @@ final class SaveSettingsRequest extends FormRequest
             'name' => ['required', 'string', 'max:100'],
             'tagline' => ['required', 'string', 'max:300'],
             'description' => ['nullable', 'string', 'max:320'],
+            'title_format' => ['sometimes', 'required', 'string', 'max:100', 'regex:/^(?:[^{}]|\{site\})*\{page\}(?:[^{}]|\{site\})*$/uD'],
+            'meta_tags' => ['nullable', 'string', 'max:20000', new MetaTags],
             'palette' => ['sometimes', 'required', 'string', Rule::in(['custom', ...array_column(Accent::cases(), 'value')])],
             'accent_light' => ['required', new AccentColor(false)],
             'accent_dark' => ['required', new AccentColor(true)],
@@ -35,6 +38,7 @@ final class SaveSettingsRequest extends FormRequest
     public function messages(): array
     {
         return [
+            'title_format.regex' => 'Include {page} once. Only {page} and {site} can be in braces.',
             'categories.required' => 'Keep at least one category so editors can create posts.',
             'categories.*.slug.regex' => 'Use lowercase letters, digits and single hyphens in category addresses. Include at least one letter.',
             'categories.*.slug.distinct' => 'Use each category address only once.',

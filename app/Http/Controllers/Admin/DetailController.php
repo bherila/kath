@@ -9,6 +9,7 @@ use App\Http\Requests\SavePageRequest;
 use App\Http\Requests\SavePostRequest;
 use App\Models\Post;
 use App\Rules\PagePath;
+use App\View\PageMeta;
 use App\View\TripCover;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
@@ -43,7 +44,10 @@ class DetailController extends Controller
                 $details['collection_values'] = TripRecords::submitted($request->validated());
             }
         }
-        if ($request instanceof SavePostRequest && array_key_exists('cover', $details)) {
+        if (array_key_exists('seo', $details)) {
+            $details['seo'] = PageMeta::fromInput($details['seo'], PageMeta::trip($post)['site_name'] ?? true);
+        }
+        if (array_key_exists('cover', $details)) {
             $details['cover'] = TripCover::fromInput($details['cover']);
         }
         if (isset($details['template_id'])) {

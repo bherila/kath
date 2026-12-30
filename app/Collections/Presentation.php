@@ -9,6 +9,7 @@ use App\Models\SiteSettings;
 use App\Models\User;
 use App\Rules\PagePath;
 use App\Uploads\PublishedMedia;
+use App\View\PageMeta;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
@@ -43,6 +44,15 @@ final class Presentation
         return Post::published()->whereIn('id', $uses)->whereNotNull('page_path')->where('page_path', '!=', '/')->orderBy('id')->first(['id', 'title', 'slug', 'page_path']);
     }
 
+    /** Item addresses for search engines, without collections that ask to be left out. */
+    public static function listed(): Builder
+    {
+        $hidden = CmsCollection::whereNotNull('live')->pluck('id')->filter(fn ($id) => self::current($id)['meta']['hidden'] ?? false);
+
+        return self::addresses()->where('current', true)
+            ->whereNotIn('item_id', DB::table('cms_items')->whereIn('collection_id', $hidden)->select('id'));
+    }
+
     private function validate(CmsCollection $collection, array $input): array
     {
         if (! $collection->live || $collection->archived_at) {
@@ -61,7 +71,16 @@ final class Presentation
             'limit' => ['required', 'integer', 'min:1', 'max:100'],
             'filter' => ['nullable', 'string', Rule::in($scalar)], 'operator' => ['nullable', 'in:=,>=,<='],
             'match' => ['nullable', 'string', 'max:500'],
+            'meta' => ['sometimes', 'array:title,description,image,site_name,hidden,tags'],
+            ...array_diff_key(PageMeta::rules('meta', 300, 1000), ['meta.tags' => true]),
+            'meta.image' => ['nullable', Rule::in(array_keys(array_filter($fields, fn ($f) => in_array($f['type'], ['image', 'gallery'], true))))],
+            'meta.tags' => ['sometimes', 'array', 'list', 'max:20'],
+            'meta.tags.*' => ['array:name,content'],
+            'meta.tags.*.name' => ['required', 'string', 'max:100'], 'meta.tags.*.content' => ['required', 'string', 'max:1000'],
         ])->validate();
+        if (array_diff(MetaPattern::uses($data['meta'] ?? []), array_keys($fields))) {
+            Fields::error('Search and sharing uses a field that is no longer published. Choose another.');
+        }
         if ($filter = $data['filter'] ?? null) {
             $type = $fields[$filter]['type'];
             if ($type === 'choice' && ! in_array($data['match'] ?? null, $fields[$filter]['options'], true)) {
@@ -154,9 +173,9 @@ final class Presentation
                 $fields = array_column($record->draft['fields'], null, 'id');
                 foreach ([false, true] as $preview) {
                     $design = self::current($record->id, $preview);
-                    $ids = array_filter([...array_column($design['lines'], 'field'), $design['sort'], $design['filter'] ?? null]);
+                    $ids = array_filter([...array_column($design['lines'], 'field'), $design['sort'], $design['filter'] ?? null, ...MetaPattern::uses($design['meta'] ?? [])]);
                     if (array_diff($ids, array_keys($fields))) {
-                        Fields::error('Disconnect the field from the saved and published item page or list before removing it.');
+                        Fields::error('Disconnect the field from the saved and published item page, list or search and sharing before removing it.');
                     }
                     $filter = $fields[$design['filter'] ?? ''] ?? null;
                     if (($filter['type'] ?? null) === 'choice' && ! in_array($design['match'], $filter['options'], true)) {

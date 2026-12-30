@@ -17,6 +17,11 @@
                     @foreach (['key', 'alt', 'focus'] as $part)
                         <input type="hidden" name="cover[{{ $part }}]" value="{{ $value[$part] ?? '' }}">
                     @endforeach
+                @elseif ($key === 'seo')
+                    @php($siteName = $value['site_name'] ?? \App\View\PageMeta::trip($post)['site_name'] ?? true)
+                    @foreach (['title' => $value['title'] ?? '', 'description' => $value['description'] ?? '', 'site_name' => (int) $siteName, 'hidden' => (int) ($value['hidden'] ?? false), 'tags' => \App\Rules\MetaTags::text($value['tags'] ?? [])] as $part => $text)
+                        <input type="hidden" name="seo[{{ $part }}]" value="{{ $text }}">
+                    @endforeach
                 @elseif ($key === 'template_id')
                     <input type="hidden" name="template_id" value="{{ $value }}">
                 @elseif ($key === 'categories')
@@ -26,14 +31,14 @@
                 @endif
                 @continue($saved[$key] === $value)
                 <fieldset>
-                    <legend class="text-lg font-semibold">{{ \App\View\Details::LABELS[$key] }}</legend>
+                    <legend class="text-lg font-semibold">{{ $key === 'cover' && $post->isPage() ? 'Share image' : \App\View\Details::LABELS[$key] }}</legend>
                     <div class="mt-2 grid gap-3 sm:grid-cols-2">
                         @foreach (['Keep mine' => $value, 'Use saved' => $saved[$key]] as $choice => $data)
                             <label class="card min-w-0 cursor-pointer has-checked:border-primary has-checked:ring-1 has-checked:ring-primary">
                                 <input class="mr-1 accent-primary" type="radio" name="keep_saved[{{ $key }}]" value="{{ $loop->first ? 'mine' : $key }}" required>
                                 <span class="font-semibold">{{ $choice }}</span>
                                 @if ($key === 'cover')
-                                    @include('admin.cover-value', ['cover' => $data])
+                                    @include('admin.cover-value', ['cover' => $data, 'crop' => ! $post->isPage()])
                                 @else
                                     <span class="mt-2 block whitespace-pre-line">{{ \App\View\Details::display($key, $data) ?: 'None' }}</span>
                                 @endif

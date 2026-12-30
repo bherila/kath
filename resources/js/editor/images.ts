@@ -174,7 +174,7 @@ function tripCover(root: HTMLFieldSetElement, library: HTMLDetailsElement) {
     root.querySelector<HTMLElement>('[data-name]')!.textContent = name;
     if (image) {
       preview.src = thumbnail(image);
-      crop.hidden = image.width * 2 === image.height * 3;
+      crop.hidden = root.hasAttribute('data-no-crop') || image.width * 2 === image.height * 3;
     } else {
       preview.removeAttribute('src');
     }

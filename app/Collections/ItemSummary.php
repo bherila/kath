@@ -12,17 +12,26 @@ final class ItemSummary
     {
         $facts = [];
         foreach ($row['parts'] as $part) {
+            $text = self::plain($part['content']);
             if (isset($part['content'][0]['markdown'])) {
-                $text = html_entity_decode(strip_tags($part['content'][0]['markdown']), ENT_QUOTES | ENT_HTML5);
-
-                return Str::limit(Str::squish($text), 200, '…', preserveWords: true);
+                return Str::limit($text, 200, '…', preserveWords: true);
             }
-            if (isset($part['content'][0]['text'])) {
-                $facts[] = trim($part['before'].implode(', ', array_column($part['content'], 'text')).$part['after']);
+            if ($text !== '') {
+                $facts[] = trim($part['before'].$text.$part['after']);
             }
         }
 
         return Str::limit(implode(' · ', $facts), 200, '…', preserveWords: true);
+    }
+
+    /** One field without its formatting. Empty for an image. */
+    public static function plain(array $content): string
+    {
+        $markdown = $content[0]['markdown'] ?? null;
+
+        return Str::squish($markdown === null
+            ? implode(', ', array_column($content, 'text'))
+            : html_entity_decode(strip_tags($markdown), ENT_QUOTES | ENT_HTML5));
     }
 
     public static function image(array $row): ?array

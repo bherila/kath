@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Rules\CategoryChanges;
+use App\Rules\MetaTags;
 use App\Uploads\DeliveryCopy;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -34,6 +35,7 @@ final class SiteSettings
             'palette' => 'custom',
             'accent_light' => self::LIGHT, 'accent_dark' => self::DARK,
             'social' => [], 'description' => null, 'preview_width' => null,
+            'title_format' => '{page} · {site}', 'tags' => [],
         ];
         request()->attributes->set(self::class.':'.Site::currentId(), $settings);
 
@@ -80,6 +82,8 @@ final class SiteSettings
                 'accent_light' => $data['accent_light'], 'accent_dark' => $data['accent_dark'],
                 'social' => $data['social'] ?? [], 'categories' => $categories,
                 'preview_width' => $photo ? max($photo->widths) : null,
+                'title_format' => $data['title_format'] ?? self::remember($row)['title_format'],
+                'tags' => array_key_exists('meta_tags', $data) ? MetaTags::parse($data['meta_tags']) : self::remember($row)['tags'],
             ];
             DB::table('site_settings')->where('site_id', Site::currentId())->update([
                 'settings' => json_encode($settings, JSON_THROW_ON_ERROR),

@@ -121,6 +121,7 @@
                     @endif
 
                     @endunless
+                    @if ($post->exists)@include('admin.search-sharing')@endif
                     <div class="flex flex-wrap gap-3">
                         @if ($post->exists)
                             <button class="button min-h-11" name="next" value="review">Save and review</button>

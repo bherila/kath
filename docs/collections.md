@@ -52,13 +52,35 @@ collection** and choose its destination. Select **Allow several** for a list.
    address as a redirect. Withdrawing the item takes its redirects offline.
    Trips already use their story pages.
    An item page links back to the first published page that lists its collection.
-   Its first image and long text appear in shared links and search results.
+   Its first image and long text appear in shared links and search results,
+   unless you choose otherwise under **Search and sharing** below.
 4. Save the draft and select a published sample. The preview shows the
    sample and up to four matching cards. Links use current live destinations.
    Check **Publishing impact** and publish the saved layout.
 5. Insert a collection list in the visual page editor. Choose the collection,
    preview it and publish the page. All lists for this collection share its
    card layout and filter. New publications appear automatically.
+
+### Titles and meta tags from fields
+
+**Search and sharing** on **Layout & cards** sets the browser title, search
+description, share image and other meta tags of every item page. Use **Insert
+field** or write a field's name in braces:
+
+    {Name} · {Elevation} ft
+    A {Elevation} ft peak in the {Range} Range. {Notes}
+
+- A sentence, or a part between `·`, `|` or spaced dashes, is left out when one
+  of its fields is empty. If nothing is left, the page uses its automatic text.
+- Renaming a field updates the pattern. A field in use cannot be removed.
+- The preview uses the selected sample. Changes go live when you publish the
+  layout.
+- **Hide from search engines** adds `noindex` to the collection's item pages and
+  leaves them out of the sitemap. Anyone with the link can still open them.
+
+The Trips collection has the same settings for every trip that has trip fields.
+A trip's own search title or description comes first, and its cover stays the
+share image.
 
 For a trip, create each peak once and choose it in the trip's details.
 Equal names stay separate. The 14ers page counts distinct linked peaks at

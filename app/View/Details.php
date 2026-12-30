@@ -10,13 +10,14 @@ class Details
 {
     public const LABELS = [
         'title' => 'Title', 'page_path' => 'Address', 'summary' => 'Summary',
-        'happened_on' => 'Trip date', 'categories' => 'Categories', 'peaks' => 'Peaks', 'cover' => 'Cover image', 'collection_values' => 'Trip fields', 'template_id' => 'Template',
+        'happened_on' => 'Trip date', 'categories' => 'Categories', 'peaks' => 'Peaks', 'cover' => 'Cover image', 'collection_values' => 'Trip fields', 'seo' => 'Search and sharing', 'template_id' => 'Template',
     ];
 
     public static function display(string $key, mixed $value): string
     {
         return match ($key) {
             'collection_values' => TripRecords::describe($value ?? []),
+            'seo' => PageMeta::describe($value),
             'peaks' => implode("\n", array_map(fn ($peak) => $peak['name'].', '.number_format($peak['elevation']), $value)),
             'categories' => implode(', ', array_map(fn ($slug) => SiteSettings::categories()[$slug] ?? $slug, $value)),
             'template_id' => Layout::templateLabel($value),

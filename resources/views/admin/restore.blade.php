@@ -5,13 +5,15 @@
     @if ($version->details === null)
         <p class="notice mt-4">This version saved only the content. The current draft details will be kept.</p>
     @endif
-    @unless ($post->isPage())
-        @if (array_key_exists('cover', $version->details ?? []))
-            <div class="mt-4">Cover image @include('admin.cover-value', ['cover' => $version->details['cover']])</div>
-        @elseif ($version->details !== null)
-            <p class="mt-4">This version predates covers. The current draft cover will be kept.</p>
-        @endif
-    @endunless
+    @if (array_key_exists('cover', $version->details ?? []) && (! $post->isPage() || $version->details['cover']))
+        <div class="mt-4">{{ $post->isPage() ? 'Share image' : 'Cover image' }} @include('admin.cover-value', ['cover' => $version->details['cover'], 'crop' => ! $post->isPage()])</div>
+    @elseif ($version->details !== null && ! $post->isPage())
+        <p class="mt-4">This version predates covers. The current draft cover will be kept.</p>
+    @endif
+    @if ($version->details['seo'] ?? null)
+        <p class="mt-4 font-medium">Search and sharing</p>
+        <p class="whitespace-pre-line">{{ \App\View\PageMeta::describe($version->details['seo']) }}</p>
+    @endif
     @if ($errors->any())<p class="notice notice-error mt-4" role="alert">{{ $errors->first() }}</p>@endif
     <form class="mt-5" method="POST" action="{{ route('admin.posts.versions.restore', [$post, $version]) }}">
         @csrf

@@ -4,7 +4,8 @@ namespace App\Http\Requests;
 
 use App\Layouts\Layout;
 use App\Models\SiteSettings;
-use App\Models\Upload;
+use App\View\PageMeta;
+use App\View\TripCover;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -22,10 +23,9 @@ class SavePostRequest extends FormRequest
             'happened_on' => ['required', 'date_format:Y-m-d'],
             'categories' => ['required', 'array'],
             'categories.*' => ['string', 'distinct', Rule::in(array_keys(SiteSettings::categories()))],
-            'cover' => [$this->isMethod('POST') ? 'prohibited' : 'sometimes', 'nullable', 'array:key,alt,focus'],
-            'cover.key' => ['required_with:cover', 'string', 'regex:/^'.Upload::KEY_PATTERN.'$/D'],
-            'cover.alt' => ['nullable', 'string', 'max:500'],
-            'cover.focus' => ['required_with:cover', Rule::in(['start', 'center', 'end'])],
+            ...TripCover::rules($this->isMethod('POST')),
+            'seo' => [$this->isMethod('POST') ? 'prohibited' : 'sometimes', 'nullable', 'array:title,description,site_name,hidden,tags'],
+            ...PageMeta::rules('seo', 150, 500),
             'schema_revision' => ['sometimes', 'integer', 'min:1'],
             'complete' => ['required_with:schema_revision', 'in:1'],
             'extra' => ['sometimes', 'array', 'max:60'],
