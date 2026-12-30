@@ -13,6 +13,12 @@ space and finish pending disk deletions first. Repair missing originals or inter
 copies before retrying. Keep the original files and a tested backup of the whole
 installation for recovery. There is no single-site rollback migration.
 
+Each site starts with the default template and empty Trips and Peaks
+collections. There is one editor permission and one content language per site.
+If the original site has existing stories, inventory their free-text peak
+names separately before adopting references. Legacy stories keep their old
+editor and routes. No automatic name matching or conversion runs.
+
 ## Add a site
 
 Provision DNS, TLS, trusted proxies and the callback first. Serve the same application
