@@ -74,6 +74,6 @@ class CollectionOptionTest extends TestCase
         unset($draft['fields'][1]['default']);
         $draft['fields'][1]['choices'] = 'East';
         $this->put($base.'/fields', ['revision' => 4, 'complete' => 1] + $draft)->assertSessionHasErrors('fields');
-        $this->assertSame(4,$schema->refresh()->revision);
+        $this->assertSame(4, $schema->refresh()->revision);
     }
 }

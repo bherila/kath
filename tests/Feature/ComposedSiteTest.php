@@ -76,7 +76,7 @@ class ComposedSiteTest extends TestCase
         }
         $this->get('/peaks/pine')->assertStatus(301)->assertHeader('Location', '/guide');
         $this->get('/peaks/cedar')->assertOk()->assertSee('Cedar');
-        $this->assertSame('Pine',$item->fresh()->draft['values']['title']);
-        $this->assertSame(3,$item->fresh()->revision);
+        $this->assertSame('Pine', $item->fresh()->draft['values']['title']);
+        $this->assertSame(3, $item->fresh()->revision);
     }
 }
