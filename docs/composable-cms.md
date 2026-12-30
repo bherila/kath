@@ -7,29 +7,40 @@ invitation can appear in both the footer and individual pages.
 
 ## Editing in context
 
-1. Open a page. Selecting a shared instance shows its name and **Edit component**.
-   Follow the breadcrumb from page to template to header to navbar. Going back
-   preserves unsaved work and returns to the same context.
-2. Edit links right there. Internal links keep their target IDs and resolve
-   current routes. External links keep URLs. Provide an ordered keyboard-accessible
-   alternative to dragging and a mobile preview.
-3. A change belongs to the selected definition. Show **Used on** with a count,
-   links to affected pages and layouts, and representative previews. One navbar
-   shared through multiple headers should count each affected page once.
-4. Saving a component creates a draft. Publishing a page never implicitly
-   publishes a shared draft. Publishing the component advances its live revision
-   everywhere, including existing pages, without copying HTML into each page.
-   Recheck conflicts and dependencies before committing. Resolve and cache by
-   site, definition ID and publication revision. Restoring creates a new draft.
-5. Removing an instance changes only its parent. Archive definitions only after
-   replacing published uses. Reject recursive composition, including indirect
-   loops. A broken draft can be repaired but cannot go live.
+1. In page or post details, choose **Page template**. **Edit template** and the
+   component shortcuts follow your selection immediately. For example, open
+   **Edit Header**, then **Edit shared component** beside Navigation. In the
+   visual editor, select a shared block to see its own edit link. Each opens
+   another tab. Switch back to resume the original form at the same spot.
+   Save before closing or refreshing a tab. Design edits have no autosave.
+2. In **Design**, create a template or shared component. Use **Add element**,
+   choose the element type, then move it with the up and down buttons.
+   Templates need exactly one **Page content** slot. A component can contain
+   another published component, provided the nesting does not loop. Removing
+   an instance changes only the design you are editing.
+3. Choose **Save draft and preview**. Compare the saved design with the
+   published version at **Full width** and **Phone**. This is a width preview
+   with a page-content placeholder and published child components. It does
+   not simulate a device or combine drafts from other tabs. After publishing
+   a child, save your work and refresh the parent to see the change.
+4. For **Main links** or **Footer links**, open **Edit navigation links**.
+   Choose a page to follow its address changes or enter an external HTTPS
+   address. Use the arrows to reorder links, then check **Phone** in the
+   menu preview. **Publish menus** updates both menus across the site
+   immediately, independent of design drafts. Publish or discard menu changes
+   before editing a design in the same tab. Save design edits first or open
+   menus in another tab.
+5. Check **Where it appears** for parent designs, published posts and pages,
+   and site-wide uses. A page counts once even if it reuses a component.
+   **Publish** updates every live use of this design. Publishing a page
+   leaves its shared drafts private. If the affected designs or pages changed
+   during review, review again before publishing.
+6. For an earlier version, use **Restore to draft** and review it before
+   publishing. Replace live uses before archiving a component or template.
+   Drafts with an archived dependency need a replacement before publication.
 
-Keep editor navigation, authentication and privacy controls available even when
-a public template omits navigation. Support light, dark and system preference.
-Use the shared Blade and React component library's accent tokens, preserve custom
-site colors and keep the editor shell legible while previewing another theme.
-Test contrast, keyboard focus, reduced motion and phone layouts in both themes.
+The editor keeps its own navigation and theme switch even when the public
+layout omits them. Open **Design** → **Theme colors** to adjust the site palette.
 
 ## Collections
 

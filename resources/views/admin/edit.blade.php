@@ -235,6 +235,7 @@
                 } else {
                     const input = undo.form.elements.namedItem(key === 'peaks' ? 'peaks_text' : key);
                     input.value = value ?? '';
+                    if (key === 'template_id') input.dispatchEvent(new Event('change'));
                     input.focus();
                 }
             });
