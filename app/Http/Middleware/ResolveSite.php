@@ -16,6 +16,9 @@ final class ResolveSite
 {
     public function handle(Request $request, Closure $next): Response
     {
+        if (count($request->headers->all('host')) !== 1 || ! $request->header('host')) {
+            return $this->unknown();
+        }
         try {
             $host = Site::normalize($request->getHost());
             $site = Site::resolve($host);
