@@ -111,9 +111,9 @@
           { "value": "three", "label": "Three, equal" }
         ]
       },
-      "first": { "type": "slot", "label": "First column", "allow": ["Markdown", "Photo", "Gallery", "File", "Track", "TripFacts", "LatestPosts", "FeaturedTrips", "CategoryPosts", "RelatedPosts"] },
-      "second": { "type": "slot", "label": "Second column", "allow": ["Markdown", "Photo", "Gallery", "File", "Track", "TripFacts", "LatestPosts", "FeaturedTrips", "CategoryPosts", "RelatedPosts"] },
-      "third": { "type": "slot", "label": "Third column", "allow": ["Markdown", "Photo", "Gallery", "File", "Track", "TripFacts", "LatestPosts", "FeaturedTrips", "CategoryPosts", "RelatedPosts"] }
+      "first": { "type": "slot", "label": "First column", "allow": ["Markdown", "Photo", "Gallery", "File", "Track", "TripFacts", "LatestPosts", "FeaturedTrips", "CategoryPosts", "RelatedPosts", "SharedPart"] },
+      "second": { "type": "slot", "label": "Second column", "allow": ["Markdown", "Photo", "Gallery", "File", "Track", "TripFacts", "LatestPosts", "FeaturedTrips", "CategoryPosts", "RelatedPosts", "SharedPart"] },
+      "third": { "type": "slot", "label": "Third column", "allow": ["Markdown", "Photo", "Gallery", "File", "Track", "TripFacts", "LatestPosts", "FeaturedTrips", "CategoryPosts", "RelatedPosts", "SharedPart"] }
     }
   },
   "Section": {
@@ -135,7 +135,7 @@
           { "value": "wide", "label": "Wide" }
         ]
       },
-      "content": { "type": "slot", "label": "Content", "allow": ["Markdown", "Photo", "Gallery", "Columns", "File", "Track", "TripFacts", "LatestPosts", "FeaturedTrips", "CategoryPosts", "RelatedPosts"] }
+      "content": { "type": "slot", "label": "Content", "allow": ["Markdown", "Photo", "Gallery", "Columns", "File", "Track", "TripFacts", "LatestPosts", "FeaturedTrips", "CategoryPosts", "RelatedPosts", "SharedPart"] }
     }
   },
   "TripFacts": {
@@ -145,6 +145,12 @@
       "distance": { "type": "number", "label": "Distance (miles)", "min": 0, "max": 10000, "step": 0.1 },
       "gain": { "type": "number", "label": "Elevation gain (feet)", "min": 0, "max": 500000, "step": 1 },
       "time": { "type": "text", "label": "Time taken", "max": 100 }
+    }
+  },
+  "SharedPart": {
+    "label": "Shared component",
+    "fields": {
+      "component": { "type": "component", "label": "Component" }
     }
   },
   "LatestPosts": {

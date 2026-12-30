@@ -45,6 +45,9 @@ class DetailController extends Controller
         if ($request instanceof SavePostRequest && array_key_exists('cover', $details)) {
             $details['cover'] = TripCover::fromInput($details['cover']);
         }
+        if (isset($details['template_id'])) {
+            $details['template_id'] = (int) $details['template_id'];
+        }
         foreach ($post->draftCopy()->details() as $key => $value) {
             if (in_array($key, $request->array('keep_saved'), true)) {
                 $details[$key] = $value;

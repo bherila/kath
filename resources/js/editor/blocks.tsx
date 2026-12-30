@@ -5,6 +5,7 @@ import ReactMarkdown, { defaultUrlTransform } from 'react-markdown';
 import { showTrack } from '../track/showTrack';
 import { formatFeet, formatMiles } from '../track/track';
 import { type BlockType, buildFields, defaultProps, definitions } from './fields';
+import { SharedPart } from './SharedPart';
 import { tripRenderers } from './TripLists';
 import type { GalleryItem } from './UploadFields';
 import { type Attachment, formatSize, type Photo as PhotoValue, type Track as TrackValue, type TrackVersion } from './uploads';
@@ -331,7 +332,7 @@ function Page({ children, puck }: PageProps) {
   return <div className={puck.isEditing ? 'post-body is-editing' : 'post-body'}>{children}</div>;
 }
 
-const renderers = { Markdown, Photo, Gallery, File, Track, Columns, Section, TripFacts, ...tripRenderers } satisfies Record<BlockType, unknown>;
+const renderers = { Markdown, Photo, Gallery, File, Track, Columns, Section, TripFacts, SharedPart, ...tripRenderers } satisfies Record<BlockType, unknown>;
 
 export const config = {
   components: Object.fromEntries(

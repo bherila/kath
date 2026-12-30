@@ -32,6 +32,7 @@ final class BlockHtml
         }
 
         $config = $config->allowAttribute('data-trip-list', ['div']);
+        $config = $config->allowAttribute('data-shared-part', ['div']);
         $config = $config->allowAttribute('data-track', ['div'])->withAttributeSanitizer(new OwnTrackKeys);
 
         return (new HtmlSanitizer($config))->sanitize($html);

@@ -5,6 +5,7 @@
         'revision' => $post->draft_revision,
         'saveUrl' => route('admin.posts.draft', $post, false),
         'previewUrl' => $previewPath.'?draft=1',
+        'layout'=>\App\Layouts\Layout::editor($post),
         'tripLists' => \App\Blocks\TripLists::editor($post),
         'targets' => \App\Blocks\PageLinks::choices(),
         'reviewUrl' => route('admin.posts.review', $post, false),
@@ -21,12 +22,13 @@
     ];
 @endphp
 <!DOCTYPE html>
-<html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
+<html data-accent="{{ \App\Models\SiteSettings::read()['palette'] === 'custom' ? 'forest' : \App\Models\SiteSettings::read()['palette'] }}" lang="{{ str_replace('_', '-', app()->getLocale()) }}">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="robots" content="noindex">
     <title>Editing {{ $post->title }} · {{ \App\Models\SiteSettings::read()['name'] }}</title>
+    @include('partials.theme')
     @viteReactRefresh
     @vite(['resources/css/app.css', 'resources/js/editor/main.tsx'])
     @include('partials.accents')

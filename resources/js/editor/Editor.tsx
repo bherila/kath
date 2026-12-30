@@ -5,6 +5,7 @@ import { config } from './blocks';
 import { DraftSaver, type SaveState } from './DraftSaver';
 import { type PageTarget, Targets } from './PageLinks';
 import { sendDraft } from './sendDraft';
+import { type LayoutSettings, SharedContext } from './SharedPart';
 import { signStyles } from './signStyles';
 import { toHtml } from './toHtml';
 import { TripContext, type TripSettings } from './TripLists';
@@ -22,6 +23,7 @@ export interface EditorSettings {
   uploads: UploadSettings;
   targets: PageTarget[];
   tripLists: TripSettings;
+  layout: LayoutSettings;
 }
 
 const PHASE_TEXT: Record<SaveState['phase'], string> = {
@@ -77,6 +79,8 @@ export function Editor({ settings, nonce }: EditorProps) {
       iframe: ({ children, document: canvas }: CanvasProps) => {
         if (canvas) {
           signStyles(canvas, nonce);
+          canvas.documentElement.classList.toggle('dark', document.documentElement.classList.contains('dark'));
+          canvas.documentElement.dataset.accent = document.documentElement.dataset.accent ?? 'forest';
         }
         return <>{children}</>;
       },
@@ -88,7 +92,9 @@ export function Editor({ settings, nonce }: EditorProps) {
   return (
     <Targets.Provider value={settings.targets}>
       <TripContext.Provider value={settings.tripLists}>
-        <Puck config={config} data={data} onChange={onChange} overrides={overrides} viewports={VIEWPORTS} headerTitle={settings.title} />
+        <SharedContext.Provider value={settings.layout}>
+          <Puck config={config} data={data} onChange={onChange} overrides={overrides} viewports={VIEWPORTS} headerTitle={settings.title} />
+        </SharedContext.Provider>
       </TripContext.Provider>
     </Targets.Provider>
   );
@@ -145,6 +151,9 @@ function HeaderActions({ saver, settings }: HeaderActionsProps) {
       <span role="status" className={hasProblem ? 'editor-problem' : 'editor-status'}>
         {message || (uploading && !hasProblem ? 'Uploading…' : PHASE_TEXT[phase])}
       </span>
+      <a href={settings.layout.template} className="button-quiet" target="_blank" rel="noopener">
+        Edit template ↗
+      </a>
       <a href={settings.detailsUrl} className="button-quiet">
         Details
       </a>

@@ -12,13 +12,18 @@ final class MenuController
 {
     public function index(): View
     {
+        return view('admin.menus', $this->editorData());
+    }
+
+    public function editorData(): array
+    {
         $record = SiteMenu::query()->firstOrFail();
         $choices = array_values(array_filter(PageLinks::choices(), fn ($entry) => $entry['published']));
         if (! in_array('home', array_column($choices, 'id'), true)) {
             array_unshift($choices, ['id' => 'home', 'title' => 'Site home', 'path' => '/']);
         }
 
-        return view('admin.menus', ['menus' => $record->lists(), 'revision' => $record->revision, 'choices' => $choices]);
+        return ['menus' => $record->lists(), 'revision' => $record->revision, 'choices' => $choices];
     }
 
     public function update(PublishMenusRequest $request): JsonResponse

@@ -56,3 +56,28 @@
 .trip-picks button:enabled:hover {
   text-decoration: underline;
 }
+
+/* Keep the editor tools and the page canvas on the same palette in either theme. */
+:root {
+  --puck-color-surface: var(--card);
+  --puck-color-surface-muted: var(--muted);
+  --puck-color-surface-subtle: var(--background);
+  --puck-color-surface-inverse: var(--foreground);
+  --puck-color-border: var(--border);
+  --puck-color-border-muted: var(--border);
+  --puck-color-border-hover: var(--field);
+  --puck-color-text: var(--foreground);
+  --puck-color-text-inverse: var(--background);
+  --puck-color-text-secondary: var(--foreground);
+  --puck-color-text-muted: var(--muted-foreground);
+  --puck-color-text-subtle: var(--muted-foreground);
+  --puck-color-interactive: var(--primary);
+  --puck-color-interactive-hover: var(--ui-heading);
+  --puck-color-interactive-active: var(--ui-title);
+  --puck-color-interactive-subtle: var(--ui-selected);
+  --puck-color-interactive-soft: var(--ui-tint);
+  --puck-color-interactive-soft-hover: var(--ui-selected);
+  --puck-color-interactive-neutral-hover: var(--muted);
+  --puck-color-focus-ring: var(--primary);
+  --puck-color-selection-border: var(--primary);
+}

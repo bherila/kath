@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Blocks\PageLinks;
 use App\Collections\TripRecords;
+use App\Layouts\Layout;
 use App\Models\Concerns\BelongsToSite;
 use App\Rules\PagePath;
 use App\Uploads\MediaUsage;
@@ -28,7 +29,7 @@ class Post extends Model
     /** @use HasFactory<PostFactory> */
     use HasFactory;
 
-    protected $fillable = ['title', 'summary', 'happened_on', 'categories', 'peaks'];
+    protected $fillable = ['title', 'summary', 'happened_on', 'categories', 'peaks', 'template_id'];
 
     protected static function booted(): void
     {
@@ -139,7 +140,7 @@ class Post extends Model
     /** Only these public properties are versioned. The blog slug and content ID never change. */
     public function details(): array
     {
-        $common = ['title' => $this->title, 'summary' => $this->summary];
+        $common = ['title' => $this->title, 'summary' => $this->summary, 'template_id' => $this->template_id];
 
         return $common + ($this->isPage() ? ['page_path' => $this->page_path] : [
             'happened_on' => $this->happened_on->toDateString(),
@@ -224,6 +225,7 @@ class Post extends Model
                 }
                 MediaUsage::hold($post->draft, $post->draft_html, $details['cover'] ?? null);
                 TripRecords::sync($post, $user, true);
+                $sharedParts = Layout::publish($details['template_id'], $post->draft ?? []);
                 PageLinks::publish($post, $post->draft ?? [], $post->draft_html);
                 if ($post->isPublished() && $post->hasUnpublishedChanges()) {
                     $post->preserveLiveVersion();
@@ -233,6 +235,7 @@ class Post extends Model
                 }
                 $post->forceFill($details + [
                     'draft_details' => null,
+                    'published_parts' => $sharedParts,
                     'html' => $post->draft_html,
                     'published_revision' => $post->draft_revision,
                     'published_at' => $post->published_at ?? now(),
@@ -440,6 +443,8 @@ class Post extends Model
             'peaks' => 'array',
             'cover' => 'array',
             'collection_values' => 'array',
+            'template_id' => 'integer',
+            'published_parts' => 'array',
             'published_at' => 'datetime',
             'draft' => 'array',
             'draft_details' => 'array',

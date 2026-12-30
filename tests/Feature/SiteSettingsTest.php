@@ -158,4 +158,16 @@ class SiteSettingsTest extends TestCase
         $this->put('/admin/settings', $data)->assertSessionHasNoErrors();
         $this->putJson('/admin/menus', ['revision' => 2, 'header' => [$entry], 'footer' => []])->assertUnprocessable();
     }
+
+    public function test_palette_applies_to_public_and_editor_surfaces_with_legacy_colors_preserved(): void
+    {
+        $trip = Post::factory()->create();
+        $this->actingAs($this->editor);
+        $this->put('/admin/settings', ['palette' => 'invented'] + $this->changes())->assertSessionHasErrors('palette');
+        $this->put('/admin/settings', ['palette' => 'plum'] + $this->changes())->assertSessionHasNoErrors();
+        foreach (['/', '/admin/settings', route('admin.posts.editor', $trip)] as $path) {
+            $this->get($path)->assertOk()->assertSee('data-accent="plum"', false)->assertSee('prefers-color-scheme: dark')->assertSee('--primary: var(--ui-heading)', false);
+        }
+        $this->assertSame('#144933', SiteSettings::read()['accent_light']);
+    }
 }

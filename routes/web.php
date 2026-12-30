@@ -43,6 +43,7 @@ Route::post('/logout', [SignInController::class, 'logout'])->name('logout');
 Route::prefix('admin')->name('admin.')->middleware(['auth', 'can:edit-site'])->group(function (): void {
     Route::redirect('/', '/admin/posts');
     require __DIR__.'/collections.php';
+    require __DIR__.'/components.php';
     Route::get('/settings', [SettingsController::class, 'index'])->name('settings.index');
     Route::put('/settings', [SettingsController::class, 'update'])->name('settings.update');
     Route::get('/analytics', AnalyticsController::class)->name('analytics.index');
