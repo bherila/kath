@@ -13,6 +13,7 @@ use App\View\TripCover;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Response;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 class DetailController extends Controller
@@ -21,7 +22,7 @@ class DetailController extends Controller
     {
         abort_if($post->isPage(), 404);
 
-        return $this->save($request, $post);
+        return DB::transaction(fn () => $this->save($request, $post), 3);
     }
 
     public function page(SavePageRequest $request, Post $post): RedirectResponse|Response
@@ -33,7 +34,7 @@ class DetailController extends Controller
 
     private function save(SavePageRequest|SavePostRequest $request, Post $post): RedirectResponse|Response
     {
-        $details = $request->safe()->except(['revision', 'schema_revision', 'extra']);
+        $details = $request->safe()->except(['revision', 'schema_revision', 'complete', 'extra']);
         if ($request instanceof SavePostRequest && $post->collection_values !== null) {
             if ($request->filled('peaks_text')) {
                 throw ValidationException::withMessages(['peaks' => 'Choose peaks from the collection.']);

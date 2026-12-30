@@ -44,7 +44,8 @@ final class TripRecords
 
     public static function submitted(array $data): array
     {
-        $schema = self::trips();
+        Site::query()->lockForUpdate()->findOrFail(Site::currentId());
+        $schema = CmsCollection::where('system_key', 'trips')->lockForUpdate()->sole();
         if ((int) $data['schema_revision'] !== $schema->published_revision) {
             throw ValidationException::withMessages(['extra' => 'Trip fields changed. Review the new fields before saving.']);
         }

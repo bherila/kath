@@ -104,7 +104,7 @@
                     @if (!$post->exists || $post->collection_values !== null)
                         @php($schema=\App\Collections\TripRecords::trips())
                         @php($fields=\App\Collections\TripRecords::fields($schema))
-                        <input type="hidden" name="schema_revision" value="{{ $schema->published_revision }}">
+                        <input type="hidden" name="schema_revision" value="{{ (int) old('schema_revision', $schema->published_revision) }}">
                         @include('admin.collections.inputs', ['fields'=>$fields, 'values'=>$post->collection_values ?? \App\Collections\FieldValues::defaults($fields),'prefix'=>'extra'])
                         <a class="link inline-flex min-h-11 items-center" target="_blank" rel="noopener" href="{{ route('admin.collections.items', collect($fields)->firstWhere('id','peaks')['collection_id']) }}">Manage peaks in Collections ↗</a>
                         @if ($post->exists && $post->isPublished() && $post->collection_values !== $live->collection_values)
@@ -129,6 +129,7 @@
                             <button class="button">Continue to the editor</button>
                         @endif
                     </div>
+                    @if (! $post->isPage())<input type="hidden" name="complete" value="1">@endif
                 </form>
 
                 @if ($post->exists)

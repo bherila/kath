@@ -46,6 +46,7 @@
                 <button class="button">Save draft</button>
                 <a class="link" href="{{ route('admin.posts.edit', $post) }}">Use the saved draft</a>
             </div>
-        </form>
+            @if (! $post->isPage())<input type="hidden" name="complete" value="1">@endif
+                </form>
     </div>
 @endsection

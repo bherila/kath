@@ -26,7 +26,7 @@ class PostController extends Controller
     public function store(SavePostRequest $request): RedirectResponse
     {
         $post = DB::transaction(function () use ($request): Post {
-            $post = new Post($request->safe()->except(['schema_revision', 'extra']));
+            $post = new Post($request->safe()->except(['schema_revision', 'complete', 'extra']));
             if (! $request->filled('peaks_text')) {
                 $post->collection_values = $request->has('schema_revision') ? TripRecords::submitted($request->validated()) : [];
             }
