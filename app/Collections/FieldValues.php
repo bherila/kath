@@ -17,6 +17,12 @@ final class FieldValues
         return $value === null || $value === '' || $value === [];
     }
 
+    /** Defaults prefill new records. They never implicitly rewrite previously blank values. */
+    public static function defaults(array $fields): array
+    {
+        return array_column($fields, 'default', 'id');
+    }
+
     public static function fromForm(array $fields, array $input): array
     {
         foreach ($fields as $field) {

@@ -101,12 +101,26 @@
                 <input class="field min-h-11" aria-label="{{ $field['label'] }}" name="{{ $name }}" type="{{ $type === 'datetime' ? 'datetime-local' : $type }}"
                     value="{{ $scalar }}" @if ($type==='number') step="any" @endif @if ($id==='title') required maxlength="150" @elseif ($type==='text') maxlength="500" @endif>
         @endswitch
+        @if (isset($field['default']) && $scalar === '')
+            <button type="button" class="link min-h-11 text-sm wrap-anywhere" data-field-default="{{ \App\Collections\Choices::scalar($field['default']) }}">
+                Use default · {{ is_bool($field['default']) ? ($field['default'] ? 'Yes' : 'No') : Str::limit((string)$field['default'],60) }}
+            </button>
+        @endif
         @error($prefix.'.'.$id)<p class="field-error">{{ $message }}</p>@enderror
     </fieldset>
 @endforeach
 @once
     <script @cspNonce>
         document.addEventListener('click', event => {
+            const apply = event.target.closest('[data-field-default]');
+            if (apply) {
+                const input = apply.closest('fieldset').querySelector('input, textarea, select');
+                input.value = apply.dataset.fieldDefault;
+                input.dispatchEvent(new Event('input', { bubbles: true }));
+                input.dispatchEvent(new Event('change', { bubbles: true }));
+                input.focus();
+                return;
+            }
             const add = event.target.closest('[data-add-image]');
             if (add) {
                 const library = add.closest('[data-library]');

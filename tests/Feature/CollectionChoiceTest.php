@@ -10,6 +10,7 @@ use App\Models\Post;
 use App\Models\User;
 use Dom\HTMLDocument;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
@@ -90,7 +91,30 @@ class CollectionChoiceTest extends TestCase
         $this->get(route('admin.posts.edit', $post))->assertDontSee('Reference guide');
         $this->catalog->publish($guide, 1, $this->editor);
         $this->get(route('admin.posts.edit', $post))->assertSee('Reference guide')->assertSee(route('admin.collections.items.edit', [$schema, $guide]))->assertDontSee('Delete this post');
-        $this->catalog->withdraw($guide,2,$this->editor);
-        $this->get(route('admin.posts.edit',$post))->assertDontSee('Reference guide')->assertSee('Delete this post');
+        $this->catalog->withdraw($guide, 2, $this->editor);
+        $this->get(route('admin.posts.edit', $post))->assertDontSee('Reference guide')->assertSee('Delete this post');
+    }
+
+    public function test_false_and_zero_defaults_prefill_new_forms_and_are_opt_in_for_existing_data(): void
+    {
+        $old = $this->mountain(14111);
+        $draft = $this->peaks->draft;
+        $draft['fields'][] = ['type' => 'boolean', 'label' => 'Permit needed', 'default' => false];
+        $draft['fields'][] = ['type' => 'number', 'label' => 'Fee', 'default' => 0];
+        $schema = $this->catalog->saveCollection($this->peaks, $draft, 1, $this->editor);
+        $this->catalog->publish($schema, 2, $this->editor);
+        [,,$permit,$cost] = array_column($schema->live['fields'], 'id');
+        $new = HTMLDocument::createFromString($this->get(route('admin.collections.items.create', $schema))->assertOk()->getContent(), LIBXML_NOERROR, 'UTF-8');
+        $this->assertSame('0', $new->querySelector('select[name="values['.$permit.']"] option[selected]')?->getAttribute('value'));
+        $this->assertSame('0', $new->querySelector('input[name="values['.$cost.']"]')?->getAttribute('value'));
+        $edit = HTMLDocument::createFromString($this->get(route('admin.collections.items.edit', [$schema, $old]))->assertOk()->assertSee('Use default')->getContent(), LIBXML_NOERROR, 'UTF-8');
+        $this->assertSame('', $edit->querySelector('input[name="values['.$cost.']"]')?->getAttribute('value'));
+        $this->assertArrayNotHasKey($cost, $old->refresh()->draft['values']);
+        $preview = $this->post(route('admin.collections.import.preview', $schema), [
+            'file' => UploadedFile::fake()->createWithContent('new.csv', "Name,Elevation\nOther,14200"),
+        ])->assertOk();
+        $values = $preview->viewData('plan')[0]['draft']['values'];
+        $this->assertFalse($values[$permit]);
+        $this->assertSame(0, $values[$cost]);
     }
 }
