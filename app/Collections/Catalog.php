@@ -53,7 +53,7 @@ final class Catalog
         }, 3);
     }
 
-    private function itemDraft(CmsCollection $collection, array $draft, bool $publishing): array
+    public function itemDraft(CmsCollection $collection, array $draft, bool $publishing): array
     {
         if (! $collection->live || $collection->archived_at) {
             Fields::error('Publish the collection fields first.');
@@ -232,7 +232,7 @@ final class Catalog
                     'item_id' => $field['type'] === 'reference' ? $target : null, 'post_id' => $field['type'] !== 'reference' ? $target : null];
             }
         }
-        foreach (array_chunk($rows,150) as $chunk) {
+        foreach (array_chunk($rows, 150) as $chunk) {
             DB::table('cms_references')->insert($chunk);
         }
     }

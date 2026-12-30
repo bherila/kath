@@ -1,0 +1,58 @@
+# Collections
+
+Open **Collections** to define a set of reusable items. Create a collection,
+give its fields labels and publish the fields before adding items. The name
+field is required. You can change its label without breaking any saved values.
+An item belongs to one collection. To show related items, add **Another
+collection** and choose its destination. Select **Allow several** for a list.
+
+## Editing and publication
+
+- The **Fields** tab shows where fields have values. Reorder fields with the
+  arrow buttons. A field's unit is displayed with the number. Enter choice
+  labels one per line. Defaults prefill new forms and leave existing items alone.
+- Save fields as a draft and check the comparison before publishing. If you
+  need a new required field on an existing collection, publish it as optional
+  first, fill it on every published item, then require it.
+- The **Items** tab lets you search by name and filter by status. Existing
+  items use the current *published* fields. Save an incomplete item with a
+  name as a draft. Review both versions and publish when ready. Required
+  values, links, related items and uploads are checked at publication.
+- Use **Review & history** to restore an earlier revision as a draft. Review
+  the result before publishing. Old versions retain their original definitions.
+  If a field they depend on is gone, restore the corresponding fields first.
+- Withdrawing an item takes it offline. Archiving also moves it out of the
+  active list. To recover it, filter by **Archived** and restore a version.
+  Published references must be removed before withdrawal. Draft links to
+  missing items block publication. Archiving a collection requires archiving
+  its items and removing incoming collection relationships first.
+- Built-in collections and their required structural fields are protected.
+  Trips use their existing post editor and version history.
+
+## Moving data
+
+**Import & export** operates on active items, including private drafts.
+Store downloads privately. JSON preserves exact field types. CSV works well
+for simple values and uses JSON in cells for media, links and lists. Cells
+beginning with spreadsheet operators are prefixed with an apostrophe. Open
+CSV files as text to avoid converting long numbers and dates.
+
+For a first import, use a UTF-8 CSV file with field labels in the first row.
+For example, a collection with Name, Price and Notes fields can take this file.
+
+```csv
+Name,Price,Notes
+East shelter,0,No reservation needed
+West cabin,22.50,Reserve ahead
+```
+
+To update existing items, edit a fresh export. Keep its site, collection,
+published schema version, item IDs and item revisions. Missing columns preserve
+existing values. An empty cell clears a value. For a new row, omit both the
+item ID and revision. A matching name alone never updates another record.
+
+Import up to 200 rows and 2 MB per preview. Expand each changed row to
+compare it with the current draft. Confirm the preview within ten minutes
+to save the whole batch as drafts. No publication or deletion is automatic.
+If the schema or an item changed, create a new preview. Trips can be exported
+but must be created and updated through the trip editor.
