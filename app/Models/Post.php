@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Blocks\CollectionLists;
 use App\Blocks\PageLinks;
 use App\Collections\TripRecords;
 use App\Layouts\Layout;
@@ -78,6 +79,7 @@ class Post extends Model
                 throw ValidationException::withMessages(['links' => 'Remove the published links shown below before taking this content offline.']);
             }
             TripRecords::retire($target, $delete);
+            CollectionLists::publish($target, []);
             PageLinks::clear($target);
             if ($delete) {
                 $target->delete();
@@ -225,6 +227,7 @@ class Post extends Model
                 }
                 MediaUsage::hold($post->draft, $post->draft_html, $details['cover'] ?? null);
                 TripRecords::sync($post, $user, true);
+                CollectionLists::publish($post, $post->draft ?? []);
                 $sharedParts = Layout::publish($details['template_id'], $post->draft ?? []);
                 PageLinks::publish($post, $post->draft ?? [], $post->draft_html);
                 if ($post->isPublished() && $post->hasUnpublishedChanges()) {

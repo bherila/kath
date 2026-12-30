@@ -1,6 +1,7 @@
 import type { Field } from '@puckeditor/core';
 
 import blocks from './blocks.json';
+import { CollectionField } from './CollectionList';
 import { MarkdownField } from './PageLinks';
 import { SharedField } from './SharedPart';
 import { CategoryField, FeaturedField } from './TripLists';
@@ -41,7 +42,7 @@ interface UploadDefinition {
 const uploadFields = { photo: PhotoField, photos: PhotosField, file: FileField, track: TrackField };
 
 interface TripDefinition {
-  type: 'category' | 'trips' | 'component';
+  type: 'category' | 'trips' | 'component' | 'collection';
   label: string;
   max?: number;
 }
@@ -60,6 +61,9 @@ export const definitions = blocks as unknown as Record<BlockType, BlockDefinitio
 export function buildFields({ fields }: BlockDefinition): Record<string, Field> {
   return Object.fromEntries(
     Object.entries(fields).map(([name, field]) => {
+      if (field.type === 'collection') {
+        return [name, { ...field, type: 'custom', key: field.type, render: CollectionField } as unknown as Field];
+      }
       if (field.type === 'component') {
         return [name, { ...field, type: 'custom', key: field.type, render: SharedField } as unknown as Field];
       }

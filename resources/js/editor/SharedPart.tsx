@@ -3,6 +3,7 @@ import { createContext, useContext } from 'react';
 
 export interface LayoutSettings {
   template: string;
+  collections?: { id: string; title: string; url: string }[];
   components: { id: string; name: string; summary: string; edit: string }[];
 }
 
