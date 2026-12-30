@@ -20,7 +20,7 @@ final class SiteUpgradeTest extends TestCase
         config(['database.connections.upgrade' => ['driver' => 'sqlite', 'database' => ':memory:', 'foreign_key_constraints' => true]]);
         DB::setDefaultConnection('upgrade');
         Schema::clearResolvedInstance('db.schema');
-        $this->assertDatabaseIsSafeSqlite();
+        $this->assertDatabaseIsSafe();
         foreach (glob(database_path('migrations/*.php')) as $path) {
             if (basename($path) >= '2027_01_10') {
                 break;

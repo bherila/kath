@@ -4,6 +4,7 @@
 |---|---|---|
 | `ci.yml` | Pull requests, or manually | Build, lint, type-check and tests |
 | `deploy.yml` | Pushes to `main` or manual dispatch | Deploy this site to production |
+| `mariadb.yml` | Called by the two above | Run the PHP tests on MariaDB |
 | `deploy-event.yml` | Manually | Deploy the separate Event gallery (see the main [README](../../README.md#deploying-the-event-gallery)) |
 
 The rest of this page covers `deploy.yml`.

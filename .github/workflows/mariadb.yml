@@ -1,0 +1,59 @@
+name: MariaDB tests
+
+# Called by ci.yml and deploy.yml. Runs beside their other checks, on its own runner.
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: MariaDB ${{ matrix.version }}
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        version: ['10.11', '11.4']
+
+    services:
+      mariadb:
+        image: mariadb:${{ matrix.version }}
+        # Throwaway values, repeated in phpunit.mariadb.xml and tests/SafeTestCase.php.
+        env:
+          MARIADB_RANDOM_ROOT_PASSWORD: '1'
+          MARIADB_DATABASE: kath_test
+          MARIADB_USER: kath_test
+          MARIADB_PASSWORD: kath_test
+        ports:
+          - 127.0.0.1:33306:3306
+        options: >-
+          --health-cmd "healthcheck.sh --connect --innodb_initialized"
+          --health-interval 2s
+          --health-timeout 5s
+          --health-retries 30
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Set up PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.5'
+          # SQLite is for SiteUpgradeTest, which keeps its own in-memory database.
+          extensions: dom, curl, libxml, mbstring, zip, pdo, pdo_mysql, sqlite, pdo_sqlite, bcmath, intl, gd, exif, iconv
+          coverage: none
+
+      - name: Cache Composer dependencies
+        uses: actions/cache@v6
+        with:
+          path: vendor
+          key: composer-${{ hashFiles('composer.lock') }}
+          restore-keys: composer-
+
+      - name: Install Composer
+        run: composer install --no-interaction --prefer-dist
+
+      - name: Run PHPUnit on MariaDB
+        run: vendor/bin/phpunit --configuration phpunit.mariadb.xml

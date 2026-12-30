@@ -12,7 +12,7 @@ Make the smallest coherent change that solves the problem. Include adjacent low-
 
 - **Stack**: Laravel 13 on PHP 8.5, React 19 + TypeScript, Vite, Tailwind CSS v4.
 - **Package manager**: pnpm — never use npm or npx directly.
-- **Database**: MariaDB in production; SQLite for local development and in-memory for tests. Tables: `users`, `posts`, `post_versions`, `uploads`, and `wedding_uploads`, which is kept for the retired wedding hub and is not used by any code.
+- **Database**: MariaDB in production; SQLite for local development. Tests use SQLite in memory, and run again on a disposable MariaDB in CI. Tables: `users`, `posts`, `post_versions`, `uploads`, and `wedding_uploads`, which is kept for the retired wedding hub and is not used by any code.
 - **Dependency management**: Composer (PHP) + pnpm (JS). Do not mix.
 - **Sign-in**: editors sign in at `id.bherila.net` through `bherila/auth-laravel`. `site.editors` (`SITE_EDITORS`) lists the account IDs allowed in; the `edit-site` gate guards `/admin`. Match people by account ID, never by email.
 - **Uploads**: files are on the `uploads` disk and served at `/media`, `/tracks` and `/files`, never linked from storage directly. Never store or serve an original photo: it may say where it was taken. The same goes for a GPX file: `app/Uploads/Track.php` hides its start and end, and nothing sent to readers may say how much is hidden.
@@ -48,7 +48,7 @@ composer test
 1. Never run `php artisan migrate` or `php artisan schema:dump` unless the user explicitly requests it.
 2. When explicitly requested, use SQLite only: `php artisan migrate --database=sqlite --no-interaction`.
 3. For schema dumps: `php artisan schema:dump --database=sqlite` — never use `--prune`.
-4. Tests must use SQLite in-memory. Do not configure tests to use any other driver.
+4. Tests may use only SQLite in memory or the disposable MariaDB in `phpunit.mariadb.xml`. Do not loosen the check in `tests/SafeTestCase.php` or point tests at any other database.
 
 ## Laravel conventions
 
