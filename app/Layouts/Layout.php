@@ -11,7 +11,7 @@ use Illuminate\Validation\ValidationException;
 
 final class Layout
 {
-    /** A public template always leaves the body, skip link and privacy controls under application control. */
+    /** A public template always leaves the body and skip link under application control. */
     public static function shell(?int $templateId = null): array
     {
         $parts = LayoutLibrary::all();

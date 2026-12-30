@@ -194,4 +194,43 @@ class LayoutLibraryTest extends TestCase
         $this->expectException(QueryException::class);
         $page->forceFill(['template_id' => $home->id])->save();
     }
+
+    public function test_privacy_choices_can_move_out_of_the_footer_and_appear_twice(): void
+    {
+        $this->actingAs($this->editor);
+        $footer = LayoutPart::where('code', 'footer')->sole();
+        $this->get('/')->assertSee('<summary class="cursor-pointer py-2 hover:underline">Privacy choices</summary>', false);
+        $this->save($footer, [['kind' => 'copyright'], ['kind' => 'privacy', 'open' => '0'], ['kind' => 'privacy', 'open' => '1']]);
+        self::assertSame([['kind' => 'copyright'], ['kind' => 'privacy'], ['kind' => 'privacy', 'open' => true]], $footer->draft);
+        $this->publish($footer);
+        $html = $this->get('/')->assertOk()->getContent();
+        self::assertSame(2, substr_count($html, 'data-privacy-choices '));
+        self::assertSame(1, substr_count($html, '<h2 class="text-xl font-semibold text-ui-heading">Privacy choices</h2>'));
+
+        $this->save($footer, [['kind' => 'copyright']]);
+        $this->get(route('admin.components.edit', $footer))->assertSee('Readers can no longer change their privacy choices here');
+        $this->publish($footer);
+        $this->get('/')->assertOk()->assertDontSee('Privacy choices');
+    }
+
+    public function test_an_upgrade_adds_privacy_choices_once_to_each_live_footer(): void
+    {
+        $upgrade = require database_path('migrations/2027_01_20_000000_place_privacy_choices.php');
+        $upgrade->down();
+        $footer = LayoutPart::where('code', 'footer')->sole();
+        $default = LayoutPart::where('code', 'default')->sole();
+        self::assertNotContains('privacy', array_column($footer->published, 'kind'));
+        $footer->forceFill(['draft' => [['kind' => 'text', 'text' => 'Not live yet']]])->save();
+        $plain = LayoutPart::forceCreate(['kind' => 'template', 'name' => 'Plain', 'draft' => [['kind' => 'content']], 'published' => [['kind' => 'content']]]);
+        $shared = $default->only(['draft', 'published']);
+
+        $upgrade->up();
+        self::assertSame(['kind' => 'privacy'], last($footer->fresh()->published));
+        self::assertSame([['kind' => 'text', 'text' => 'Not live yet'], ['kind' => 'privacy']], $footer->fresh()->draft);
+        self::assertSame($shared, $default->fresh()->only(['draft', 'published']));
+        self::assertSame([['kind' => 'content'], ['kind' => 'privacy']], $plain->fresh()->published);
+        $upgrade->up();
+        self::assertCount(1, array_keys(array_column($footer->fresh()->published, 'kind'), 'privacy'));
+        self::assertCount(2, $plain->fresh()->published);
+    }
 }

@@ -26,9 +26,10 @@ final class LayoutRequest extends FormRequest
         return [
             'name' => ['required', 'string', 'max:100'],
             'nodes' => ['required', 'array', 'list', 'min:1', 'max:32'],
-            'nodes.*' => ['array:kind,text,part'],
+            'nodes.*' => ['array:kind,text,part,open'],
             'nodes.*.kind' => ['required', Rule::in(array_keys(LayoutLibrary::ELEMENTS))],
             'nodes.*.part' => ['nullable', 'integer', 'min:1'],
+            'nodes.*.open' => ['nullable', 'boolean'],
             'nodes.*.text' => ['nullable', 'string', 'max:1000'],
         ];
     }

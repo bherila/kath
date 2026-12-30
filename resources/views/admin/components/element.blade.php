@@ -16,6 +16,12 @@
         </div>
     </div>
     <textarea class="field mt-2" data-key="text" aria-label="Text" maxlength="1000" rows="2" @if (!in_array($kind,['heading','text'])) hidden @endif>{{ is_string($node['text']??null)?$node['text']:'' }}</textarea>
+    <label class="mt-2 block" data-privacy @if ($kind!=='privacy') hidden @endif>Show as
+        <select class="field min-h-11" data-key="open">
+            <option value="0">Link that opens the choices</option>
+            <option value="1" @selected(filter_var($node['open']??false, FILTER_VALIDATE_BOOLEAN))>Choices in full</option>
+        </select>
+    </label>
     <div class="mt-2 flex flex-wrap items-center gap-3" data-component @if ($kind!=='part') hidden @endif>
         <select class="field min-h-11 min-w-0 flex-1 basis-44" data-key="part" aria-label="Shared component">
             <option value="">Choose a published component</option>

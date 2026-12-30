@@ -61,6 +61,9 @@
                         </div>
                     </div>
                 @endforeach
+                @if ($pending && in_array('privacy', array_column($live ?? [], 'kind'), true) && !in_array('privacy', array_column($preview, 'kind'), true))
+                    <p class="notice">Readers can no longer change their privacy choices here. If no other live design shows them, reader estimates stop. Page views still count.</p>
+                @endif
                 @if ($pending && !$problem)
                     <p class="field-hint">This publishes the saved design everywhere it appears. Each nested component keeps its own published version.</p>
                     <form action="{{ route('admin.components.publish',$part) }}" method="post">

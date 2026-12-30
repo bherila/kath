@@ -40,6 +40,9 @@
         @case('text')
             <p class="basis-full whitespace-pre-line wrap-anywhere">{{ $node['text'] }}</p>
             @break
+        @case('privacy')
+            @include('layouts.parts.privacy')
+            @break
         @case('rule')
             <hr class="basis-full border-border">
             @break

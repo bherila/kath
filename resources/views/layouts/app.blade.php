@@ -82,10 +82,10 @@
                 @can('edit-site')
                     <a href="{{ route('admin.posts.index') }}">Edit posts</a>
                 @endcan
-                @include('partials.reader-privacy')
             </div>
         </footer>
     @endunless
+    @include('layouts.parts.reader-choice')
 
     <script @cspNonce>
         document.addEventListener('click', function (event) {

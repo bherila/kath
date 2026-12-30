@@ -17,7 +17,7 @@ final class LayoutLibrary
         'part' => 'Shared component', 'heading' => 'Heading', 'text' => 'Text',
         'brand' => 'Site name', 'header' => 'Main links', 'footer' => 'Footer links',
         'theme' => 'Theme switch', 'copyright' => 'Copyright', 'social' => 'Social links',
-        'rule' => 'Divider', 'content' => 'Page content',
+        'privacy' => 'Privacy choices', 'rule' => 'Divider', 'content' => 'Page content',
     ];
 
     public static function install(int $siteId): void
@@ -37,7 +37,7 @@ final class LayoutLibrary
             };
             $nav = $add('Navigation', 'navigation', [['kind' => 'header']]);
             $header = $add('Header', 'header', [['kind' => 'brand'], ['kind' => 'theme'], ['kind' => 'part', 'part' => $nav]]);
-            $footer = $add('Footer', 'footer', [['kind' => 'copyright'], ['kind' => 'footer'], ['kind' => 'social']]);
+            $footer = $add('Footer', 'footer', [['kind' => 'copyright'], ['kind' => 'footer'], ['kind' => 'social'], ['kind' => 'privacy']]);
             $add('Site default', 'default', [['kind' => 'part', 'part' => $header], ['kind' => 'content'], ['kind' => 'part', 'part' => $footer]]);
         });
     }
@@ -80,6 +80,9 @@ final class LayoutLibrary
             }
             if ($kind === 'part') {
                 $row['part'] = (int) ($node['part'] ?? 0);
+            }
+            if ($kind === 'privacy' && filter_var($node['open'] ?? false, FILTER_VALIDATE_BOOLEAN)) {
+                $row['open'] = true;
             }
             $clean[] = $row;
         }
@@ -191,6 +194,24 @@ final class LayoutLibrary
         }
 
         return $flat;
+    }
+
+    /** Whether a live design shows this element to readers, on every page or in a published story. */
+    public static function shows(string $kind): bool
+    {
+        $parts = self::all();
+        $holds = $parts->filter(fn (LayoutPart $part) => $part->published !== null
+            && in_array($kind, array_column(self::expand($part->published, $parts), 'kind'), true));
+        if ($holds->contains('code', 'default')) {
+            return true;
+        }
+
+        return $holds->isNotEmpty() && Post::query()->published()->where(function ($query) use ($holds): void {
+            $query->whereIn('template_id', $holds->where('kind', 'template')->modelKeys());
+            foreach ($holds->where('kind', 'component')->modelKeys() as $id) {
+                $query->orWhereJsonContains('published_parts', $id);
+            }
+        })->exists();
     }
 
     private static function invalid(string $message): never

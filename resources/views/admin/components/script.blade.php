@@ -36,11 +36,12 @@
             const text = kind === 'text' || kind === 'heading';
             for (const input of row.querySelectorAll('[data-key]')) {
                 input.name = 'nodes[' + i + '][' + input.dataset.key + ']';
-                input.disabled = (input.dataset.key === 'text' && !text) || (input.dataset.key === 'part' && !shared);
+                input.disabled = (input.dataset.key === 'text' && !text) || (input.dataset.key === 'part' && !shared) || (input.dataset.key === 'open' && kind !== 'privacy');
                 input.required = !input.disabled;
             }
             row.querySelector('textarea').hidden = !text;
             row.querySelector('[data-component]').hidden = !shared;
+            row.querySelector('[data-privacy]').hidden = kind !== 'privacy';
             const edit = row.querySelector('[data-edit-component]');
             const url = row.querySelector('[data-key=part]').selectedOptions[0]?.dataset.edit;
             edit.hidden = !url;
