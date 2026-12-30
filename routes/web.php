@@ -15,12 +15,15 @@ use App\Http\Controllers\Admin\RefreshController;
 use App\Http\Controllers\Admin\SettingsController;
 use App\Http\Controllers\Admin\UploadController as AdminUploadController;
 use App\Http\Controllers\BlogController;
+use App\Http\Controllers\CmsMcpController;
 use App\Http\Controllers\SignInController;
 use App\Http\Controllers\UploadController;
 use App\Http\Middleware\MediaAccess;
 use App\Http\Middleware\WithSiteCategories;
 use App\Models\Upload;
 use Illuminate\Support\Facades\Route;
+
+Route::withoutMiddleware('web')->get('/.well-known/oauth-protected-resource/api/v1/mcp', [CmsMcpController::class, 'metadata']);
 
 Route::get('/', [BlogController::class, 'home'])->name('home');
 Route::get('/blog', [BlogController::class, 'index'])->name('blog.index');
