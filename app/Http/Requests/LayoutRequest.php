@@ -15,15 +15,21 @@ final class LayoutRequest extends FormRequest
 
         return match ($this->route()->getActionMethod()) {
             'store' => $name + ['kind' => ['required', Rule::in(['component', 'template'])]],
-            'update' => $revision + $name + [
-                'nodes' => ['required', 'array', 'list', 'min:1', 'max:32'],
-                'nodes.*' => ['array:kind,text,part'],
-                'nodes.*.kind' => ['required', Rule::in(array_keys(LayoutLibrary::ELEMENTS))],
-                'nodes.*.part' => ['nullable', 'integer', 'min:1'],
-                'nodes.*.text' => ['nullable', 'string', 'max:1000'],
-            ],
+            'update' => $revision + self::draftRules(),
             'publish' => $revision + ['impact' => ['required', 'string', 'size:64']],
             default => $revision,
         };
+    }
+
+    public static function draftRules(): array
+    {
+        return [
+            'name' => ['required', 'string', 'max:100'],
+            'nodes' => ['required', 'array', 'list', 'min:1', 'max:32'],
+            'nodes.*' => ['array:kind,text,part'],
+            'nodes.*.kind' => ['required', Rule::in(array_keys(LayoutLibrary::ELEMENTS))],
+            'nodes.*.part' => ['nullable', 'integer', 'min:1'],
+            'nodes.*.text' => ['nullable', 'string', 'max:1000'],
+        ];
     }
 }
