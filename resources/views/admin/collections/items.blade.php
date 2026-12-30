@@ -18,7 +18,7 @@
         @if ($choice)
             <label class="field-label">{{ $choice['label'] }}
                 <select class="field min-h-11" name="choice"><option value="">All</option>
-                    @foreach ($choice['options'] as $option)<option @selected($selected===$option)>{{ $option }}</option>@endforeach
+                    @foreach ($choice['options'] as $option)<option value="{{ $option }}" @selected($selected===$option)>{{ \App\Collections\ChoiceLabels::display($choice,$option) }}</option>@endforeach
                 </select>
             </label>
         @endif
@@ -56,7 +56,7 @@
                         @foreach ($columns as $column)
                             @php($value = $row->draft['values'][$column['id']] ?? null)
                             <td class="hidden max-w-60 px-3 wrap-anywhere sm:table-cell">
-                                @if ($value===null) — @else {{ is_bool($value) ? ($value ? 'Yes':'No') : $value }} {{ $column['unit'] ?? '' }} @endif
+                                @if ($value===null) — @else {{ is_bool($value) ? ($value ? 'Yes':'No') : \App\Collections\ChoiceLabels::display($column,$value) }} {{ $column['unit'] ?? '' }} @endif
                             </td>
                         @endforeach
                         <td class="text-right"><span class="rounded-full bg-muted px-3 py-1 text-sm">{{ $row->status() }}</span></td>

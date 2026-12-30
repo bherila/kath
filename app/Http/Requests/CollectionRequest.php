@@ -16,7 +16,7 @@ final class CollectionRequest extends FormRequest
 
         return match ($this->route()->getActionMethod()) {
             'store' => $name,
-            'saveFields' => $revision + $name + $complete + ['fields' => ['required', 'array', 'max:60'], 'fields.*' => ['array'], 'fields.*.choices' => ['nullable', 'string', 'max:15000']],
+            'saveFields' => $revision + $name + $complete + ['fields' => ['required', 'array', 'max:60'], 'fields.*' => ['array'], 'fields.*.choices' => ['nullable', 'string', 'max:30000']],
             'apply' => $revision + ['action' => ['required', 'string', Rule::in(['publish', 'archive', 'withdraw', 'restore'])],
                 'version' => ['required_if:action,restore', 'integer', 'min:1']],
             default => $revision + $complete + ['values' => ['required', 'array'], 'slug' => ['nullable', 'string', 'max:150'],

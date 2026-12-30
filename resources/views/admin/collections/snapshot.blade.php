@@ -11,8 +11,8 @@
                     @if ($field['collection_id'] ?? null) · Collection #{{ $field['collection_id'] }} @endif
                 </span>
                 @if ($field['description'] ?? '')<p>{{ $field['description'] }}</p>@endif
-                @if ($field['options'] ?? null)<p>{{ implode(' · ',$field['options']) }}</p>@endif
-                @if (isset($field['default']))<p>Default · {{ is_bool($field['default']) ? ($field['default'] ? 'Yes' : 'No') : $field['default'] }}</p>@endif
+                @if ($field['options'] ?? null)<p>{{ str_replace("\n",' · ',\App\Collections\ChoiceLabels::lines($field)) }}</p>@endif
+                @if (isset($field['default']))<p>Default · {{ is_bool($field['default']) ? ($field['default'] ? 'Yes' : 'No') : \App\Collections\ChoiceLabels::display($field,$field['default']) }}</p>@endif
             </li>
         @endforeach
     </ol>
@@ -42,7 +42,7 @@
                 @elseif (is_bool($value))
                     {{ $value ? 'Yes' : 'No' }}
                 @else
-                    <span class="whitespace-pre-line">{{ is_array($value) ? implode(', ',$value) : $value }}</span> {{ $field['unit'] ?? '' }}
+                    <span class="whitespace-pre-line">{{ \App\Collections\ChoiceLabels::display($field,$value) }}</span> {{ $field['unit'] ?? '' }}
                 @endif
             </dd>
         @endforeach

@@ -9,9 +9,16 @@ collection** and choose its destination. Select **Allow several** for a list.
 ## Editing and publication
 
 - The **Fields** tab shows where fields have values. Reorder fields with the
-  arrow buttons. A field's unit is displayed with the number. Enter choice
-  labels one per line. Defaults prefill new forms and omitted fields on new imports. On existing
-  records, select **Use default** on a blank field to opt in.
+  arrow buttons. A field's unit is displayed with the number. Defaults prefill
+  new forms and omitted fields on new imports. On existing records, select
+  **Use default** on a blank field to opt in.
+- Enter one choice per line. To rename `West`, change its line to
+  `West | Western range`. After publication, editors and readers see
+  **Western range**. The stored value `West` stays the same in existing
+  items, defaults, filters, imports and exports. To change the label again,
+  edit only the part after the separator. Remove the separator and label to
+  show the stored value again. An option used by a draft or live item or
+  a saved or published list filter must be disconnected before removal.
 - Save fields as a draft and check the comparison before publishing. If you
   need a new required field on an existing collection, publish it as optional
   first, fill it on every published item, then require it.

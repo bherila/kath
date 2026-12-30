@@ -37,7 +37,8 @@
             @endif
             @if (in_array($type,['choice','multi_choice']) && !$locked)
                 <label class="field-label block">Choices, one per line
-                    <textarea class="field font-normal" required name="{{ $group }}[choices]" rows="4">{{ \App\Collections\Choices::scalar($field['choices'] ?? null) ?: implode("\n",array_map([\App\Collections\Choices::class,'scalar'],(array)($field['options'] ?? []))) }}</textarea>
+                    <textarea class="field font-normal" required name="{{ $group }}[choices]" rows="4">{{ isset($field['choices']) ? \App\Collections\Choices::scalar($field['choices']) : \App\Collections\ChoiceLabels::lines($field) }}</textarea>
+                    <span class="field-hint block">To rename West, write <code>West | Western range</code>. Keep West as the stored value for defaults, imports and filters.</span>
                 </label>
             @endif
             @if ($type==='reference')

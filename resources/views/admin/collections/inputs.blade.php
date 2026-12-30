@@ -31,7 +31,7 @@
                         'post' => $choices['posts'],
                         'reference' => $choices[$field['collection_id']] ?? [],
                         'boolean' => [1=>'Yes',0=>'No'],
-                        default => array_combine($field['options'], $field['options']),
+                        default => \App\Collections\ChoiceLabels::pairs($field),
                     };
                     $selection = $multiple ? array_map([\App\Collections\Choices::class, 'scalar'], (array)$value) : [$scalar];
                     $missing = array_diff(array_filter($selection, fn ($s) => $s !== ''), array_keys($options));
@@ -103,7 +103,7 @@
         @endswitch
         @if (isset($field['default']) && $scalar === '')
             <button type="button" class="link min-h-11 text-sm wrap-anywhere" data-field-default="{{ \App\Collections\Choices::scalar($field['default']) }}">
-                Use default · {{ is_bool($field['default']) ? ($field['default'] ? 'Yes' : 'No') : Str::limit((string)$field['default'],60) }}
+                Use default · {{ is_bool($field['default']) ? ($field['default'] ? 'Yes' : 'No') : Str::limit(\App\Collections\ChoiceLabels::display($field,$field['default']),60) }}
             </button>
         @endif
         @error($prefix.'.'.$id)<p class="field-error">{{ $message }}</p>@enderror
