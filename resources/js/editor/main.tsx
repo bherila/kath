@@ -30,11 +30,12 @@ async function openEditor(element: HTMLElement, owner: string, id: number, serve
     }
     if (!local?.dirty && server && enabled(owner)) await saveLocal(server, server.blocks, server.revision, false);
     configureUploads(settings.uploads);
-    signStyles(document, tag?.nonce);
+    const nonce = tag?.nonce ?? element.nonce;
+    signStyles(document, nonce);
     element.id = 'editor';
     element.className = '';
     const react = createRoot(element);
-    react.render(<Editor settings={settings} nonce={tag?.nonce} recover={!!local?.dirty} />);
+    react.render(<Editor settings={settings} nonce={nonce} recover={!!local?.dirty} />);
     // Hold this document's lock until navigation. A restored page must reacquire it.
     await new Promise<void>((resolve) =>
       window.addEventListener(

@@ -49,6 +49,15 @@ final class OfflineTest extends TestCase
         $this->assertSame(0, $draft->refresh()->draft_revision);
     }
 
+    public function test_cached_editor_passes_its_http_style_nonce_to_the_canvas(): void
+    {
+        $response = $this->get('/offline-editor.html')->assertOk();
+        $policy = (string) $response->headers->get('Content-Security-Policy');
+        $this->assertSame(1, preg_match("/style-src [^;]*'nonce-([^']+)'/", $policy, $match));
+        $response->assertSee('id="offline-editor" nonce="'.$match[1].'"', false)
+            ->assertDontSee('unsafe-inline', false);
+    }
+
     public function test_cacheable_shells_have_no_session_or_content_and_preview_is_never_a_reader_download(): void
     {
         $draft = Post::factory()->draft()->create(['title' => 'Private copy']);
