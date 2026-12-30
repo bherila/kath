@@ -354,6 +354,13 @@ Keep the proxy trust list restricted to the edge. Do not enable a zone-wide tran
 Missing or unknown countries count only toward the existing view totals. A missing city still counts toward
 the country. VPNs can shift estimates and same-named cities in a country count together.
 
+If the web server restores the visitor address before PHP runs, Laravel cannot recognise the
+proxy by its network address. For this case, have the same rule set `X-Reader-Edge` to a private
+random 32-byte value encoded as lowercase hex. Set `READER_EDGE_DIGEST` on the host to the
+hex SHA-256 of the primary hostname, a colon and the hex marker, with no newline. Refresh the
+configuration cache. Keep the marker out of logs and responses. This optional check applies
+only to location counts and grants no other trust to the request.
+
 Each location count belongs to an existing daily row for one site and published page ID, post ID or named
 section. The composite key adds country and city to the daily row ID. Each matching view increments that
 count once. Site reports sum the same counts. The location table stores no browser estimates, timestamps or
