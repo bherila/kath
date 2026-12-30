@@ -63,6 +63,21 @@ final class SiteUpgradeTest extends TestCase
         }
     }
 
+    public function test_delivery_upgrade_includes_the_site_preview_even_without_any_posts(): void
+    {
+        config(['filesystems.media_delivery' => 'direct']);
+        Storage::fake('delivery');
+        $key = str_repeat('a', 20);
+        DB::table('uploads')->insert(['key' => $key, 'kind' => 'photo', 'name' => 'preview.jpg', 'size' => 3, 'widths' => '[480]']);
+        Storage::disk('uploads')->put("photos/$key/480.webp", 'abc');
+        DB::table('site_settings')->update(['preview_key' => $key]);
+        foreach (glob(database_path('migrations/2027_01_1[0-3]*.php')) as $path) {
+            (require $path)->up();
+        }
+        Storage::disk('delivery')->assertExists("sites/1/media/$key/480.webp");
+        Storage::disk('delivery')->assertMissing('sites/1/files/'.self::FILE);
+    }
+
     public function test_only_public_links_are_indexed_when_upgrading_existing_posts(): void
     {
         $old = ['summary' => 'Story', 'categories' => '[]', 'peaks' => '[]', 'html' => '<a href="/files/'.self::FILE.'">Download</a>'];

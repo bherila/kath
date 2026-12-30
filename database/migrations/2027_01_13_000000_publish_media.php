@@ -2,6 +2,8 @@
 
 use App\Models\Post;
 use App\Models\Site;
+use App\Models\SiteSettings;
+use App\Uploads\DeliveryCopy;
 use App\Uploads\PublishedMedia;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
@@ -26,6 +28,7 @@ return new class extends Migration
         });
         foreach (Site::available()->get() as $site) {
             $site->run(function (): void {
+                DeliveryCopy::schedule([SiteSettings::previewKey()]);
                 foreach (Post::published()->lazyById(100) as $post) {
                     PublishedMedia::post($post);
                 }
