@@ -56,6 +56,10 @@
             "@php artisan config:clear --ansi",
             "@php artisan test"
         ],
+        "test:mariadb": [
+            "@php artisan config:clear --ansi",
+            "@php vendor/bin/phpunit --configuration phpunit.mariadb.xml"
+        ],
         "post-autoload-dump": [
             "Illuminate\\Foundation\\ComposerScripts::postAutoloadDump",
             "@php artisan package:discover --ansi"

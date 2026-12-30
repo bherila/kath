@@ -8,8 +8,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 /**
  * Base TestCase for all feature tests.
  *
- * Extends SafeTestCase which enforces SQLite in-memory database usage,
- * ensuring tests never accidentally connect to MySQL (even if .env has credentials).
+ * Extends SafeTestCase, which refuses any database not made for tests, even if .env has credentials.
  *
  * Usage:
  *   - Feature tests should extend this class
@@ -23,7 +22,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
  *
  *       public function test_something(): void
  *       {
- *           // Database is guaranteed to be SQLite in-memory
+ *           // Database is guaranteed to be disposable
  *           $user = User::factory()->create();
  *           // ...
  *       }

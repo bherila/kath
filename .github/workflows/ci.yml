@@ -54,7 +54,7 @@ jobs:
               - 'composer.json'
               - 'composer.lock'
               - '.env.example'
-              - 'phpunit.xml'
+              - 'phpunit*.xml'
               - 'app/**'
               - 'bootstrap/**'
               - 'config/**'
@@ -151,9 +151,15 @@ jobs:
           ./vendor/bin/pint --test
           composer test
 
+  mariadb:
+    name: Database checks
+    needs: changes
+    if: needs.changes.outputs.backend == 'true'
+    uses: ./.github/workflows/mariadb.yml
+
   result:
     name: CI result
-    needs: [changes, test]
+    needs: [changes, test, mariadb]
     if: always()
     runs-on: ubuntu-24.04-arm
     steps:
@@ -163,6 +169,9 @@ jobs:
             exit 1
           fi
           if [[ "${{ needs.test.result }}" == "failure" || "${{ needs.test.result }}" == "cancelled" ]]; then
+            exit 1
+          fi
+          if [[ "${{ needs.mariadb.result }}" == "failure" || "${{ needs.mariadb.result }}" == "cancelled" ]]; then
             exit 1
           fi
           echo "Required checks passed or no code paths changed."

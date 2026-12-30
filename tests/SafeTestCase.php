@@ -7,61 +7,56 @@ use Illuminate\Support\Facades\DB;
 use RuntimeException;
 
 /**
- * SafeTestCase - A base test class that enforces SQLite usage.
+ * Stops every test unless it uses a disposable database, whatever .env says.
  *
- * This class provides safety guarantees that tests will NEVER accidentally
- * connect to a production MySQL database, even if .env contains MySQL credentials.
- *
- * The phpunit.xml file sets DB_CONNECTION=sqlite and DB_DATABASE=:memory:,
- * but this class adds runtime verification as an additional safety layer.
- *
- * Usage:
- *   - Feature tests should extend Tests\TestCase (which extends this class)
- *   - Use the RefreshDatabase trait freely - it will only affect SQLite in-memory
+ * phpunit.xml uses SQLite in memory. phpunit.mariadb.xml runs the same tests on a
+ * MariaDB made for them: only that name, user, address and port are accepted, so a
+ * real database is refused even when it is on this machine.
  */
 abstract class SafeTestCase extends BaseTestCase
 {
+    /** The only MariaDB tests may use. RefreshDatabase empties it. */
+    private const array DISPOSABLE = [
+        'driver' => 'mariadb',
+        'host' => '127.0.0.1',
+        'port' => '33306',
+        'database' => 'kath_test',
+        'username' => 'kath_test',
+        'unix_socket' => '',
+    ];
+
     /**
-     * Boot the testing helper traits and verify database safety.
+     * Verify the database before any trait can migrate or empty it.
      */
     protected function setUpTraits(): array
     {
-        $this->assertDatabaseIsSafeSqlite();
+        $this->assertDatabaseIsSafe();
 
         return parent::setUpTraits();
     }
 
     /**
-     * Assert that the database connection is SQLite in-memory.
-     *
-     * This is a critical safety check that prevents tests from accidentally
-     * running against a MySQL database (which could contain production data).
-     *
-     * @throws RuntimeException if not using SQLite in-memory database
+     * @throws RuntimeException if the active connection is not a disposable test database
      */
-    protected function assertDatabaseIsSafeSqlite(): void
+    protected function assertDatabaseIsSafe(): void
     {
         $connection = DB::connection();
-        $driverName = $connection->getDriverName();
-        $database = $connection->getDatabaseName();
-
-        if ($driverName !== 'sqlite') {
-            throw new RuntimeException(
-                "SAFETY ERROR: Tests must use SQLite, but '{$driverName}' connection is active. ".
-                "This could lead to accidentally modifying a production database!\n\n".
-                "Ensure phpunit.xml contains:\n".
-                "  <env name=\"DB_CONNECTION\" value=\"sqlite\"/>\n".
-                "  <env name=\"DB_DATABASE\" value=\":memory:\"/>\n\n".
-                'And run tests with: composer test (or php artisan test)'
-            );
+        if ($connection->getDriverName() === 'sqlite' && $connection->getDatabaseName() === ':memory:') {
+            return;
         }
 
-        if ($database !== ':memory:') {
+        // The resolved settings, after any DB_URL has been applied.
+        $settings = $connection->getConfig();
+        $safe = ! isset($settings['read']) && ! isset($settings['write']);
+        foreach (self::DISPOSABLE as $key => $value) {
+            $safe = $safe && (string) ($settings[$key] ?? '') === $value;
+        }
+
+        if (! $safe) {
             throw new RuntimeException(
-                "SAFETY ERROR: Tests must use in-memory SQLite, but database is '{$database}'.\n\n".
-                "Using a file-based database could persist test data unexpectedly.\n".
-                "Ensure phpunit.xml contains:\n".
-                '  <env name="DB_DATABASE" value=":memory:"/>'
+                "SAFETY ERROR: Tests refuse the '{$connection->getDriverName()}' database '{$connection->getDatabaseName()}', ".
+                "because they empty the database they use.\n\n".
+                'Run composer test for SQLite in memory, or composer test:mariadb for the disposable MariaDB in README.md.'
             );
         }
     }

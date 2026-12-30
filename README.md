@@ -43,7 +43,7 @@ model, rollout checks and future language support.
 - **Maps**: [Leaflet](https://leafletjs.com) with [OpenTopoMap](https://opentopomap.org), loaded only by posts that have a track
 - **Editor**: React 19 and [Puck](https://github.com/puckeditor/puck), loaded only by signed-in editors
 - **Styling**: Tailwind CSS v4, built by Vite
-- **Database**: MariaDB in production, SQLite for local development and tests
+- **Database**: MariaDB in production, SQLite for local development; tests run on both
 - **Sign-in**: [`bherila/auth-laravel`](https://github.com/bherila/auth-laravel)
 - **Security headers**: `spatie/laravel-csp`. Inline scripts need `@cspNonce`
 - **Hosting**: a cPanel account behind Cloudflare
@@ -308,13 +308,27 @@ composer test
 
 ## Database Safety
 
-Tests always use SQLite in-memory. This is enforced in two places:
+Tests empty the database they use, so they only accept one made for them. This is
+enforced in two places:
 
-1. `phpunit.xml` sets `DB_CONNECTION=sqlite` and `DB_DATABASE=:memory:`.
-2. `Tests\SafeTestCase` verifies the active test database at runtime.
+1. `phpunit.xml` selects SQLite in memory. `phpunit.mariadb.xml` selects a disposable
+   MariaDB named `kath_test` on this machine, port 33306.
+2. `Tests\SafeTestCase` checks the active database at runtime and refuses any other.
 
 This keeps tests away from any persistent or shared database, whatever `.env`
 says.
+
+`composer test` uses SQLite and needs no setup. CI also runs every test on MariaDB, like
+production, and a release waits for both. To run that locally, start a throwaway server
+(give it a few seconds), then run the tests:
+
+```bash
+docker run --rm -d --name kath-test-db -p 127.0.0.1:33306:3306 \
+  -e MARIADB_RANDOM_ROOT_PASSWORD=1 -e MARIADB_DATABASE=kath_test \
+  -e MARIADB_USER=kath_test -e MARIADB_PASSWORD=kath_test mariadb:10.11
+composer test:mariadb
+docker stop kath-test-db
+```
 
 ## Where this is going
 
@@ -337,7 +351,8 @@ The scheduler clears earlier days’ registers and expires daily totals older th
 ## CI and deployment
 
 `ci.yml` runs on every pull request: build, type-check, lint, and the Jest and
-PHPUnit suites for the areas that changed.
+PHPUnit suites for the areas that changed. `mariadb.yml` runs PHPUnit on MariaDB beside
+them, and again before each release.
 
 Pushes to `main` automatically release the tested revision. Only pending migration
 files pinned for automatic deployment in `scripts/deploy/reviewed.sha256` may run

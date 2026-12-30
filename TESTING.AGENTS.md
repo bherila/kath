@@ -49,4 +49,4 @@ php artisan migrate --database=sqlite --no-interaction
 php artisan schema:dump --database=sqlite
 ```
 
-Never use `--prune`. Tests must use SQLite in-memory and must never run against a production or shared database.
+Never use `--prune`. Tests may use only SQLite in memory or the disposable MariaDB in `phpunit.mariadb.xml`, and must never run against a production or shared database.
