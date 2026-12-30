@@ -3,6 +3,7 @@
 namespace App\Uploads;
 
 use App\Models\Post;
+use App\Models\Site;
 use App\Models\SiteSettings;
 use App\Models\Upload;
 use Illuminate\Support\Facades\DB;
@@ -101,7 +102,7 @@ final class MediaUsage
         }
 
         // A live gallery may have no HTML yet. Its authoritative blocks are on the latest matching publication.
-        $versions = DB::table('post_versions as v')->join('posts as p', 'v.post_id', '=', 'p.id')
+        $versions = DB::table('post_versions as v')->join('posts as p', 'v.post_id', '=', 'p.id')->where('v.site_id', Site::currentId())->where('p.site_id', Site::currentId())
             ->select('v.id', 'v.details', 'v.blocks', 'v.html', 'v.published', 'p.published_at', 'p.cover as live_cover', 'v.post_id', 'p.title', 'p.slug')
             ->selectRaw("v.html = coalesce(p.html, '') as matches_live");
         $seen = [];

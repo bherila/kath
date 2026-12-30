@@ -3,6 +3,7 @@
 namespace App\Blocks;
 
 use App\Models\Post;
+use App\Models\Site;
 use App\Models\SiteSettings;
 use App\Models\Upload;
 use Dom\HTMLDocument;
@@ -124,7 +125,7 @@ final class PageLinks
             return false;
         }
         $host = parse_url($url, PHP_URL_HOST);
-        if (is_string($host) && strcasecmp($host, (string) parse_url(config('app.url'), PHP_URL_HOST)) !== 0) {
+        if (is_string($host) && strcasecmp($host, (string) Site::current()->primary_host) !== 0) {
             return false;
         }
 
@@ -199,7 +200,7 @@ final class PageLinks
         $rows = [];
         foreach (array_keys($expected) as $id) {
             if (is_int($id) && $id !== $source->id) {
-                $rows[] = ['source_id' => $source->id, 'target_id' => $id];
+                $rows[] = ['site_id' => Site::currentId(), 'source_id' => $source->id, 'target_id' => $id];
             }
         }
         if ($rows) {
@@ -209,7 +210,7 @@ final class PageLinks
 
     public static function clear(Post $source): void
     {
-        DB::table('published_page_links')->where('source_id', $source->id)->delete();
+        DB::table('published_page_links')->where('site_id', Site::currentId())->where('source_id', $source->id)->delete();
     }
 
     /** @param array<int|string,string> $links */

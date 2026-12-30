@@ -140,6 +140,7 @@ class TripCoverTest extends TestCase
     public function test_replace_live_image_restore_and_fallback_metadata(): void
     {
         $default = str_repeat('d', 20);
+        $this->image->replicate()->fill(['key' => $default])->save();
         DB::table('site_settings')->where('id', 1)->update(['preview_key' => $default, 'settings' => json_encode(['preview_width' => 480])]);
         $this->get($this->trip->publicPath())->assertOk()->assertSee("/media/$default/480.webp");
         $this->submit($this->choice())->assertSessionHasNoErrors();

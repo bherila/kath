@@ -26,7 +26,7 @@ class MediaTest extends TestCase
         Storage::fake('uploads');
         Http::preventStrayRequests();
         config(['site.editors' => ['writer'], 'bherila-auth.oauth_client.provider' => 'bherila',
-            'app.url' => 'https://example.test', 'services.cloudflare.zone' => str_repeat('b', 32), 'services.cloudflare.token' => 'test']);
+            'services.cloudflare.zone' => str_repeat('b', 32), 'services.cloudflare.token' => 'test']);
         $this->editor = User::factory()->create(['oauth_subject' => 'writer']);
         $this->actingAs($this->editor);
     }
@@ -105,7 +105,7 @@ class MediaTest extends TestCase
         $this->delete($url, ['confirm' => '1', 'history' => '1'])->assertSessionHasNoErrors();
         $this->assertSame([], Storage::disk('uploads')->allFiles());
         Http::assertSent(fn (Request $request): bool => $request['files'] === [
-            "https://example.test/media/{$photo->key}/480.webp", "https://example.test/media/{$photo->key}/600.webp",
+            "http://localhost/media/{$photo->key}/480.webp", "http://localhost/media/{$photo->key}/600.webp",
         ]);
         $this->post(route('admin.posts.versions.restore', [$post, $version]), ['revision' => 0])->assertSessionHasErrors('media');
         $this->expectException(ValidationException::class);
@@ -139,8 +139,8 @@ class MediaTest extends TestCase
         $this->get('/admin/media')->assertDontSee('Trip.gpx');
         Http::assertSentCount(2);
         Http::assertSent(fn (Request $request): bool => count($request['files']) === 4
-            && in_array("https://example.test/tracks/{$first}.gpx", $request['files'], true)
-            && in_array("https://example.test/tracks/{$second}.json", $request['files'], true));
+            && in_array("http://localhost/tracks/{$first}.gpx", $request['files'], true)
+            && in_array("http://localhost/tracks/{$second}.json", $request['files'], true));
     }
 
     public function test_stale_track_links_cannot_be_added_after_cleanup_even_without_rendered_html(): void
