@@ -4,7 +4,9 @@ namespace App\Http\Requests;
 
 use App\Models\Upload;
 use App\Rules\AccentColor;
+use BWH\Ui\Accent;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 final class SaveSettingsRequest extends FormRequest
 {
@@ -15,6 +17,7 @@ final class SaveSettingsRequest extends FormRequest
             'name' => ['required', 'string', 'max:100'],
             'tagline' => ['required', 'string', 'max:300'],
             'description' => ['nullable', 'string', 'max:320'],
+            'palette' => ['sometimes', 'required', 'string', Rule::in(['custom', ...array_column(Accent::cases(), 'value')])],
             'accent_light' => ['required', new AccentColor(false)],
             'accent_dark' => ['required', new AccentColor(true)],
             'preview_key' => ['nullable', 'string', 'regex:/^'.Upload::KEY_PATTERN.'$/D'],

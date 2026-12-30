@@ -59,6 +59,6 @@
                 default => null,
             };
         @endphp
-        <div class="mt-10">{!! \App\Blocks\TripLists::render($post, $body, $blocks) !!}</div>
+        <div class="mt-10">{!! \App\Layouts\Layout::render($post, \App\Blocks\TripLists::render($post, $body, $blocks), $blocks) !!}</div>
     </article>
 @endsection

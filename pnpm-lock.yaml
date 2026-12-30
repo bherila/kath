@@ -199,6 +199,9 @@ importers:
       '@puckeditor/core':
         specifier: 0.24.3
         version: 0.24.3(@floating-ui/dom@1.8.1)(@types/node@26.6.12)(@types/react-dom@19.3.0(@types/react@19.3.4))(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(use-sync-external-store@1.7.0(react@19.3.1))
+      bwh-ui:
+        specifier: https://github.com/bherila/ui/releases/download/v0.3.1/bwh-ui-0.3.1.tgz
+        version: https://github.com/bherila/ui/releases/download/v0.3.1/bwh-ui-0.3.1.tgz(@types/react@19.3.4)(react@19.3.1)
       leaflet:
         specifier: 1.9.4
         version: 1.9.4
@@ -2202,6 +2205,17 @@ packages:
   buffer-image-size@0.6.4:
     resolution: {integrity: sha512-nEh+kZOPY1w+gcCMobZ6ETUp9WfibndnosbpwB1iJk/8Gt5ZF2bhS6+B6bPYz424KtwsR6Rflc3tCz1/ghX2dQ==}
     engines: {node: '>=4.0'}
+
+  bwh-ui@https://github.com/bherila/ui/releases/download/v0.3.1/bwh-ui-0.3.1.tgz:
+    resolution: {integrity: sha512-bqXyx4s7mYN3UcQXkpgXiGm1WIX44zoHa1fCP/v1U3ujB77rW7xSL0+8/6fvkkgSFwMX/NnUfWdsr70GoGCV3Q==, tarball: https://github.com/bherila/ui/releases/download/v0.3.1/bwh-ui-0.3.1.tgz}
+    version: 0.3.1
+    engines: {node: ^22.22.2 || ^24.15.0 || >=26.0.0}
+    peerDependencies:
+      '@types/react': ^18.3.0 || ^19.0.0
+      react: ^18.3.0 || ^19.0.0
+    peerDependenciesMeta:
+      '@types/react':
+        optional: true
 
   callsites@3.1.0:
     resolution: {integrity: sha512-P8BjAsXvZS+VIDUI11hHCQEv74YT67YUi5JJFNWIqL235sBmjX4+qx9Muvls5ivyNENctx46xQLQ3aTuE7ssaQ==}
@@ -5523,6 +5537,12 @@ snapshots:
   buffer-image-size@0.6.4:
     dependencies:
       '@types/node': 26.6.12
+
+  bwh-ui@https://github.com/bherila/ui/releases/download/v0.3.1/bwh-ui-0.3.1.tgz(@types/react@19.3.4)(react@19.3.1):
+    dependencies:
+      react: 19.3.1
+    optionalDependencies:
+      '@types/react': 19.3.4
 
   callsites@3.1.0: {}
 

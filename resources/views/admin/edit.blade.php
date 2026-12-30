@@ -58,6 +58,8 @@
                         @include('admin.live-value', ['key' => 'title'])
                     </div>
 
+                    @include('admin.components.selector')
+
                     @if ($page)
                     <div>
                         <label for="page_path" class="field-label">Page address</label>
@@ -216,7 +218,7 @@
                     }
                 } else {
                     const input = undo.form.elements.namedItem(key === 'peaks' ? 'peaks_text' : key);
-                    input.value = value;
+                    input.value = value ?? '';
                     input.focus();
                 }
             });

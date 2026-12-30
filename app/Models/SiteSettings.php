@@ -30,6 +30,7 @@ final class SiteSettings
             'revision' => (int) $row->revision, 'preview_key' => $row->preview_key,
         ] + json_decode($row->settings ?? '{}', true, flags: JSON_THROW_ON_ERROR) + [
             'name' => config('site.name'), 'tagline' => config('site.tagline'), 'categories' => config('site.categories'),
+            'palette' => 'custom',
             'accent_light' => self::LIGHT, 'accent_dark' => self::DARK,
             'social' => [], 'description' => null, 'preview_width' => null,
         ];
@@ -73,6 +74,7 @@ final class SiteSettings
             CategoryChanges::check(self::remember($row)['categories'], $categories);
             $settings = [
                 'name' => $data['name'], 'tagline' => $data['tagline'], 'description' => $data['description'] ?? null,
+                'palette' => $data['palette'] ?? self::remember($row)['palette'],
                 'accent_light' => $data['accent_light'], 'accent_dark' => $data['accent_dark'],
                 'social' => $data['social'] ?? [], 'categories' => $categories,
                 'preview_width' => $photo ? max($photo->widths) : null,

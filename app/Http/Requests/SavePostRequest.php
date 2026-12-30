@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Layouts\Layout;
 use App\Models\SiteSettings;
 use App\Models\Upload;
 use Illuminate\Contracts\Validation\ValidationRule;
@@ -16,6 +17,7 @@ class SavePostRequest extends FormRequest
         return [
             'revision' => [$this->isMethod('POST') ? 'prohibited' : 'required', 'integer', 'min:0'],
             'title' => ['required', 'string', 'max:150'],
+            'template_id' => Layout::templateRules(),
             'summary' => ['required', 'string', 'max:500'],
             'happened_on' => ['required', 'date_format:Y-m-d'],
             'categories' => ['required', 'array'],

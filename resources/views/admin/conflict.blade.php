@@ -14,6 +14,8 @@
                     @foreach (['key', 'alt', 'focus'] as $part)
                         <input type="hidden" name="cover[{{ $part }}]" value="{{ $value[$part] ?? '' }}">
                     @endforeach
+                @elseif ($key === 'template_id')
+                    <input type="hidden" name="template_id" value="{{ $value }}">
                 @elseif ($key === 'categories')
                     @foreach ($value as $slug)<input type="hidden" name="categories[]" value="{{ $slug }}">@endforeach
                 @else

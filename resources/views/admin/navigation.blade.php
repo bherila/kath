@@ -1,11 +1,11 @@
 @php
     // Standalone pages share post detail and version routes.
     $editingPages = request()->routeIs('admin.pages.*') || request()->route('post')?->isPage();
-    $sections = ['posts' => 'Posts', 'pages' => 'Pages', 'menus' => 'Menus', 'media' => 'Media', 'health' => 'Health', 'analytics' => 'Analytics', 'settings' => 'Settings'];
+    $sections = ['posts' => 'Posts', 'pages' => 'Pages', 'components'=>'Design', 'menus' => 'Menus', 'media' => 'Media', 'health' => 'Health', 'analytics' => 'Analytics', 'settings' => 'Settings'];
     $area = request()->segment(2);
     $section = $editingPages ? 'pages' : (isset($sections[$area]) ? $area : 'posts');
 @endphp
-<div class="border-b border-border bg-muted">
+<div class="border-b border-ui-bar-line bg-ui-bar">
     <nav aria-label="Editing" class="mx-auto flex max-w-5xl flex-wrap items-center px-1 text-sm sm:px-3">
         @foreach ($sections as $key => $label)
             <a href="{{ route('admin.'.$key.'.index') }}"

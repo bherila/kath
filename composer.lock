@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "cb08d311cd0f1d3b273529c671940a8a",
+    "content-hash": "129816b043caa7ccdb714565488619b6",
     "packages": [
         {
             "name": "bherila/auth-laravel",
@@ -70,6 +70,55 @@
                 "source": "https://github.com/bherila/auth-laravel"
             },
             "time": "2026-12-28T20:24:29+00:00"
+        },
+        {
+            "name": "bherila/ui",
+            "version": "v0.3.1",
+            "source": {
+                "type": "git",
+                "url": "https://github.com/bherila/ui.git",
+                "reference": "792bb89f1fb96897529fda8d6f8fba5d2e1d27e2"
+            },
+            "dist": {
+                "type": "zip",
+                "url": "https://api.github.com/repos/bherila/ui/zipball/792bb89f1fb96897529fda8d6f8fba5d2e1d27e2",
+                "reference": "792bb89f1fb96897529fda8d6f8fba5d2e1d27e2",
+                "shasum": ""
+            },
+            "require": {
+                "illuminate/support": "^13.0",
+                "illuminate/view": "^13.0",
+                "php": "^8.5"
+            },
+            "require-dev": {
+                "laravel/pint": "^1.33.0",
+                "orchestra/testbench": "^11.0"
+            },
+            "type": "library",
+            "extra": {
+                "laravel": {
+                    "providers": [
+                        "BWH\\Ui\\UiServiceProvider"
+                    ]
+                }
+            },
+            "autoload": {
+                "psr-4": {
+                    "BWH\\Ui\\": "src/"
+                }
+            },
+            "notification-url": "https://packagist.org/downloads/",
+            "license": [
+                "MIT"
+            ],
+            "description": "Shared look and Blade components for BWH applications.",
+            "homepage": "https://github.com/bherila/ui",
+            "support": {
+                "issues": "https://github.com/bherila/ui/issues",
+                "source": "https://github.com/bherila/ui"
+            },
+            "time": "2026-12-28T07:21:23+00:00",
+            "published-time": "2026-12-28T07:58:54+00:00"
         },
         {
             "name": "brick/math",
@@ -10019,5 +10068,5 @@
     "platform-overrides": {
         "php": "8.5.0"
     },
-    "plugin-api-version": "2.6.0"
+    "plugin-api-version": "2.11.0"
 }
