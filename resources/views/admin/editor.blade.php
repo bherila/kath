@@ -1,27 +1,3 @@
-@php
-    $settings = [
-        'title' => $post->title,
-        'blocks' => $post->draft ?? [],
-        'revision' => $post->draft_revision,
-        'saveUrl' => route('admin.posts.draft', $post, false),
-        'previewUrl' => $previewPath.'?draft=1',
-        'layout'=>\App\Layouts\Layout::editor($post)+['collections'=>\App\Blocks\CollectionLists::choices()],
-        'tripLists' => \App\Blocks\TripLists::editor($post),
-        'tags' => \App\View\Tags::post($post),
-        'targets' => \App\Blocks\PageLinks::choices(),
-        'reviewUrl' => route('admin.posts.review', $post, false),
-        'detailsUrl' => route('admin.posts.edit', $post, false),
-        'uploads' => [
-            'libraryUrl' => route('admin.media.pick', absolute: false),
-            'photosUrl' => route('admin.photos.store', absolute: false),
-            'filesUrl' => route('admin.files.store', absolute: false),
-            'tracksUrl' => route('admin.tracks.store', absolute: false),
-            'maxBytes' => \App\Http\Requests\StoreFileRequest::maxBytes(),
-            'maxPhotoSide' => \App\Uploads\PhotoCopies::MAX_SIDE,
-            'fileTypes' => '.'.implode(',.', \App\Http\Requests\StoreFileRequest::EXTENSIONS),
-        ],
-    ];
-@endphp
 <!DOCTYPE html>
 <html data-accent="{{ \App\Models\SiteSettings::read()['palette'] === 'custom' ? 'forest' : \App\Models\SiteSettings::read()['palette'] }}" lang="{{ str_replace('_', '-', app()->getLocale()) }}">
 <head>

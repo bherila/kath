@@ -586,3 +586,22 @@
     @apply max-w-md px-2 text-destructive;
   }
 }
+
+#library article {
+  margin-top: 2rem;
+  line-height: 1.75;
+  overflow-wrap: anywhere;
+}
+
+#library article :is(h1, h2, h3, h4) {
+  margin-block: 1.5em 0.6em;
+  font-size: 1.3rem;
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+#library article h1 { font-size: 2rem; }
+#library article :is(p, figure, ul, ol, blockquote) { margin-block: 1rem; }
+#library article :is(ul, ol) { padding-inline-start: 1.25rem; list-style: revert; }
+#library article a { text-decoration: underline; text-underline-offset: 0.2em; }
+#library article figcaption { font-size: 0.875rem; }

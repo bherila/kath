@@ -49,6 +49,12 @@
     @include('partials.theme')
     @vite(['resources/css/app.css'])
     @include('partials.accents')
+    @if (request()->routeIs('admin.*'))
+        @can('edit-site')
+            <meta name="draft-owner" content="{{ auth()->user()->draftOwner() }}">
+            @vite('resources/js/offline/admin.ts')
+        @endcan
+    @endif
     @stack('scripts')
 </head>
 <body class="flex min-h-screen flex-col">
@@ -79,6 +85,7 @@
         <footer class="border-t border-border">
             <div class="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-x-6 gap-y-2 px-4 py-6 text-sm text-muted-foreground sm:px-6">
                 @include('layouts.parts.nodes', ['nodes'=>$shell['after']])
+                <a href="/offline.html">Offline library</a>
                 @can('edit-site')
                     <a href="{{ route('admin.posts.index') }}">Edit posts</a>
                 @endcan

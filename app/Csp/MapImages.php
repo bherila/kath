@@ -17,6 +17,10 @@ class MapImages implements Preset
 {
     public function configure(Policy $policy): void
     {
+        if (request()->is('offline.html')) {
+            // The reader creates temporary image URLs from its local photo copies.
+            $policy->add(Directive::IMG, 'blob:');
+        }
         if (config('filesystems.media_delivery') === 'redirect') {
             $origin = config('filesystems.media_public_origin');
             if (! $origin && config('filesystems.disks.uploads.driver') === 's3') {
