@@ -53,6 +53,7 @@ class TrackTest extends TestCase
     public function test_a_hidden_start_cannot_be_found_from_anything_readers_get(): void
     {
         $track = $this->upload(self::gpx(self::outAndBack()))->json();
+        Post::factory()->create(['html' => '<div data-track="'.$track['hidden']['key'].'"></div>']);
         $this->app['auth']->forgetGuards();
 
         ['lines' => $lines] = $this->get("/tracks/{$track['hidden']['key']}.json")->assertOk()->json();
@@ -93,6 +94,7 @@ class TrackTest extends TestCase
     public function test_the_download_holds_only_what_the_map_shows(): void
     {
         $track = $this->upload(self::gpx(self::outAndBack()))->json();
+        Post::factory()->create(['html' => '<div data-track="'.$track['hidden']['key'].'"></div>']);
         $this->app['auth']->forgetGuards();
 
         $response = $this->get("/tracks/{$track['hidden']['key']}.gpx")->assertOk();
@@ -117,13 +119,14 @@ class TrackTest extends TestCase
         $this->assertCount(2, Storage::disk('uploads')->allFiles());
     }
 
-    public function test_tracks_can_be_cached_for_good_and_set_no_cookies(): void
+    public function test_tracks_can_be_cached_briefly_and_set_no_cookies(): void
     {
         $key = $this->upload(self::gpx(self::outAndBack()))->json('hidden.key');
 
+        Post::factory()->create(['html' => '<div data-track="'.$key.'"></div>']);
         $response = $this->get("/tracks/{$key}.json")->assertOk()->assertHeader('Content-Type', 'application/json');
 
-        $this->assertStringContainsString('immutable', (string) $response->headers->get('Cache-Control'));
+        $this->assertStringContainsString('max-age=60', (string) $response->headers->get('Cache-Control'));
         $this->assertSame([], $response->headers->getCookies());
     }
 

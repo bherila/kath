@@ -142,9 +142,9 @@ with no location data. This is the first version worth launching.
 
 ### 6. Reuse
 
-- Keep the site's name, categories, colors and menu in one settings file from phase 1.
-- Move the CMS into its own template or package once a second site needs it. Doing it
-  sooner would mean guessing what that site needs.
+- See the [multi-site and language proposal](multisite-and-languages.md) for
+  an option that keeps development in this repository and gives each team its
+  own site. Evaluate package extraction separately after a two-site pilot.
 - Add S3-compatible storage.
 
 ## Risks and things to check

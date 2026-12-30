@@ -1,4 +1,6 @@
 @import 'tailwindcss';
+@import 'bwh-ui/ui.css';
+@import 'bwh-ui/tailwind.css';
 
 @source '../views/**/*.blade.php';
 
@@ -81,6 +83,10 @@
 
   .icon-button {
     @apply inline-flex size-10 items-center justify-center rounded text-muted-foreground hover:text-foreground;
+  }
+
+  .shared-section {
+    @apply flex flex-wrap items-center gap-x-5 gap-y-3 wrap-anywhere;
   }
 
   .page-title {

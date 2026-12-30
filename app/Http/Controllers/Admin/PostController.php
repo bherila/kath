@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Blocks\PageLinks;
+use App\Collections\TripRecords;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\RevisionRequest;
 use App\Http\Requests\SavePostRequest;
@@ -12,6 +13,7 @@ use App\Models\Upload;
 use App\View\TripCover;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 class PostController extends Controller
@@ -23,7 +25,16 @@ class PostController extends Controller
 
     public function store(SavePostRequest $request): RedirectResponse
     {
-        $post = Post::query()->create($request->validated());
+        $post = DB::transaction(function () use ($request): Post {
+            $post = new Post($request->safe()->except(['schema_revision', 'complete', 'extra']));
+            if (! $request->filled('peaks_text')) {
+                $post->collection_values = $request->has('schema_revision') ? TripRecords::submitted($request->validated()) : [];
+            }
+            $post->save();
+            TripRecords::sync($post, $request->user());
+
+            return $post;
+        });
 
         return to_route('admin.posts.editor', $post);
     }

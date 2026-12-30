@@ -2,7 +2,10 @@
 
 namespace App\Uploads;
 
+use App\Models\CmsItem;
+use App\Models\CmsVersion;
 use App\Models\Post;
+use App\Models\Site;
 use App\Models\SiteSettings;
 use App\Models\Upload;
 use Illuminate\Support\Facades\DB;
@@ -60,14 +63,22 @@ final class MediaUsage
         }
 
         // This must be a locking read, even for rows that are still active.
-        $locked = $query->orderBy('id')->lockForUpdate()->get(['key', 'kind', 'deleted_at']);
+        $locked = $query->orderBy('id')->lockForUpdate()->get(['key', 'kind', 'deleted_at', 'track']);
         if ($cover && ! $locked->contains(fn ($upload) => $upload->key === $cover['key'] && $upload->kind === 'photo' && ! $upload->trashed())) {
             throw ValidationException::withMessages(['cover.key' => 'The cover image is unavailable. Choose another image.']);
         }
+        $missing = array_fill_keys($keys, true);
         foreach ($locked as $upload) {
+            unset($missing[$upload->key]);
+            foreach (array_filter($upload->track ?? []) as $variant) {
+                unset($missing[$variant['key']]);
+            }
             if ($upload->trashed()) {
                 throw ValidationException::withMessages(['media' => 'This content uses deleted media. Choose another upload before saving.']);
             }
+        }
+        if ($missing) {
+            throw ValidationException::withMessages(['media' => 'This content refers to unavailable media. Choose an upload from this site.']);
         }
     }
 
@@ -101,7 +112,7 @@ final class MediaUsage
         }
 
         // A live gallery may have no HTML yet. Its authoritative blocks are on the latest matching publication.
-        $versions = DB::table('post_versions as v')->join('posts as p', 'v.post_id', '=', 'p.id')
+        $versions = DB::table('post_versions as v')->join('posts as p', 'v.post_id', '=', 'p.id')->where('v.site_id', Site::currentId())->where('p.site_id', Site::currentId())
             ->select('v.id', 'v.details', 'v.blocks', 'v.html', 'v.published', 'p.published_at', 'p.cover as live_cover', 'v.post_id', 'p.title', 'p.slug')
             ->selectRaw("v.html = coalesce(p.html, '') as matches_live");
         $seen = [];
@@ -123,6 +134,20 @@ final class MediaUsage
                 $index->record($keys, $only, "version-$version->id", 'Earlier version #'.$version->id, $version->title,
                     'admin.posts.versions.show', [$version->slug, $version->id], true);
             }
+        }
+
+        // Index item values and their versions once per scan, independent of thumbnail count.
+        foreach (CmsItem::whereNull('archived_at')->lazyById(80) as $record) {
+            foreach (['draft', 'live'] as $state) {
+                $values = $record->{$state}['values'] ?? [];
+                $index->record(self::keys($values, null), $only, "collection-$state-$record->id", ucfirst($state).' item', $values['title'] ?? 'Item',
+                    'admin.collections.items.edit', [$record->collection_id, $record->id]);
+            }
+        }
+        foreach (CmsVersion::whereNotNull('item_id')->select('id', 'item_id', 'collection_id', 'snapshot')->lazyById(80) as $snapshot) {
+            $values = $snapshot->snapshot['values'] ?? [];
+            $index->record(self::keys($values, null), $only, "item-version-$snapshot->id", 'Earlier item version #'.$snapshot->id, $values['title'] ?? 'Item',
+                'admin.collections.review', [$snapshot->collection_id, $snapshot->item_id], true);
         }
 
         return $index;

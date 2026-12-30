@@ -4,6 +4,16 @@
     const limit = {{ \App\Models\SiteMenu::MAX_LINKS }};
     const initial = @js($menus);
     const groups = ['header', 'footer'];
+    let dirty = false;
+    window.addEventListener('beforeunload', event => {
+        if (dirty) {
+            event.preventDefault();
+            event.returnValue = true;
+        }
+    });
+    form.querySelector('[data-discard-menu]').addEventListener('click', event => {
+        if (!(event.ctrlKey || event.metaKey || event.shiftKey || event.altKey)) dirty = false;
+    });
     const publish = document.getElementById('publish');
     const status = document.getElementById('menu-status');
     const error = document.getElementById('menu-error');
@@ -42,6 +52,10 @@
             }
         });
         if (message) {
+            if (!dirty) {
+                dirty = true;
+                form.dispatchEvent(new Event('menu-editing', { bubbles: true }));
+            }
             status.textContent = message + ' Not live yet.';
             publish.disabled = false;
         }
@@ -87,7 +101,7 @@
         refresh(group);
         form.querySelector('[data-add="' + group + '"]').onclick = () => add(group);
     }
-    const suggested = new URL(location.href).searchParams.get('page');
+    const suggested = @js($embedded ?? false) ? null : new URL(location.href).searchParams.get('page');
     if (suggested && /^[1-9][0-9]*$/.test(suggested)) {
         const choice = @js($choices).find(item => item.id === suggested);
         if (choice && initial.header.length < limit && !groups.some(group => initial[group].some(item => item.target === suggested && !item.hidden))) {
@@ -119,6 +133,7 @@
             });
             const data = await result.json();
             if (result.ok && data.published) {
+                dirty = false;
                 location.reload();
                 return;
             }

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Blocks\PageLinks;
+use App\Collections\TripRecords;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\SavePageRequest;
 use App\Http\Requests\SavePostRequest;
@@ -12,6 +13,7 @@ use App\View\TripCover;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Response;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 class DetailController extends Controller
@@ -20,7 +22,7 @@ class DetailController extends Controller
     {
         abort_if($post->isPage(), 404);
 
-        return $this->save($request, $post);
+        return DB::transaction(fn () => $this->save($request, $post), 3);
     }
 
     public function page(SavePageRequest $request, Post $post): RedirectResponse|Response
@@ -32,9 +34,20 @@ class DetailController extends Controller
 
     private function save(SavePageRequest|SavePostRequest $request, Post $post): RedirectResponse|Response
     {
-        $details = $request->safe()->except('revision');
+        $details = $request->safe()->except(['revision', 'schema_revision', 'complete', 'extra']);
+        if ($request instanceof SavePostRequest && $post->collection_values !== null) {
+            if ($request->filled('peaks_text')) {
+                throw ValidationException::withMessages(['peaks' => 'Choose peaks from the collection.']);
+            }
+            if ($request->has('schema_revision')) {
+                $details['collection_values'] = TripRecords::submitted($request->validated());
+            }
+        }
         if ($request instanceof SavePostRequest && array_key_exists('cover', $details)) {
             $details['cover'] = TripCover::fromInput($details['cover']);
+        }
+        if (isset($details['template_id'])) {
+            $details['template_id'] = (int) $details['template_id'];
         }
         foreach ($post->draftCopy()->details() as $key => $value) {
             if (in_array($key, $request->array('keep_saved'), true)) {

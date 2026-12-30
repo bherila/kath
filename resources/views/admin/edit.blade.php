@@ -5,7 +5,8 @@
     $kind = $page ? 'page' : 'post';
     $heading = ($post->exists ? 'Edit ' : 'New ').$kind;
     $menuLinks = $post->exists ? \App\Models\SiteMenu::references($post->id) : [];
-    $blocked = $post->exists && ($menuLinks || $incoming->isNotEmpty());
+    $collectionLinks = $post->exists ? \App\Collections\Catalog::incomingForPost($post->id) : [];
+    $blocked = $post->exists && ($menuLinks || $collectionLinks || $incoming->isNotEmpty());
 @endphp
 @section('title', $heading)
 @section('private', 'true')
@@ -58,6 +59,8 @@
                         @include('admin.live-value', ['key' => 'title'])
                     </div>
 
+                    @include('admin.components.selector')
+
                     @if ($page)
                     <div>
                         <label for="page_path" class="field-label">Page address</label>
@@ -98,6 +101,16 @@
                         @include('admin.live-value', ['key' => 'categories'])
                     </fieldset>
 
+                    @if (!$post->exists || $post->collection_values !== null)
+                        @php($schema=\App\Collections\TripRecords::trips())
+                        @php($fields=\App\Collections\TripRecords::fields($schema))
+                        <input type="hidden" name="schema_revision" value="{{ (int) old('schema_revision', $schema->published_revision) }}">
+                        @include('admin.collections.inputs', ['fields'=>$fields, 'values'=>$post->collection_values ?? \App\Collections\FieldValues::defaults($fields),'prefix'=>'extra'])
+                        <a class="link inline-flex min-h-11 items-center" target="_blank" rel="noopener" href="{{ route('admin.collections.items', collect($fields)->firstWhere('id','peaks')['collection_id']) }}">Manage peaks in Collections ↗</a>
+                        @if ($post->exists && $post->isPublished() && $post->collection_values !== $live->collection_values)
+                            <p class="field-hint">Changed · Live {{ \App\View\Details::display('collection_values',$live->collection_values) }}</p>
+                        @endif
+                    @else
                     <div>
                         <label for="peaks_text" class="field-label">Peaks (optional)</label>
                         <p id="peaks-hint" class="field-hint">One on each line, with its elevation in feet: Example Peak, 14,000</p>
@@ -105,6 +118,7 @@
                         @if ($peakError)<p id="peaks-error" class="field-error">{{ $peakError }}</p>@endif
                         @include('admin.live-value', ['key' => 'peaks'])
                     </div>
+                    @endif
 
                     @endunless
                     <div class="flex flex-wrap gap-3">
@@ -115,6 +129,7 @@
                             <button class="button">Continue to the editor</button>
                         @endif
                     </div>
+                    @if (! $post->isPage())<input type="hidden" name="complete" value="1">@endif
                 </form>
 
                 @if ($post->exists)
@@ -180,6 +195,9 @@
                                 @foreach ($menuLinks as $group)
                                     <li><a class="link" href="{{ route('admin.menus.index') }}#{{ $group }}">{{ ucfirst($group) }} menu</a></li>
                                 @endforeach
+                                @foreach ($collectionLinks as $url => $name)
+                                    <li><a class="link" href="{{ $url }}">{{ $name }}</a> · Collection item</li>
+                                @endforeach
                                 @foreach ($incoming as $source)
                                     <li><a class="link" href="{{ route('admin.posts.editor', $source) }}">{{ $source->title }}</a> · <a class="link" href="{{ $source->publicPath() }}">View live</a></li>
                                 @endforeach
@@ -216,7 +234,8 @@
                     }
                 } else {
                     const input = undo.form.elements.namedItem(key === 'peaks' ? 'peaks_text' : key);
-                    input.value = value;
+                    input.value = value ?? '';
+                    if (key === 'template_id') input.dispatchEvent(new Event('change'));
                     input.focus();
                 }
             });

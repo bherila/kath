@@ -54,4 +54,16 @@ class ReleaseCheckTest extends TestCase
         DB::table('site_menus')->delete();
         $this->artisan('release:verify')->assertFailed();
     }
+
+    public function test_incomplete_collections_or_unusable_redirect_modes_prevent_reopening(): void
+    {
+        config(['filesystems.media_delivery' => 'redirect']);
+        $this->artisan('release:verify')->assertFailed();
+        config(['filesystems.media_public_origin' => 'https://'.parse_url(config('app.url'), PHP_URL_HOST)]);
+        $this->artisan('release:verify')->assertFailed();
+        config(['filesystems.media_public_origin' => 'https://assets.example.test']);
+        $this->artisan('release:verify')->assertSuccessful();
+        DB::table('cms_collections')->where('system_key', 'peaks')->update(['live' => null]);
+        $this->artisan('release:verify')->assertFailed();
+    }
 }

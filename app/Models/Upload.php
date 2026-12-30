@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\BelongsToSite;
 use App\Uploads\Gpx;
 use App\Uploads\PhotoCopies;
 use App\Uploads\Track;
@@ -16,6 +17,7 @@ use InvalidArgumentException;
 /** A photo, attachment or GPX track. Blocks refer to it by key, and its file never changes. */
 class Upload extends Model
 {
+    use BelongsToSite;
     use SoftDeletes;
 
     public const KEY_PATTERN = '[a-z0-9]{20}';
@@ -29,17 +31,17 @@ class Upload extends Model
 
     public static function photoPath(string $key, int $width): string
     {
-        return "photos/{$key}/{$width}.webp";
+        return Site::storagePath("photos/{$key}/{$width}.webp");
     }
 
     public static function trackPath(string $key): string
     {
-        return "tracks/{$key}.json";
+        return Site::storagePath("tracks/{$key}.json");
     }
 
     public function filePath(): string
     {
-        return "files/{$this->key}";
+        return Site::storagePath("files/{$this->key}");
     }
 
     /** @throws InvalidArgumentException if the file is not a readable photo */
@@ -59,7 +61,7 @@ class Upload extends Model
     public static function storeFile(UploadedFile $file, User $user): self
     {
         $upload = self::describe($file, $user, 'file');
-        self::disk()->putFileAs('files', $file, $upload->key);
+        self::disk()->putFileAs(Site::storagePath('files'), $file, $upload->key);
         $upload->save();
 
         return $upload;

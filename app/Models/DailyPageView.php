@@ -3,11 +3,14 @@
 namespace App\Models;
 
 use App\Analytics\DailyEstimate;
+use App\Models\Concerns\BelongsToSite;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
 
 final class DailyPageView extends Model
 {
+    use BelongsToSite;
+
     public $timestamps = false;
 
     public static function subject(Post $post): string
@@ -34,8 +37,8 @@ final class DailyPageView extends Model
 
     private static function incrementViews(string $day, string $subject, ?string $browser): bool
     {
-        $key = compact('day', 'subject');
-        $affected = self::query()->upsert([$key + ['views' => 1]], ['day', 'subject'], [
+        $key = ['site_id' => Site::currentId()] + compact('day', 'subject');
+        $affected = self::query()->upsert([$key + ['views' => 1]], ['site_id', 'day', 'subject'], [
             'views' => DB::raw('views + 1'),
         ]);
 

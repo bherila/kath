@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Admin\AnalyticsController;
+use App\Http\Controllers\Admin\CardPreviewController;
 use App\Http\Controllers\Admin\ContentHealthController;
 use App\Http\Controllers\Admin\ContentIndexController;
 use App\Http\Controllers\Admin\DetailController;
@@ -14,11 +15,15 @@ use App\Http\Controllers\Admin\RefreshController;
 use App\Http\Controllers\Admin\SettingsController;
 use App\Http\Controllers\Admin\UploadController as AdminUploadController;
 use App\Http\Controllers\BlogController;
+use App\Http\Controllers\CmsMcpController;
 use App\Http\Controllers\SignInController;
 use App\Http\Controllers\UploadController;
+use App\Http\Middleware\MediaAccess;
 use App\Http\Middleware\WithSiteCategories;
 use App\Models\Upload;
 use Illuminate\Support\Facades\Route;
+
+Route::withoutMiddleware('web')->get('/.well-known/oauth-protected-resource/api/v1/mcp', [CmsMcpController::class, 'metadata']);
 
 Route::get('/', [BlogController::class, 'home'])->name('home');
 Route::get('/blog', [BlogController::class, 'index'])->name('blog.index');
@@ -27,7 +32,7 @@ Route::view('/contact', 'contact')->name('contact');
 Route::get('/sitemap.xml', [BlogController::class, 'sitemap'])->name('sitemap');
 
 // Without the web middleware there are no cookies, so Cloudflare can keep copies.
-Route::withoutMiddleware('web')->where(['key' => Upload::KEY_PATTERN, 'width' => '[0-9]{1,4}'])->group(function (): void {
+Route::withoutMiddleware('web')->middleware(MediaAccess::class)->where(['key' => Upload::KEY_PATTERN, 'width' => '[0-9]{1,4}'])->group(function (): void {
     Route::get('/media/{key}/{width}.webp', [UploadController::class, 'photo'])->name('media');
     Route::get('/tracks/{key}.json', [UploadController::class, 'track'])->name('tracks');
     Route::get('/tracks/{key}.gpx', [UploadController::class, 'gpx'])->name('tracks.gpx');
@@ -41,6 +46,9 @@ Route::post('/logout', [SignInController::class, 'logout'])->name('logout');
 
 Route::prefix('admin')->name('admin.')->middleware(['auth', 'can:edit-site'])->group(function (): void {
     Route::redirect('/', '/admin/posts');
+    require __DIR__.'/collections.php';
+    Route::get('collections/{collection}/cards', CardPreviewController::class)->name('collections.cards');
+    require __DIR__.'/components.php';
     Route::get('/settings', [SettingsController::class, 'index'])->name('settings.index');
     Route::put('/settings', [SettingsController::class, 'update'])->name('settings.update');
     Route::get('/analytics', AnalyticsController::class)->name('analytics.index');

@@ -10,10 +10,15 @@
             @csrf @method('PUT')
             <input type="hidden" name="revision" value="{{ $post->draft_revision }}">
             @foreach ($mine as $key => $value)
-                @if ($key === 'cover')
+                @if ($key === 'collection_values')
+                    <input type="hidden" name="schema_revision" value="{{ request('schema_revision') }}">
+                    @include('admin.hidden-values',['prefix'=>'extra','values'=>$value ?? []])
+                @elseif ($key === 'cover')
                     @foreach (['key', 'alt', 'focus'] as $part)
                         <input type="hidden" name="cover[{{ $part }}]" value="{{ $value[$part] ?? '' }}">
                     @endforeach
+                @elseif ($key === 'template_id')
+                    <input type="hidden" name="template_id" value="{{ $value }}">
                 @elseif ($key === 'categories')
                     @foreach ($value as $slug)<input type="hidden" name="categories[]" value="{{ $slug }}">@endforeach
                 @else
@@ -41,6 +46,7 @@
                 <button class="button">Save draft</button>
                 <a class="link" href="{{ route('admin.posts.edit', $post) }}">Use the saved draft</a>
             </div>
-        </form>
+            @if (! $post->isPage())<input type="hidden" name="complete" value="1">@endif
+                </form>
     </div>
 @endsection

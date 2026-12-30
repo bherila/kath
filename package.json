@@ -50,6 +50,7 @@
     },
     "dependencies": {
         "@puckeditor/core": "0.24.3",
+        "bwh-ui": "https://github.com/bherila/ui/releases/download/v0.3.1/bwh-ui-0.3.1.tgz",
         "leaflet": "1.9.4",
         "react": "^19.3.1",
         "react-dom": "^19.3.1",

@@ -51,14 +51,15 @@ class UploadTest extends TestCase
         $this->uploadPhoto(UploadedFile::fake()->image('icon.png', 200, 100))->assertCreated()->assertJson(['width' => 200, 'widths' => [200]]);
     }
 
-    public function test_photos_can_be_cached_for_good_and_set_no_cookies(): void
+    public function test_photos_can_be_cached_briefly_and_set_no_cookies(): void
     {
         $key = $this->uploadPhoto(UploadedFile::fake()->image('a.jpg', 100, 100))->json('key');
+        Post::factory()->create(['html' => '<img src="/media/'.$key.'/100.webp">']);
         $this->app['auth']->forgetGuards();
 
         $response = $this->get("/media/{$key}/100.webp")->assertOk();
 
-        $this->assertStringContainsString('immutable', (string) $response->headers->get('Cache-Control'));
+        $this->assertStringContainsString('max-age=60', (string) $response->headers->get('Cache-Control'));
         $this->assertStringContainsString('public', (string) $response->headers->get('Cache-Control'));
         $this->assertSame([], $response->headers->getCookies());
         $this->get("/media/{$key}/99.webp")->assertNotFound();
@@ -80,6 +81,7 @@ class UploadTest extends TestCase
     {
         $file = $this->uploadFile(UploadedFile::fake()->createWithContent('Packing list é.txt', '<script>alert(1)</script>'))
             ->assertCreated()->assertJson(['name' => 'Packing list é.txt', 'size' => 25])->json();
+        Post::factory()->create(['html' => '<a href="/files/'.$file['key'].'">Packing</a>']);
         $this->app['auth']->forgetGuards();
 
         $response = $this->get("/files/{$file['key']}")->assertOk()->assertHeader('X-Content-Type-Options', 'nosniff');
@@ -146,6 +148,7 @@ class UploadTest extends TestCase
     public function test_a_post_shows_only_photos_from_this_site(): void
     {
         $post = Post::factory()->draft()->create();
+        Upload::create(['key' => str_repeat('a', 20), 'kind' => 'photo', 'width' => 480, 'height' => 360, 'widths' => [480], 'size' => 3, 'name' => 'example.webp']);
         $url = '/media/'.str_repeat('a', 20).'/480.webp';
         $good = '<img src="'.$url.'" srcset="'.$url.' 480w, '.$url.' 960w" sizes="auto, 100vw" width="4" height="3" alt="A lake" loading="lazy" decoding="async" />';
 

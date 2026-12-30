@@ -1,4 +1,9 @@
+@php($colors = \App\Models\SiteSettings::read())
 <style @cspNonce>
-    :root { --primary: {{ \App\Models\SiteSettings::read()['accent_light'] }}; }
-    :root.dark { --primary: {{ \App\Models\SiteSettings::read()['accent_dark'] }}; }
+    @if ($colors['palette'] === 'custom')
+        :root { --primary: {{ $colors['accent_light'] }}; }
+        :root.dark { --primary: {{ $colors['accent_dark'] }}; }
+    @else
+        :root, :root.dark { --primary: var(--ui-heading); }
+    @endif
 </style>

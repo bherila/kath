@@ -2,9 +2,14 @@
 
 namespace App\Models;
 
+use App\Blocks\CollectionLists;
 use App\Blocks\PageLinks;
+use App\Collections\TripRecords;
+use App\Layouts\Layout;
+use App\Models\Concerns\BelongsToSite;
 use App\Rules\PagePath;
 use App\Uploads\MediaUsage;
+use App\Uploads\PublishedMedia;
 use Database\Factories\PostFactory;
 use Illuminate\Database\Eloquent\Attributes\Scope;
 use Illuminate\Database\Eloquent\Builder;
@@ -20,10 +25,12 @@ use Illuminate\Validation\ValidationException;
 
 class Post extends Model
 {
+    use BelongsToSite;
+
     /** @use HasFactory<PostFactory> */
     use HasFactory;
 
-    protected $fillable = ['title', 'summary', 'happened_on', 'categories', 'peaks'];
+    protected $fillable = ['title', 'summary', 'happened_on', 'categories', 'peaks', 'template_id'];
 
     protected static function booted(): void
     {
@@ -32,7 +39,11 @@ class Post extends Model
             $post->slug ??= self::availableSlug($post->title);
         });
 
+        static::deleted(fn (Post $post) => PublishedMedia::post($post));
         static::saved(function (Post $post): void {
+            if ($post->wasRecentlyCreated || $post->wasChanged(['html', 'cover', 'published_at'])) {
+                PublishedMedia::post($post);
+            }
             if ($post->isPage() && ($post->wasRecentlyCreated || $post->wasChanged(['page_path', 'published_at']))) {
                 PageAddresses::record($post);
             }
@@ -67,6 +78,8 @@ class Post extends Model
             if (SiteMenu::references($target->id, lock: true) || $target->incoming()->exists()) {
                 throw ValidationException::withMessages(['links' => 'Remove the published links shown below before taking this content offline.']);
             }
+            TripRecords::retire($target, $delete);
+            CollectionLists::publish($target, []);
             PageLinks::clear($target);
             if ($delete) {
                 $target->delete();
@@ -129,13 +142,14 @@ class Post extends Model
     /** Only these public properties are versioned. The blog slug and content ID never change. */
     public function details(): array
     {
-        $common = ['title' => $this->title, 'summary' => $this->summary];
+        $common = ['title' => $this->title, 'summary' => $this->summary, 'template_id' => $this->template_id];
 
         return $common + ($this->isPage() ? ['page_path' => $this->page_path] : [
             'happened_on' => $this->happened_on->toDateString(),
             'categories' => $this->categories,
             'peaks' => $this->peaks,
             'cover' => $this->cover,
+            'collection_values' => $this->collection_values,
         ]);
     }
 
@@ -192,6 +206,9 @@ class Post extends Model
             'draft_changed_at' => now(),
             'published_revision' => $discard ? $next : $this->published_revision,
         ])->save();
+        if ($this->collection_values !== null) {
+            TripRecords::sync($this, auth()->user(), $discard);
+        }
     }
 
     /** Shows the reviewed revision, its metadata, links and redirects in one transaction. */
@@ -209,6 +226,9 @@ class Post extends Model
                     throw ValidationException::withMessages(['categories' => 'This draft uses a removed category. Choose current categories and save the details before publishing.']);
                 }
                 MediaUsage::hold($post->draft, $post->draft_html, $details['cover'] ?? null);
+                TripRecords::sync($post, $user, true);
+                CollectionLists::publish($post, $post->draft ?? []);
+                $sharedParts = Layout::publish($details['template_id'], $post->draft ?? []);
                 PageLinks::publish($post, $post->draft ?? [], $post->draft_html);
                 if ($post->isPublished() && $post->hasUnpublishedChanges()) {
                     $post->preserveLiveVersion();
@@ -218,6 +238,7 @@ class Post extends Model
                 }
                 $post->forceFill($details + [
                     'draft_details' => null,
+                    'published_parts' => $sharedParts,
                     'html' => $post->draft_html,
                     'published_revision' => $post->draft_revision,
                     'published_at' => $post->published_at ?? now(),
@@ -341,6 +362,7 @@ class Post extends Model
                 PageLinks::publish($post, $version->blocks, $html);
                 // The base query leaves updated_at alone: the story has not changed.
                 self::query()->whereKey($post->id)->toBase()->update(['html' => $html]);
+                PublishedMedia::post($post->forceFill(['html' => $html]));
             }
         });
     }
@@ -391,7 +413,7 @@ class Post extends Model
     public static function fourteeners(): Collection
     {
         $peaks = [];
-        foreach (self::query()->published()->inCategory('14ers')->newestFirst()->get() as $post) {
+        foreach (self::query()->whereNull('collection_values')->published()->inCategory('14ers')->newestFirst()->get() as $post) {
             foreach ($post->peaks as $peak) {
                 if ($peak['elevation'] >= 14000) {
                     $key = Str::lower($peak['name']);
@@ -401,7 +423,7 @@ class Post extends Model
             }
         }
 
-        return collect($peaks)->sortBy([['elevation', 'desc'], ['name', 'asc']])->values();
+        return collect([...array_values($peaks), ...TripRecords::climbed()])->sortBy([['elevation', 'desc'], ['name', 'asc']])->values();
     }
 
     private static function availableSlug(string $title): string
@@ -423,6 +445,9 @@ class Post extends Model
             'categories' => 'array',
             'peaks' => 'array',
             'cover' => 'array',
+            'collection_values' => 'array',
+            'template_id' => 'integer',
+            'published_parts' => 'array',
             'published_at' => 'datetime',
             'draft' => 'array',
             'draft_details' => 'array',

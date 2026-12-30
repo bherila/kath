@@ -95,6 +95,7 @@ class PageRedirectsTest extends TestCase
         $migration = require database_path('migrations/2027_01_02_000000_create_page_addresses.php');
         $migration->down();
         $migration->up();
+        (require database_path('migrations/2027_01_10_000000_create_sites.php'))->scopeAddresses();
 
         $this->move($live, '/new');
         $this->move($draft, '/ready');

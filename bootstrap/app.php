@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Middleware\CountPageViews;
+use App\Http\Middleware\ResolveSite;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Bootstrap\LoadConfiguration;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -37,6 +38,7 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware) use ($resolveTrustedProxies): void {
+        $middleware->append(ResolveSite::class);
         $middleware->web(append: [CountPageViews::class]);
         // Only this optional, client-generated preference is readable by JS.
         $middleware->encryptCookies(except: [CountPageViews::COOKIE]);

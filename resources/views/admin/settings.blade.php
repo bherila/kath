@@ -29,14 +29,31 @@
             <input type="hidden" name="revision" value="{{ old('revision', $site['revision']) }}">
             <section class="card space-y-4">
                 <h2 class="text-xl font-semibold">Site identity</h2>
+                <p class="field-hint wrap-anywhere">Verified address <a class="link" href="{{ \App\Models\Site::urlRoot() }}">{{ \App\Models\Site::urlRoot() }}</a></p>
                 <label class="field-label block">Site name
                     <input class="field font-normal" type="text" name="name" required maxlength="100" value="{{ old('name', $site['name']) }}">
                 </label>
                 <label class="field-label block">Tagline
                     <textarea class="field font-normal" name="tagline" rows="2" maxlength="300" required>{{ old('tagline', $site['tagline']) }}</textarea>
                 </label>
+                <fieldset>
+                    <legend class="field-label">Theme palette</legend>
+                    <p class="field-hint">Choose one palette for the site and its editor. Each includes a light and dark version.</p>
+                    <div class="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3">
+                        @foreach (\BWH\Ui\Accent::cases() as $accent)
+                            <label data-accent="{{ $accent->value }}" class="flex min-h-11 cursor-pointer items-center gap-2 rounded-md border border-ui-bar-line bg-ui-bar px-3 font-medium text-ui-title has-checked:ring-2">
+                                <input type="radio" name="palette" value="{{ $accent->value }}" @checked(old('palette',$site['palette']) === $accent->value)>
+                                {{ $accent->label() }}
+                            </label>
+                        @endforeach
+                        <label class="flex min-h-11 cursor-pointer items-center gap-2 rounded-md border border-border px-3 font-medium text-primary has-checked:ring-2">
+                            <input type="radio" name="palette" value="custom" @checked(old('palette',$site['palette']) === 'custom')>
+                            Custom
+                        </label>
+                    </div>
+                </fieldset>
                 <div>
-                    <h3 class="field-label">Accent colors</h3>
+                    <h3 class="field-label">Custom accent colors</h3>
                     <p class="field-hint">Links and buttons need a contrast ratio of at least 4.5 to 1 in each theme.</p>
                     <div class="mt-3 flex flex-wrap gap-x-10 gap-y-3">
                         @foreach (['accent_light' => 'Light theme', 'accent_dark' => 'Dark theme'] as $field => $label)

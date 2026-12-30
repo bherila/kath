@@ -2,6 +2,8 @@
 
 namespace App\Blocks;
 
+use App\Layouts\Layout;
+use App\Models\LayoutPart;
 use App\Models\SiteSettings;
 use App\Models\Upload;
 use Illuminate\Support\Collection;
@@ -40,7 +42,14 @@ final class BlockTree
         });
         $uploads = $keys === [] ? collect() : Upload::query()->whereIn('key', array_unique($keys))->get()->keyBy('key');
 
-        return (new self($uploads))->blocks($blocks);
+        $clean = (new self($uploads))->blocks($blocks);
+        CollectionLists::check($clean);
+        $components = array_unique(array_filter(Layout::bindings($clean)));
+        if ($components && LayoutPart::where('kind', 'component')->whereNotNull('published')->whereKey($components)->count() !== count($components)) {
+            throw new InvalidArgumentException('Choose an available shared component from this site.');
+        }
+
+        return $clean;
     }
 
     /**
@@ -69,7 +78,7 @@ final class BlockTree
                 throw new InvalidArgumentException('A block is missing its ID.');
             }
 
-            if (in_array($type, TripLists::TYPES, true)) {
+            if (in_array($type, [...TripLists::TYPES, 'SharedPart', 'CollectionList'], true)) {
                 if (isset($this->listIds[$id])) {
                     throw new InvalidArgumentException('Each post list needs its own block ID.');
                 }
@@ -130,6 +139,14 @@ final class BlockTree
                 }
 
                 return $value;
+
+            case 'collection':
+            case 'component':
+                if ($value !== null && $value !== '' && (! is_string($value) || ! preg_match('/^[1-9][0-9]{0,17}$/D', $value))) {
+                    throw new InvalidArgumentException('Choose a shared component from this site.');
+                }
+
+                return $value ?? '';
 
             case 'category':
                 if ($value !== null && $value !== '' && (! is_string($value) || ! array_key_exists($value, SiteSettings::categories()))) {

@@ -4,6 +4,7 @@ namespace App\Http\Middleware;
 
 use App\Models\DailyPageView;
 use App\Models\Post;
+use App\Models\Site;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -33,9 +34,10 @@ final class CountPageViews
 
         $day = now('UTC')->toDateString();
         $browser = $this->consentingBrowser($request);
-        defer(static function () use ($day, $subject, $browser): void {
+        $site = Site::current();
+        defer(static function () use ($site, $day, $subject, $browser): void {
             try {
-                DailyPageView::record($day, $subject, $browser);
+                $site->run(fn () => DailyPageView::record($day, $subject, $browser));
             } catch (Throwable) {
                 // A failed counter must not break reading or log SQL parameters.
                 error_log('Daily page view counters unavailable.');

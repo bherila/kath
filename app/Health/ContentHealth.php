@@ -3,6 +3,7 @@
 namespace App\Health;
 
 use App\Models\Post;
+use App\Models\Site;
 use App\Models\SiteMenu;
 use App\Models\SiteSettings;
 use App\Models\Upload;
@@ -32,9 +33,9 @@ final class ContentHealth
         $this->publishedOnly = false;
         $this->issues = [];
         $this->paths = $this->publicPaths();
-        $this->incoming = array_fill_keys(DB::table('published_page_links')->pluck('target_id')->all(), true);
+        $this->incoming = array_fill_keys(DB::table('published_page_links')->where('published_page_links.site_id', Site::currentId())->pluck('target_id')->all(), true);
         $this->incoming += array_fill_keys(SiteMenu::publishedTargetIds(), true);
-        $this->failed = DB::table('external_link_checks')->where('failed_days', '>=', 3)->pluck('failed_days', 'url_hash')->all();
+        $this->failed = DB::table('external_link_checks')->where('external_link_checks.site_id', Site::currentId())->where('failed_days', '>=', 3)->pluck('failed_days', 'url_hash')->all();
         $this->scan();
 
         // Both automatic and featured trip lists only target posts. Only standalone
@@ -182,7 +183,7 @@ final class ContentHealth
         foreach (Post::query()->published()->get(['id', 'slug', 'page_path']) as $entry) {
             $paths[$entry->publicPath()] = $entry->id;
         }
-        $paths += DB::table('page_addresses')->join('posts', 'posts.id', '=', 'page_addresses.post_id')
+        $paths += DB::table('page_addresses')->where('page_addresses.site_id', Site::currentId())->join('posts', 'posts.id', '=', 'page_addresses.post_id')->where('posts.site_id', Site::currentId())
             ->where('was_public', true)->whereNotNull('published_at')->pluck('post_id', 'path')->all();
         foreach (Upload::query()->get(['key', 'kind', 'widths', 'track']) as $upload) {
             if ($upload->kind === 'photo') {

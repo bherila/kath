@@ -3,12 +3,15 @@
 namespace App\Models;
 
 use App\Blocks\PageLinks;
+use App\Models\Concerns\BelongsToSite;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 final class SiteMenu extends Model
 {
+    use BelongsToSite;
+
     // Allow the full set of automatic category links plus custom entries.
     public const MAX_LINKS = 64;
 
@@ -38,7 +41,7 @@ final class SiteMenu extends Model
     /** Resolve both menus together, never query per link. */
     public static function visible(): array
     {
-        $menus = self::findOrFail(1)->lists();
+        $menus = self::query()->firstOrFail()->lists();
         $paths = PageLinks::paths(array_column(array_merge(...array_values($menus)), 'target'));
         $visible = ['header' => [], 'footer' => []];
         foreach ($menus as $group => $entries) {
@@ -61,7 +64,7 @@ final class SiteMenu extends Model
             // Match withdrawal's lock order. No target can go offline between
             // validating its live route and committing both menus.
             $paths = PageLinks::paths(array_column(array_merge(...array_values($menus)), 'target'), lock: true);
-            $record = self::lockForUpdate()->findOrFail(1);
+            $record = self::lockForUpdate()->firstOrFail();
             if ($revision !== $record->revision) {
                 throw ValidationException::withMessages(['revision' => 'The menus changed in another tab. Reload and check the latest version.']);
             }
@@ -81,7 +84,7 @@ final class SiteMenu extends Model
 
     public static function references(int $id, bool $lock = false): array
     {
-        $menus = self::query()->when($lock, fn ($query) => $query->lockForUpdate())->findOrFail(1)->menus ?? [];
+        $menus = self::query()->when($lock, fn ($query) => $query->lockForUpdate())->firstOrFail()->menus ?? [];
         $groups = [];
         foreach ($menus as $group => $entries) {
             foreach ($entries as $entry) {
@@ -97,7 +100,7 @@ final class SiteMenu extends Model
 
     public static function usesCategory(string $slug): bool
     {
-        foreach (self::findOrFail(1)->menus ?? [] as $entries) {
+        foreach (self::query()->firstOrFail()->menus ?? [] as $entries) {
             if (in_array('category-'.$slug, array_column($entries, 'target'), true)) {
                 return true;
             }

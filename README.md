@@ -15,6 +15,9 @@ hold photos, galleries, attachments and maps of GPX tracks. This is phases 1 to 
 | `/blog`, `/blog/{post}` | All posts, newest trip first, and each post |
 | `/14ers`, `/trail-running`, `/backpacking`, `/skiing`, `/adventure-travel` | Category pages. `/14ers` also lists the peaks climbed |
 | `/admin/analytics` | Daily readership and rankings for editors, with reports for individual posts and pages |
+| `/admin/components` | [Design templates and reusable components](docs/composable-cms.md) |
+| `/admin/collections` | [Define fields, publish items and import or export data](docs/collections.md) |
+| `/api/v1/mcp` | [Optional editor connection](docs/cms-mcp.md), disabled by default |
 | `/admin/menus` | [Publish header and footer links](docs/menus.md) |
 | `/admin/media` | [Find, reuse and safely remove uploads](docs/media.md) |
 | `/admin/health` | [Find broken links, missing alt text, unlinked pages and old drafts](docs/health.md) |
@@ -24,6 +27,14 @@ hold photos, galleries, attachments and maps of GPX tracks. This is phases 1 to 
 | `/login` | Goes to `id.bherila.net` to sign in |
 | `/contact` | A "coming soon" page |
 | `/sitemap.xml`, `/up` | Sitemap and health check |
+
+## Running one or more sites
+
+A single installation shares its database and media backend. Each verified
+domain has its own editors, pages, collections, design and uploads. Follow
+[Site operations](docs/site-operations.md) to configure domains and editors.
+[Architecture notes](docs/multisite-and-languages.md) describe the isolation
+model, rollout checks and future language support.
 
 ## Stack
 
@@ -216,8 +227,8 @@ and usually about half a mile.
   would help someone work out the start. To give the full distance, type it into a Trip
   facts block.
 - An editor can choose to show the whole track, for example from a trailhead.
-- **Choosing "Hide" after publishing does not recall the whole track.** Anyone who saved
-  its address can still open it.
+- Publishing a hidden track removes public access to the whole route once its last
+  live use ends. Readers may still have downloaded or cached the earlier route.
 
 **The uploaded file is not kept.** Only places and elevations are, so times, heart rate
 and names are gone. If an editor offers a download, readers get a new GPX file holding
@@ -234,12 +245,10 @@ from it. To use another service, change `resources/js/track/map.ts` and
 
 ## Where uploads are kept
 
-**Files stay after a post or block is deleted**, because earlier versions of posts may use
-them. Their addresses are random and listed nowhere, but anyone who has one can still open it.
-
-Files are in `storage/app/uploads`, which the deploy leaves alone. To move to S3-compatible
-storage, copy the files and change the `uploads` disk in `config/filesystems.php`. Posts need
-no changes, because this site serves the files at the same addresses.
+An editor can reuse a file after removing a block. Only files selected in
+published content or the site's public preview are available to readers.
+Local storage is the default. The [media guide](docs/media.md) covers optional
+S3 storage, redirects, edge delivery, withdrawal and cleanup.
 
 ## Project structure
 
@@ -311,6 +320,9 @@ says.
 
 The hosting platform handles CMS backups. Launch work includes real posts. See
 [the plan](docs/cms-plan.md).
+
+The [multi-site and language proposal](docs/multisite-and-languages.md) describes
+how independent teams could run sites on their own domains or subdomains from one build.
 
 ## Reader analytics
 

@@ -38,11 +38,12 @@
         @include('partials.categories')
         @endunless
 
-        @if ($post->peaks !== [])
+        @php $tripPeaks=\App\Collections\TripRecords::peaks($post, $viewing !== 'published'); @endphp
+        @if ($tripPeaks)
             <section class="mt-8" aria-labelledby="peaks">
-                <h2 id="peaks" class="text-xl font-semibold tracking-tight">{{ count($post->peaks) === 1 ? 'Peak' : 'Peaks' }}</h2>
+                <h2 id="peaks" class="text-xl font-semibold tracking-tight">{{ count($tripPeaks) === 1 ? 'Peak' : 'Peaks' }}</h2>
                 <ul class="mt-2">
-                    @foreach ($post->peaks as $peak)
+                    @foreach ($tripPeaks as $peak)
                         <li>{{ $peak['name'] }}, {{ number_format($peak['elevation']) }} ft</li>
                     @endforeach
                 </ul>
@@ -59,6 +60,6 @@
                 default => null,
             };
         @endphp
-        <div class="mt-10">{!! \App\Blocks\TripLists::render($post, $body, $blocks) !!}</div>
+        <div class="mt-10">{!! \App\Layouts\Layout::render($post, \App\Blocks\CollectionLists::render($post,\App\Blocks\TripLists::render($post, $body, $blocks),$blocks), $blocks) !!}</div>
     </article>
 @endsection
