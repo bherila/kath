@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Blocks\PageLinks;
+use App\Models\Concerns\BelongsToSite;
 use App\Rules\PagePath;
 use App\Uploads\MediaUsage;
 use App\Uploads\PublishedMedia;
@@ -21,6 +22,8 @@ use Illuminate\Validation\ValidationException;
 
 class Post extends Model
 {
+    use BelongsToSite;
+
     /** @use HasFactory<PostFactory> */
     use HasFactory;
 

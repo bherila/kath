@@ -2,6 +2,7 @@
 
 namespace App\Auth;
 
+use App\Models\Site;
 use BWH\Auth\OAuth\Login\AccountNotProvisioned;
 use BWH\Auth\OAuth\Login\RelyingPartyAccounts;
 use BWH\Auth\OAuth\OAuthIdentity;
@@ -13,7 +14,7 @@ class EditorAccounts extends RelyingPartyAccounts
     public function newAccountAttributes(OAuthIdentity $identity): array
     {
         // The package asks for these before it writes anything, so a refusal saves nothing.
-        if (! in_array($identity->subject, config('site.editors'), true)) {
+        if (! Site::current()->allows($identity->subject)) {
             throw new AccountNotProvisioned($identity->provider);
         }
 

@@ -2,6 +2,9 @@
 
 namespace Tests;
 
+use App\Models\Site;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+
 /**
  * Base TestCase for all feature tests.
  *
@@ -28,5 +31,12 @@ namespace Tests;
  */
 abstract class TestCase extends SafeTestCase
 {
-    //
+    protected function setUp(): void
+    {
+        parent::setUp();
+        if (in_array(RefreshDatabase::class, class_uses_recursive(static::class), true)) {
+            // Model factories need an explicit owner before the first HTTP request.
+            request()->attributes->set(Site::class, Site::resolve(request()->getHost()));
+        }
+    }
 }

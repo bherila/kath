@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Models\Site;
 use App\Models\SiteMenu;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Validator;
@@ -37,7 +38,7 @@ final class PublishMenusRequest extends FormRequest
                     $url = $entry['url'] ?? '';
                     $host = strtolower(rtrim(parse_url($url, PHP_URL_HOST) ?? '', '.'));
                     if (! filter_var($url, FILTER_VALIDATE_URL) || parse_url($url, PHP_URL_USER) !== null ||
-                        in_array($host, [strtolower($this->getHost()), strtolower(parse_url(config('app.url'), PHP_URL_HOST) ?? '')], true)) {
+                        in_array($host, [strtolower($this->getHost()), strtolower(Site::current()->primary_host ?? '')], true)) {
                         $validator->errors()->add("$group.$i.url", ucfirst($group).' link '.($i + 1).' needs an external HTTPS address. For this site, choose a destination from the list.');
                     }
                 }

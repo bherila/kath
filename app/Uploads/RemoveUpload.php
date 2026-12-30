@@ -2,6 +2,7 @@
 
 namespace App\Uploads;
 
+use App\Models\Site;
 use App\Models\Upload;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
@@ -66,7 +67,7 @@ final class RemoveUpload
         }
 
         // Trust the configured public origin only. Never build purge requests from the request host.
-        $origin = rtrim(config('app.url'), '/');
+        $origin = Site::urlRoot();
         $zone = config('services.cloudflare.zone');
         try {
             $response = Http::withToken(config('services.cloudflare.token'))->withoutRedirecting()

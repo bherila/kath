@@ -15,7 +15,7 @@ final class PageAddresses
         $previous = $page->getRawOriginal('page_path');
         if ($previous && $previous !== '/' && $previous !== $path) {
             // A draft-only name is free to reuse. An address readers saw stays reserved.
-            DB::table('page_addresses')->where('post_id', $page->id)->where('path', $previous)
+            DB::table('page_addresses')->where('page_addresses.site_id', Site::currentId())->where('post_id', $page->id)->where('path', $previous)
                 ->where('was_public', false)->delete();
         }
 
@@ -23,10 +23,10 @@ final class PageAddresses
         if ($path === '/') {
             return;
         }
-        $claim = DB::table('page_addresses')->where('path', $path);
+        $claim = DB::table('page_addresses')->where('page_addresses.site_id', Site::currentId())->where('path', $path);
         $owner = $claim->lockForUpdate()->value('post_id');
         if ($owner === null) {
-            $claim->insert(['path' => $path, 'post_id' => $page->id, 'was_public' => $page->isPublished()]);
+            $claim->insert(['site_id' => Site::currentId(), 'path' => $path, 'post_id' => $page->id, 'was_public' => $page->isPublished()]);
         } elseif ((int) $owner !== $page->id) {
             throw ValidationException::withMessages(['page_path' => 'That address already redirects to another page. Choose a different one.']);
         } elseif ($page->isPublished()) {
@@ -37,14 +37,14 @@ final class PageAddresses
     /** @return list<string> */
     public static function aliases(Post $page): array
     {
-        return DB::table('page_addresses')->where('post_id', $page->id)->where('was_public', true)
+        return DB::table('page_addresses')->where('page_addresses.site_id', Site::currentId())->where('post_id', $page->id)->where('was_public', true)
             ->where('path', '!=', $page->page_path)->orderBy('path')->pluck('path')->all();
     }
 
     public static function destination(string $path): ?string
     {
-        $current = DB::table('page_addresses')
-            ->join('posts', 'posts.id', '=', 'page_addresses.post_id')
+        $current = DB::table('page_addresses')->where('page_addresses.site_id', Site::currentId())
+            ->join('posts', 'posts.id', '=', 'page_addresses.post_id')->where('posts.site_id', Site::currentId())
             ->where('page_addresses.path', $path)->where('was_public', true)
             ->whereNotNull('posts.published_at')->where('posts.page_path', '!=', $path)
             ->value('posts.page_path');
