@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Admin\CollectionController;
+use App\Http\Controllers\Admin\CollectionLayoutController;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('collections')->name('collections.')->controller(CollectionController::class)->scopeBindings()->group(function (): void {
@@ -16,3 +17,6 @@ Route::prefix('collections')->name('collections.')->controller(CollectionControl
     Route::get('/{collection}/review/{item?}', 'review')->name('review');
     Route::post('/{collection}/review/{item?}', 'apply')->name('apply');
 });
+
+Route::get('collections/{collection}/layout', [CollectionLayoutController::class, 'show'])->name('collections.layout');
+Route::post('collections/{collection}/layout', [CollectionLayoutController::class, 'write'])->name('collections.layout.write');
