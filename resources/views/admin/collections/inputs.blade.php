@@ -1,7 +1,7 @@
 @php
-    $choices = \App\Collections\Choices::forFields($fields);
+    $choices = \App\Collections\Choices::forFields($fields, withIds: true);
     $prefix = $prefix ?? 'values';
-    $saved = old($prefix);
+    $saved = old($prefix, session()->hasOldInput('schema_revision') ? [] : null);
 @endphp
 @foreach ($fields as $field)
     @php
@@ -34,6 +34,10 @@
                         default => array_combine($field['options'], $field['options']),
                     };
                     $selection = $multiple ? array_map([\App\Collections\Choices::class, 'scalar'], (array)$value) : [$scalar];
+                    $missing = array_diff(array_filter($selection, fn ($s) => $s !== ''), array_keys($options));
+                    foreach ($missing as $missingKey) {
+                        $options = [$missingKey => 'Unavailable #'.$missingKey] + $options;
+                    }
                 @endphp
                 @if ($multiple)
                     <div class="mt-1 max-h-56 overflow-y-auto rounded border border-border bg-card px-3">
@@ -51,16 +55,22 @@
                         @endforeach
                     </select>
                 @endif
-                @if (array_diff(array_filter($selection, fn ($s) => $s !== ''), array_keys($options)))
-                    <p class="field-error">A previous choice is unavailable. Check the selection before saving.</p>
+                @if ($missing)
+                    <p class="field-error">A saved choice is no longer available. Restore it, or explicitly clear or replace it before saving.</p>
                 @endif
                 @break
             @case('link')
+                @php
+                    $linkId = \App\Collections\Choices::scalar($value['post_id'] ?? null);
+                @endphp
                 <label class="field-hint">Page or post
                     <select class="field min-h-11 text-foreground" name="{{ $name }}[post_id]">
                         <option value="">Choose…</option>
+                        @if ($linkId !== '' && !isset($choices['posts'][$linkId]))
+                            <option value="{{ $linkId }}" selected>Unavailable #{{ $linkId }} · Clear or replace this link</option>
+                        @endif
                         @foreach ($choices['posts'] as $key => $label)
-                            <option value="{{ $key }}" @selected((string)$key === \App\Collections\Choices::scalar($value['post_id'] ?? null))>{{ $label }}</option>
+                            <option value="{{ $key }}" @selected((string)$key === $linkId)>{{ $label }}</option>
                         @endforeach
                     </select>
                 </label>

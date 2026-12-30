@@ -8,6 +8,7 @@ use App\Models\CmsCollection;
 use App\Models\CmsItem;
 use App\Models\Post;
 use App\Models\User;
+use Dom\HTMLDocument;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
@@ -50,6 +51,25 @@ class CollectionChoiceTest extends TestCase
         return Post::where('title', $title)->sole();
     }
 
+    public function test_archived_relationship_stays_selected_until_deliberately_removed_and_peak_names_are_distinct(): void
+    {
+        $a = $this->mountain(14001);
+        $b = $this->mountain(14111);
+        $trip = $this->trip('In progress', $a);
+        $url = route('admin.posts.edit', $trip);
+        $this->get($url)->assertOk()->assertSee("Twin · 14,001 ft · #$a->id")->assertSee("Twin · 14,111 ft · #$b->id");
+        $this->catalog->archive($a, $a->revision, $this->editor);
+        $html = $this->get($url)->assertOk()->assertSee("Unavailable #$a->id")->getContent();
+        $document = HTMLDocument::createFromString($html, LIBXML_NOERROR, 'UTF-8');
+        $selected = $document->querySelector('input[name="extra[peaks][]"][checked]');
+        $this->assertSame((string) $a->id, $selected?->getAttribute('value'));
+        $payload = ['title' => 'Renamed', 'summary' => 'Trip notes', 'categories' => ['14ers'], 'happened_on' => '2026-01-02', 'schema_revision' => 1, 'revision' => 0];
+        $this->put(route('admin.posts.update', $trip), $payload + ['extra' => ['peaks' => [$a->id]]])->assertSessionHasErrors('fields');
+        $this->assertSame([$a->id], $trip->refresh()->draftCopy()->collection_values['peaks']);
+        $this->put(route('admin.posts.update', $trip), $payload)->assertSessionHasNoErrors();
+        $this->assertSame([], $trip->refresh()->draftCopy()->collection_values);
+    }
+
     public function test_incoming_trip_links_are_batched_and_post_usage_has_repair_links(): void
     {
         $peak = $this->mountain(14005);
@@ -70,7 +90,7 @@ class CollectionChoiceTest extends TestCase
         $this->get(route('admin.posts.edit', $post))->assertDontSee('Reference guide');
         $this->catalog->publish($guide, 1, $this->editor);
         $this->get(route('admin.posts.edit', $post))->assertSee('Reference guide')->assertSee(route('admin.collections.items.edit', [$schema, $guide]))->assertDontSee('Delete this post');
-        $this->catalog->withdraw($guide, 2, $this->editor);
+        $this->catalog->withdraw($guide,2,$this->editor);
         $this->get(route('admin.posts.edit',$post))->assertDontSee('Reference guide')->assertSee('Delete this post');
     }
 }
