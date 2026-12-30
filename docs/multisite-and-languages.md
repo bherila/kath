@@ -333,10 +333,14 @@ manage their websites on one installation. The extensions below can ship separat
 
 ## Future extensions
 
-### Cover photos and collections
+### Shared components and page templates
+
+See the [editor and publishing contract](composable-cms.md).
+
+### Cover images and collections
 
 These are separate product proposals. Neither depends on translation support,
-additional roles or a package extraction. Start with the cover workflow in
+additional roles or a package extraction. Reuse the cover workflow from
 [#62](https://github.com/bherila/kath/issues/62). Use it to test the same media
 and draft rules that collection photos will need.
 
@@ -358,8 +362,8 @@ asset. Count references in published details, drafts and restorable versions.
 | Item page | Optionally design one shared layout and preview it with different records. | A collection can be list-only. Before publishing a layout, show the number of affected public pages and representative previews. |
 
 **Bindings.** Use one field per selected element with optional text before and
-after it. Offer only compatible choices with a sample value. A photo slot accepts
-a photo. A text line can display a name, number, choice or formatted date.
+after it. Offer only compatible choices with a sample value. An Image slot accepts
+an image. A text line can display a name, number, choice or formatted date.
 A list of trips uses references to posts. Other collection relationships use
 stable item IDs. Keep mixed-field expressions out of the initial editor.
 
