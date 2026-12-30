@@ -46,7 +46,7 @@ class CollectionChoiceTest extends TestCase
     {
         $this->post('/admin/posts', [
             'title' => $title, 'summary' => 'Trip notes', 'categories' => ['14ers'], 'happened_on' => '2026-01-02',
-            'schema_revision' => 1, 'extra' => ['peaks' => [$peak->id]],
+            'schema_revision' => 1, 'complete' => 1, 'extra' => ['peaks' => [$peak->id]],
         ])->assertSessionHasNoErrors();
 
         return Post::where('title', $title)->sole();
@@ -64,7 +64,7 @@ class CollectionChoiceTest extends TestCase
         $document = HTMLDocument::createFromString($html, LIBXML_NOERROR, 'UTF-8');
         $selected = $document->querySelector('input[name="extra[peaks][]"][checked]');
         $this->assertSame((string) $a->id, $selected?->getAttribute('value'));
-        $payload = ['title' => 'Renamed', 'summary' => 'Trip notes', 'categories' => ['14ers'], 'happened_on' => '2026-01-02', 'schema_revision' => 1, 'revision' => 0];
+        $payload = ['title' => 'Renamed', 'summary' => 'Trip notes', 'categories' => ['14ers'], 'happened_on' => '2026-01-02', 'schema_revision' => 1, 'complete' => 1, 'revision' => 0];
         $this->put(route('admin.posts.update', $trip), $payload + ['extra' => ['peaks' => [$a->id]]])->assertSessionHasErrors('fields');
         $this->assertSame([$a->id], $trip->refresh()->draftCopy()->collection_values['peaks']);
         $this->put(route('admin.posts.update', $trip), $payload)->assertSessionHasNoErrors();

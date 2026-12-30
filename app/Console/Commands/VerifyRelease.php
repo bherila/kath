@@ -38,6 +38,7 @@ class VerifyRelease extends Command
             ! Schema::hasColumns('layout_part_versions', ['site_id', 'layout_part_id', 'nodes']) ||
             ! Schema::hasColumns('sites', ['primary_host', 'enabled', 'editors', 'language']) ||
             ! Schema::hasColumns('site_domains', ['host', 'site_id', 'verified_at']) ||
+            ! Schema::hasColumns('cms_mcp_changes', ['site_id', 'user_id', 'receipt', 'to_revision']) ||
             ! Schema::hasColumns('cms_collections', ['site_id', 'system_key', 'live', 'published_revision']) ||
             ! Schema::hasColumns('cms_items', ['site_id', 'collection_id', 'post_id', 'live']) ||
             ! Schema::hasColumns('cms_versions', ['site_id', 'snapshot', 'fields']) ||
