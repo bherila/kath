@@ -1,6 +1,23 @@
 <?php
 
+$storage = env('MEDIA_STORAGE', 'local');
+$uploads = $storage === 's3' ? [
+    'driver' => 's3',
+    'key' => env('AWS_ACCESS_KEY_ID'),
+    'secret' => env('AWS_SECRET_ACCESS_KEY'),
+    'region' => env('AWS_DEFAULT_REGION'),
+    'bucket' => env('AWS_BUCKET'),
+    'endpoint' => env('AWS_ENDPOINT'),
+    'use_path_style_endpoint' => env('AWS_USE_PATH_STYLE_ENDPOINT', false),
+    'throw' => true,
+] : [
+    'driver' => 'local',
+    'root' => storage_path('app/uploads'),
+    'throw' => true,
+];
+
 return [
+    'media_storage' => $storage,
 
     /*
     |--------------------------------------------------------------------------
@@ -50,29 +67,8 @@ return [
             'report' => false,
         ],
 
-        // Photos and attachments. App\Http\Controllers\UploadController serves them, so
-        // moving to S3-compatible storage means copying the files and changing this entry.
-        // The deploy leaves everything under storage/app alone.
-        'delivery' => env('MEDIA_STORAGE', 'local') === 's3' ? [
-            'driver' => 's3', 'key' => env('AWS_ACCESS_KEY_ID'), 'secret' => env('AWS_SECRET_ACCESS_KEY'),
-            'region' => env('AWS_DEFAULT_REGION'), 'bucket' => env('AWS_BUCKET'), 'endpoint' => env('AWS_ENDPOINT'),
-            'use_path_style_endpoint' => env('AWS_USE_PATH_STYLE_ENDPOINT', false), 'root' => 'published', 'throw' => true,
-        ] : ['driver' => 'local', 'root' => storage_path('app/published'), 'throw' => true],
-
-        'uploads' => env('MEDIA_STORAGE', 'local') === 's3' ? [
-            'driver' => 's3',
-            'key' => env('AWS_ACCESS_KEY_ID'),
-            'secret' => env('AWS_SECRET_ACCESS_KEY'),
-            'region' => env('AWS_DEFAULT_REGION'),
-            'bucket' => env('AWS_BUCKET'),
-            'endpoint' => env('AWS_ENDPOINT'),
-            'use_path_style_endpoint' => env('AWS_USE_PATH_STYLE_ENDPOINT', false),
-            'throw' => true,
-        ] : [
-            'driver' => 'local',
-            'root' => storage_path('app/uploads'),
-            'throw' => true,
-        ],
+        'uploads' => $uploads,
+        'delivery' => array_replace($uploads, ['root' => $storage === 's3' ? 'published' : storage_path('app/published')]),
 
     ],
 
