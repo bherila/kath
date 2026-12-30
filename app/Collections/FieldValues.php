@@ -69,7 +69,7 @@ final class FieldValues
             $rules = match ($type) {
                 'text' => ['string', $id === 'title' ? 'max:150' : 'max:500'],
                 'long_text' => ['string', 'max:50000'],
-                'number' => ['numeric', 'regex:/^-?\d{1,15}(\.\d{1,10})?$/D'],
+                'number' => $id === 'elevation' ? ['integer', 'between:1,29032'] : ['numeric', 'regex:/^-?\d{1,15}(\.\d{1,10})?$/D'],
                 'date' => ['date_format:Y-m-d'],
                 'datetime' => ['date_format:Y-m-d\TH:i'],
                 'choice' => ['string', Rule::in($options)],

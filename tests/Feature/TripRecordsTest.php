@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Collections\Catalog;
+use App\Collections\ImportPlan;
 use App\Models\CmsCollection;
 use App\Models\CmsItem;
 use App\Models\Post;
@@ -53,6 +54,15 @@ class TripRecordsTest extends TestCase
         $catalog->archive($first, $first->revision, $user);
         $this->expectException(ValidationException::class);
         $trip->publish($user, $trip->fresh()->draft_revision);
+    }
+
+    public function test_import_preview_cannot_round_a_peak_across_the_fourteener_threshold(): void
+    {
+        config(['site.editors' => ['writer'], 'bherila-auth.oauth_client.provider' => 'bherila']);
+        $this->actingAs($editor = User::factory()->create(['oauth_subject' => 'writer']));
+        $peaks = CmsCollection::where('system_key', 'peaks')->sole();
+        $this->expectException(ValidationException::class);
+        app(ImportPlan::class)->preview($peaks, [['values' => ['title' => 'Ridge', 'elevation' => '13999.99']]], $editor);
     }
 
     public function test_partial_forms_and_stale_schema_cannot_replace_trip_values(): void
