@@ -17,7 +17,7 @@ final class MenuController
 
     public function editorData(): array
     {
-        $record = SiteMenu::findOrFail(1);
+        $record = SiteMenu::query()->firstOrFail();
         $choices = array_values(array_filter(PageLinks::choices(), fn ($entry) => $entry['published']));
         if (! in_array('home', array_column($choices, 'id'), true)) {
             array_unshift($choices, ['id' => 'home', 'title' => 'Site home', 'path' => '/']);

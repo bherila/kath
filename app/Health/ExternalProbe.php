@@ -2,6 +2,7 @@
 
 namespace App\Health;
 
+use App\Models\Site;
 use GuzzleHttp\Psr7\Uri;
 use GuzzleHttp\Psr7\UriResolver;
 use InvalidArgumentException;
@@ -20,7 +21,7 @@ final class ExternalProbe
                     || ! filter_var($host, FILTER_VALIDATE_DOMAIN, FILTER_FLAG_HOSTNAME)
                     || ! preg_match('/\.[a-z][a-z0-9-]*$/D', $host)
                     || preg_match('/\.(?:local|localhost|internal|lan|home|localdomain|onion|arpa)$/D', $host)
-                    || $host === strtolower((string) parse_url(config('app.url'), PHP_URL_HOST))) {
+                    || $host === strtolower((string) Site::current()->primary_host)) {
                     return false;
                 }
 

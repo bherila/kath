@@ -3,6 +3,7 @@
 namespace App\Rules;
 
 use App\Models\Post;
+use App\Models\Site;
 use App\Models\SiteSettings;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Validation\Rule;
@@ -36,8 +37,8 @@ final class PagePath
                     $fail('That address belongs to the site. Choose another.');
                 }
             },
-            Rule::unique('posts', 'page_path')->ignore($page),
-            Rule::unique('page_addresses', 'path')->ignore($page?->id, 'post_id'),
+            Rule::unique('posts', 'page_path')->where('site_id', Site::currentId())->ignore($page),
+            Rule::unique('page_addresses', 'path')->where('site_id', Site::currentId())->ignore($page?->id, 'post_id'),
         ];
     }
 

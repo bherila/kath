@@ -6,6 +6,7 @@ use App\Blocks\PageLinks;
 use App\Blocks\TripLists;
 use App\Models\Post;
 use App\Models\PostVersion;
+use App\Models\Site;
 use App\Models\SiteMenu;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -18,7 +19,7 @@ final class CategoryChanges
         if ($added) {
             // Page paths reserve their whole first segment, including old public paths.
             $reserved = PagePath::reserved();
-            foreach (DB::table('page_addresses')->pluck('path') as $path) {
+            foreach (DB::table('page_addresses')->where('site_id', Site::currentId())->pluck('path') as $path) {
                 $reserved[] = explode('/', $path)[1];
             }
             foreach (Post::whereNotNull('page_path')->whereNotNull('draft_details')->pluck('draft_details') as $details) {

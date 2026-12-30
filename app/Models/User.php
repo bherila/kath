@@ -21,7 +21,7 @@ class User extends Authenticatable
     {
         return $this->oauth_provider === config('bherila-auth.oauth_client.provider')
             && is_string($this->oauth_subject)
-            && in_array($this->oauth_subject, config('site.editors'), true);
+            && Site::current()->allows($this->oauth_subject);
     }
 
     /** Asked by the sign-in package before it starts a session. */
