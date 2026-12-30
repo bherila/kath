@@ -4,15 +4,16 @@
 
 ## Recommendation
 
-Keep one codebase in this repository. Build and test a release once, then run it
-for several sites on the same server. Give each site a **primary hostname, an
-independent team, a database and an upload store**. A parent organization can
-manage the sites it owns without routinely editing their content.
+**One installation, one application, one database, one upload backend.**
+Choose local disk or private S3 once per installation. A site has its own
+domain or subdomain, editor allowlist, content and branding. All sites in the
+installation share the application release, database schema and infrastructure.
 
-Start with a small deployment-managed site directory and one runtime configuration
-per site. The existing site should work as the only entry, with one language and
-no site picker. Defer package extraction, a hosted signup service and a central
-administration database until there is a concrete need for them.
+The first release keeps one editor permission and one language per site. Keep
+the existing sign-in and publishing workflow. The pilot needs no role tables,
+translation records, language prefixes, site switcher or package extraction.
+[Future extensions](#future-extensions) describe how to add these capabilities
+when a team actually needs them.
 
 ### The case to design around
 
@@ -26,60 +27,52 @@ having to enter the same text twice.
 | Primary root URL | `https://river.example.test/` | `https://lake.group.example.test/` |
 | Alternate host | `www.river.example.test` | None |
 | Team | River communications | Lake communications |
-| Default language | English | English |
-| Other languages | Spanish | None initially |
-| Public notices | `/notices` and `/es/avisos` | `/notices` |
+| Content language | English | English |
+| Public notices | `/notices` | `/notices` |
 | Editor entry | `https://river.example.test/admin` | `https://lake.group.example.test/admin` |
 
-Both sites can have a page numbered 42, a homepage, a category named News and a
-file with the same name. Publishing, renaming or restoring any of them on River
-must leave Lake unchanged. A parent employee may publish on River and only
-review drafts on Lake. The parent can have a website of its own as a third site.
+Both sites can have a homepage, the same public paths, a category named News
+and a file with the same name. Publishing or renaming any of them on River
+must leave Lake unchanged. A parent employee who needs to edit both sites
+appears on both allowlists. The parent can have its own website as a third site.
 
 ```text
-                     One application build
-                              │
-              ┌───────────────┴───────────────┐
-       river.example.test           lake.group.example.test
-              │                               │
-       River runtime                    Lake runtime
-       River team grants                Lake team grants
-       River database                   Lake database
-       River uploads                    Lake uploads
-       English + Spanish                English
+  river.example.test              lake.group.example.test
+          │                                  │
+          └───────────────┬──────────────────┘
+                 Verified host lookup
+                          │
+                One CMS installation
+                   ┌──────┴──────┐
+              One database    One upload disk or bucket
+              site_id = 17    sites/17/...
+              site_id = 24    sites/24/...
 ```
 
 ## What belongs where
 
 | Boundary | Responsibilities |
 |---|---|
-| Installation | Application version, approved block types and themes, release automation, monitoring |
-| Organization | Ownership of sites, delegated administrators and optional brand defaults |
-| Site | Primary host and aliases, memberships, enabled languages, theme choices, content, media, menus, settings, analytics, checks and audit history |
-| Language version | Localized text, path, SEO, block text, publication state, revisions and translation status |
+| Installation | Database connection, upload backend and credentials, identity provider, application version, available themes, backups and deployment |
+| Organization | Groups related sites in deployment configuration. Grants no editorial access. |
+| Site | Primary host and aliases, editor allowlist, content language, theme, content, media, menus, settings, analytics and checks |
 
-The organization is the ownership boundary. **The site is the unit of editorial
-access, publishing and recovery.** A language is a version of content inside a
-site. It never grants membership of another site.
+**The site is the unit of editorial access and publishing.** Operators maintain
+the hostname mapping and per-site editor lists. An organization can start as a
+grouping label. The installation owns infrastructure, releases and recovery.
 
 ### How an editor experiences it
 
-1. A River editor opens River's `/admin` and signs in. The header shows the
-   site name and hostname. Someone with one site sees no organization controls.
-2. An editor assigned to both sites can switch using a list of permitted sites.
-   Switching opens the destination site's own admin URL. Warn about unsaved
-   changes first. Two tabs on different sites remain independent.
-3. The editor chooses a language in the page editor. The review screen names the
-   site, language, exact public URL and changed content. The primary action reads
-   **Publish Spanish on River Water**. A shared login never implies publish rights.
-4. To reuse an approved parent announcement, a recipient can eventually choose
-   **Copy to draft**. The copy receives local IDs, an origin and source revision,
-   and a list of assets or references to replace. Only the receiving team can
-   publish it. Changes at the source never change a published copy.
+1. A River editor signs in at River's `/admin`. The header shows the site name
+   and hostname. No organization, role or language selection is required.
+2. The review screen shows the exact public URL and changed content. The primary
+   action reads **Publish on River Water**.
+3. An editor on both lists opens Lake's own admin URL to work on Lake. Two tabs
+   on different sites remain independent. The second site checks its own list,
+   even when the identity provider recognizes the editor.
 
-Start with links to other sites as ordinary external HTTPS links. Keep cross-site
-copying out of the first release. Shared code should deliver fixes everywhere.
-Shared content needs a separate editorial decision.
+Use ordinary external HTTPS links between sites. Each team publishes its own
+notices. Defer cross-site copying and coordinated publication.
 
 ## Root URLs, aliases and site selection
 
@@ -88,20 +81,19 @@ A site can be rooted at an apex domain or any configured subdomain. Both own
 `lake.group.example.test`. The first version does not mount a second site at a
 path such as `/lake`. Paths remain available for pages and language prefixes.
 
-Each site has an immutable ID independent of its hostname. The directory stores
-an organization ID, site ID, primary hostname, exact aliases, enabled state,
-default language and deployment configuration reference. Keep credentials outside
-the directory. Generate the canonical root URL from the verified primary host
-and HTTPS. Display it read-only in Settings with a separate domain change action
-for authorized operators.
+Each site has an immutable ID independent of its hostname. Store sites and
+their hostnames in the shared database. Each site has one primary hostname,
+optional exact aliases, an enabled state and a content language. Generate the
+canonical root URL from HTTPS and the verified primary host. Display it read-only
+in Settings. Operators control hostname changes.
 
 | Incoming request | Result |
 |---|---|
 | `river.example.test/` | River's published English homepage or its existing fallback |
 | `lake.group.example.test/` | Lake's published homepage |
-| `river.example.test/es/` | River's published Spanish homepage when enabled |
+| `river.example.test/es/` | Ordinary site path. Serve a published page or redirect if one exists, otherwise return 404. |
 | `www.river.example.test/notices` | Permanent redirect to River's primary host and current public path |
-| Unknown, disabled or unverified host | Neutral error before a database, session or cache is selected |
+| Unknown, disabled or unverified host | Neutral error before starting a session or reading site content |
 | Admin write, sign-in callback or preview on an alias | Reject it. Start again on the primary host. |
 
 **Resolution order**
@@ -110,11 +102,12 @@ for authorized operators.
    Normalize case, internationalized names and a final DNS dot before enforcing
    installation-wide hostname uniqueness. Reject ambiguous hosts and unsupported
    ports. Only trust forwarded host information from configured proxies.
-2. The web server maps an exact host to a configured site runtime. The application
-   checks that the host belongs to that site before starting a session. Never
-   select a database from an arbitrary header, URL parameter or editor preference.
+2. Resolve the verified host against the installation's domain registry before
+   route model binding, session handling or cache lookup. Pass the selected
+   site through the request, including on cookie-free media routes. Never let
+   a submitted site ID, query parameter or editor preference override it.
 3. Reserve application paths such as `/admin`, `/login`, callbacks, health endpoints
-   and media before interpreting locale prefixes. Resolve public paths within
+   and media before matching editable paths. Resolve public paths within
    the selected site. Keep one final path registry per site for published routes,
    reserved paths and history. Generate URLs from the configured primary root.
 4. Bind each queued job, scheduled task and command explicitly to a site. A
@@ -124,199 +117,193 @@ for authorized operators.
 **Changing a primary host** requires a staged cutover. Verify the new host and
 certificate, prepare sign-in callbacks and the canonical URL, then check login,
 generated links, assets and caches before switching traffic. Keep the old host as
-a verified public alias. Redirect public requests straight to the current localized
+a verified public alias. Redirect public requests straight to the current public
 address, avoiding chains. Expire old previews and require fresh sign-in on the
 new host. Retain the previous mapping for rollback. The site ID, media ownership,
 history and internal references stay unchanged. Flag literal absolute URLs in
 older content for review. Never reassign an alias while it still serves redirects.
 
-## Runtime and data layout
+## Shared database and site boundaries
 
-| Approach | Benefits | Costs and decision |
-|---|---|---|
-| Separate project per site | Simple isolation and independent changes | Updates must be repeated. Keep available for genuinely bespoke sites. |
-| **One release, separate site runtimes and databases** | Reuses current tables and editor, isolates normal queries and supports individual restores | Requires per-site provisioning, migrations and monitoring. Recommended for a small managed group. |
-| One runtime and shared content tables | Central reporting and cheap provisioning at scale | Every key, query, join and maintenance job needs site scoping. Individual restores become harder. Revisit with measured demand. |
+Use the existing application and connection. The site context identifies the
+owner of every operation. Keep globally unique primary IDs where they already
+exist. Make human-facing names and routes unique within the site.
 
-For the pilot, point each host at the same immutable build through its own runtime
-configuration. Use distinct database users with access to one site's database,
-application keys, session cookies, writable storage and configuration caches.
-Use separate runtime users where the host supports them. Include the site ID in
-cache namespaces, queue and lock names, temporary paths, preview tokens, log
-context and delivery jobs. Keep uploaded files outside shared build directories.
-A host failure or faulty shared release can still affect both sites. A customer
-requiring infrastructure isolation should get a separate installation.
-
-The directory can begin as validated deployment configuration. A future
-management UI could maintain the same records and distribute per-site config.
-The application should consume a single immutable site context, whether started
-by HTTP, a scheduler or a command. Resolve it once per operation. Avoid changing
-a process-wide default database as requests arrive.
-
-### What this preserves in the current application
-
-| Current implementation | Proposed treatment |
+| Data | First-release rule |
 |---|---|
-| [Editor membership](../app/Models/User.php) | Seed each site's initial editor grants from its own configured provider and subject IDs. Preserve the current sign-in path during transition. |
-| [Settings](../app/Models/SiteSettings.php) and [menus](../app/Models/SiteMenu.php) | Each site's database can retain its existing singleton rows. Separate language-specific labels and menu versions later. |
-| [Page addresses](../app/Models/PageAddresses.php) and [stable links](../app/Blocks/PageLinks.php) | Keep local IDs and redirect history. Resolve paths against the active site's published language version. |
-| [Media](media.md) | Resolve the site even on cookie-free media routes. Scope storage, usage checks and cache purges to that site and its verified hosts. Preserve processed-only photo storage and track privacy. |
-| [Health checks](health.md) and [analytics](../app/Models/DailyPageView.php) | Give each site independent schedules, counters, retention, ignore lists and cache keys. A completed scan on one site cannot suppress another's. |
-| [Release workflow](../.github/workflows/README.md) | Replace the single deployment target with explicit site targets before adding a second site. Maintain a release and migration ledger per target. |
+| Sites and domains | Unique normalized hostname across the installation, including aliases. Exactly one canonical hostname per active site. |
+| Users | Keep a shared identity by provider and subject. Check the selected site's editor list on every protected request. |
+| [Settings](../app/Models/SiteSettings.php) and [menus](../app/Models/SiteMenu.php) | Replace the fixed row ID of 1 with one record per site, unique on `site_id`. |
+| [Pages, posts and versions](../app/Models/Post.php) | Add `site_id` to site-owned records. Scope slugs and editable paths to the site. Keep page IDs stable. |
+| [Addresses](../app/Models/PageAddresses.php) and [links](../app/Blocks/PageLinks.php) | Key current and historical paths by `(site_id, path)`. Both ends of an internal link must belong to that site. |
+| [Media](media.md) | Scope ownership, picker results, usage, cleanup and deletion by site. Keep immutable upload keys and processed variants. |
+| [Health checks](health.md) and [analytics](../app/Models/DailyPageView.php) | Include the site in fingerprints, aggregate keys, counters, job locks, cache entries and completion markers. |
 
-## Teams and access
+Enforce the boundary in application queries and database constraints. For example,
+add a unique parent key on `posts(site_id, id)`. Give published links composite
+foreign keys from `(site_id, source_id)` and `(site_id, target_id)` to that key.
+Use the same rule for version ownership. Check IDs embedded in JSON blocks and
+menus against the current site on save, publication and restore. Scope bulk
+queries, raw SQL, route binding, search and exports as well as model lookups.
+Fail closed without a site context. Only installation operations such as domain
+resolution and enumerating sites for scheduled jobs span sites.
 
-Use the identity provider and stable subject ID to recognize a person. Keep
-authorization local to the site. Use a separate callback and host-only session
-per primary hostname. A site picker is a convenience and can use an existing
-directory of grants. Every destination must recheck its own membership.
+Keep sessions host-only and bind previews to the site, item and revision.
+Include the site ID in cache keys and job payloads. Clear context between jobs
+on a reused worker. A shared process or database failure can affect every site.
+Use a separate installation when a client needs independent infrastructure,
+credentials, retention or recovery guarantees.
 
-| Role | Scope and default powers |
+## Asset delivery on local disk and S3
+
+Keep the [upload disk](../config/filesystems.php) installation-wide. Include
+the immutable site ID in every storage path, such as
+`sites/17/photos/{key}/960.webp`. A site rename changes no storage keys.
+Resolve keys from the current site and upload record. A storage prefix alone
+does not enforce authorization.
+
+**Current behavior.** The [media routes](../routes/web.php) serve files via the
+[upload controller](../app/Http/Controllers/UploadController.php). They use local
+storage and check that an active upload exists. A person with the URL can fetch
+an upload even if it only appears in a draft. Moving files to a private bucket
+alone would leave that behavior unchanged.
+
+**Proposed behavior.** Start with the same application serving both backends.
+Keep the S3 bucket private. The application reads the object using its configured
+disk and streams it to the client. Public pages store stable site-relative URLs.
+A CDN can cache eligible public responses in front of the application.
+
+| Use | URL and access |
 |---|---|
-| Organization administrator | Assign site administrators, view deployment health and request domain changes. No routine access to drafts or publishing. |
-| Site administrator | Manage that site's team, settings, menus and editorial rights. Protect the last administrator from removal. |
-| Publisher | Review, publish or withdraw content for assigned languages. |
-| Editor | Create and edit drafts, use media and request review. |
-| Translator | Read assigned source material and edit target-language drafts. No publishing by default. |
+| Published photo, track or attachment | Stable URLs such as `/media/{key}/960.webp`, `/tracks/{key}.json` and `/files/{key}`. Check site ownership and active public use before serving. Keep attachment download headers. |
+| Library and draft preview | Separate authenticated editor endpoint, same-site check on every request, private no-store response. No shared CDN caching. |
+| Optional large private download | After authorization, issue a short-lived [S3 presigned GET](https://docs.aws.amazon.com/AmazonS3/latest/userguide/using-presigned-url.html) for one approved object. Anyone holding that URL can reuse it during its lifetime. Prefer the editor endpoint when immediate revocation matters. |
 
-Allow multiple roles per person. Preserve existing editors' capabilities with
-explicit grants during rollout. Record membership changes, publication, deletion,
-domain changes and administrative support access with actor, site, language,
-time and revision. A parent administrator who needs editorial access receives
-an explicit, audited site grant. Recheck rights when applying a pending action,
-including after an administrator revokes a role.
+Never save expiring links in HTML, Markdown, blocks or metadata. Never cache
+a redirect to a private download in a shared cache. Continue to store only
+processed photo sizes and permitted track variants. Derive public
+access per variant so publishing a shortened track never exposes a private
+alternative. Keep original uploads and location metadata out of published files.
 
-## Languages and publishing
+Record public references transactionally when a page, post or sharing default
+changes. Reuse the same public URL while any live reference remains. A draft
+that reuses an already public asset cannot make its public copy private.
+When the last live use disappears, deny public requests at the origin and queue
+a purge for the affected public URLs and hosts. Treat replacements as new
+immutable objects. Cache by host and path. Use short public cache lifetimes when
+withdrawal matters, especially without a purge integration. Previously downloaded
+copies and existing long-lived browser caches cannot be recalled.
 
-Treat the editor's interface language, a site's default language and the language
-being edited as independent choices. The first multilingual site can keep the
-existing editor interface while publishing in English and Spanish.
+Before switching existing URLs to publication checks, inventory live HTML,
+blocks, settings and intentional standalone links. Flag uncertain references
+for review and verify the resulting public asset list. Keep private preview
+URLs separate from rendered public markup. Apply the same rules before enabling
+S3 or continuing with local storage.
 
-**URL policy.** Preserve current paths for the default language. Give additional
-languages a reserved prefix. Before enabling Spanish, check `/es` and all paths
-below it against current pages, categories, drafts and historical redirects.
-Present conflicts for resolution before activation. Require an explicit URL move
-plan when changing the default language. Language-specific domains can later be
-added as explicit mappings to the same site and locale.
+## Design choices to keep now
 
-### One page, two publication histories
+**Keep access checks in one place.** Have the [`edit-site` gate](../app/Providers/AppServiceProvider.php)
+check the [provider and stable account subject](../app/Models/User.php)
+against the selected site's list.
+Use it for protected operations. Keep allowlist parsing out of controllers and
+templates. Check access again on each write, including after a user loses access
+while editing. Each primary hostname gets its own callback and host-only session.
+Use separate operations for saving a draft, publishing and deleting, even though
+they all use the same permission today.
 
-River page 42 has the same identity in both languages.
+**Keep content identity separate from its presentation.** Preserve item IDs,
+revision history and ID-based links. An item is identified by its site and stable
+ID. Its URL, title and language can change without changing that identity. Keep
+URL generation and link resolution centralized. Use the site's configured
+language for document metadata and formatting. Keep public URLs unprefixed and
+leave possible language codes available as ordinary page names.
 
-| | English | Spanish |
-|---|---|---|
-| Live path | `/notices` | `/es/avisos` |
-| Published revision | 8 | 3, translated from English revision 7 |
-| Private draft | None | 4, based on English revision 8 |
-| Editor status | Published | Source changed, translation in review |
+**Keep the existing revision model.** One item has its current draft, publication
+and history. Store the language once in site configuration. No per-record locale
+columns or duplicate copies of content are needed for this pilot. When adding
+collections or blocks, give fields and repeated block instances stable IDs so
+future translations can survive a field rename or a layout reorder.
 
-A Spanish reader still sees Spanish revision 3. A translator can compare English
-revisions 7 and 8 beside the Spanish draft. Publishing Spanish revision 4 updates
-only Spanish links, metadata and the public translation status. If English changes
-again during review, show that difference before approval.
+## Rollout and acceptance checks
 
-- Give each item a stable ID. Keep one translation record per item and locale
-  with independent draft and published revision pointers. Store the source
-  revision used for each translation. Restore into a draft and retain history.
-- Start with shared layout and stable block IDs. Store translated values by block
-  and field ID. A source layout change produces a proposed update for translators.
-  Keep the last published layout intact until its translation is reviewed.
-  Allow independent layouts later if actual pages require them.
-- Resolve each internal link by site, content ID and requested language. Show
-  published languages only in the language switcher and generated alternates.
-  Emit a canonical URL, language metadata and sitemap entries for each live version.
-- When no translation exists, do not publish a duplicate under the missing path.
-  Offer an explicitly labeled link to the default language when available.
-  A direct request for an unpublished path returns 404. Required links without a
-  published destination block publication until corrected or explicitly redirected
-  to an available language. Check incoming menu and content links before withdrawal.
-- For time-sensitive notices, let a site require all designated languages to be
-  reviewed as a group. Show the exact revisions and audiences before one atomic
-  publication. Keep this optional so routine updates can publish independently.
+1. **Preserve the first site.** Create its site and domain records. Add ownership
+   columns, backfill the existing CMS data and verify counts, IDs and references.
+   Copy existing files under the site's prefix, verify the copies and preserve
+   public URLs. Keep the old files until recovery has been tested.
+2. **Enforce ownership.** Switch reads and writes together, require non-null
+   site ownership and replace global content uniqueness rules with site-aware
+   ones. Confirm that legacy single-site editor access and routes still work.
+   Do not enable a second site until all paths enforce ownership.
+3. **Prove two sites on synthetic data.** Configure one apex and one subdomain,
+   the same public paths and filenames, one editor for each team and one
+   editor on both lists. Run the following checks with one shared database.
 
-### Collections and reusable blocks
+- Verify both homepages and both `/notices` pages. Unknown and disabled hosts
+  fail closed. An ordinary page at `/es` works without special language routing.
+- A River-only editor cannot see Lake drafts, use its picker or bind its content
+  IDs through a submitted form. Cross-site database references fail as well.
+- Remove a shared editor from River's list and refresh configuration. The next
+  River write fails even from an open tab. The person can still edit Lake.
+- Rename River's primary hostname and a page. The old public URL reaches its
+  new canonical address in one redirect. Old callbacks and previews stop working.
+- Test the same media lifecycle on local storage and a private test bucket in
+  separate runs. Check draft access, multiple live uses, withdrawal, purging
+  and deletion. River's assets must never resolve on Lake, even from cache.
+- Run both sites' jobs on one worker. Verify separate analytics, link checks
+  and caches. Exercise recovery without overwriting the other team's newer work.
 
-A site can later define a **Service notices** collection. A list block on the
-homepage selects active records for that site and language. A detail template
-renders each record at its own stable address. A field binding points to a field
-ID, so changing its display name does not break the template.
+**Release and recovery.** Keep one [release workflow](../.github/workflows/README.md)
+and one migration ledger. Back up the shared database and uploads together,
+migrate once and verify every active site's public and protected routes before
+reopening. One site's failed check can hold the release for the whole installation.
+For single-site recovery, restore a backup into an isolated environment, extract
+the affected site's records and files, review shared identity references and
+reconcile newer changes before a scoped import. Never roll back the shared
+database to recover just one team. Test that procedure before onboarding a
+second live site.
 
-| Data | Localization |
-|---|---|
-| Notice ID, start and end times, affected service area | Shared values, formatted for the locale |
-| Title, body, call to action, route and description | Translated per language |
-| Notice type | Stable option ID with translated labels |
-| Illustration and accessible description | Site-owned media reference with translated alt text per use |
-| Related notice | Local record ID resolved to a published translation |
+**Stop here for the first release.** Success means two teams can independently
+manage their websites on one installation. Either extension below can ship later.
 
-Changes to shared fields can affect multiple languages. Show every affected public
-version and require authority for all of them before changing live output. Keep
-shared draft values private. A parent may distribute a collection definition as
-a versioned template. Each site adopts changes after reviewing field compatibility.
-No customer records or uploads travel with that template.
+## Future extensions
 
-### Future MCP support
+### Roles when teammates need different powers
 
-Use the same application operations for the browser and MCP. Expose only sites
-the caller can use. Require an explicit site and target language for writes, even
-when a tool has a default reading context. A preview identifies the site, public
-host, locale, item, revision and proposed change. Bind confirmation to that plan
-and actor, then recheck membership, revision and domain mapping at apply time.
-Reject stale approvals. A request to translate several pages should create
-reviewable drafts and report missing references. Publishing is a separate action.
+A first use case would be a writer who can prepare a draft but needs another
+person to publish it. Introduce action-level policies behind the existing
+authorization boundary. Map every current allowlisted editor to the equivalent
+full site permissions, verify parity and then introduce narrower assignments.
+Keep assignments local to the site and preserve the provider and subject IDs.
 
-## Adoption plan
+Before switching enforcement, test that a writer can save but cannot publish
+through any entry point. Verify that a user with different permissions on two
+sites cannot carry authority between them. A future MCP client should use the
+same application operations and recheck access when applying a confirmed plan.
 
-| Step | Work | Evidence needed to continue |
-|---|---|---|
-| 1. Establish the baseline | Inventory single-site assumptions in routing, login, storage, rendering, background jobs and release scripts. Capture synthetic single-site fixtures. | Existing addresses, redirects, editor grants and draft visibility have regression tests. |
-| 2. Prove two roots | Run two synthetic sites from one build with separate site configurations and databases. Use one apex and one subdomain. | Each site serves its own homepage and same-named paths. Unknown hosts fail closed. Login and data isolation tests pass. |
-| 3. Prove independent operation | Add scoped memberships, site selection, per-site jobs, release targeting and recovery checks. | Upgrade, pause and restore River while Lake serves traffic. Revoking River access preserves a user's Lake role. |
-| 4. Prove a second language | Add translation histories, localized addresses, menu labels, link resolution and translation review on River. | Spanish publication, withdrawal and rename leave English and Lake intact. Existing default-language URLs remain valid. |
-| 5. Pilot deliberately | Choose a real second site only after confirming ownership, domain, backup, identity and access requirements. | Both teams accept the workflow and an operator demonstrates recovery. |
+### Translations when one site needs a second language
 
-For the first site, retain its database, media keys, published paths and stable
-content IDs. Introduce translation records additively, map existing content to
-the default language, compare rendered outputs, then switch reads. Keep the old
-representation available during verification. Reverting reads after new edits
-requires reconciling those edits first.
+River might later offer Spanish while Lake stays English-only. Preserve River
+page 42 and its English URL `/notices`. Attach Spanish `/es/avisos` to the same
+item. Keep interface language independent of content language. Editors can
+initially manage every language on their site, even if roles are still deferred.
 
-Build once and release to one target at a time. Verify that target's recovery
-point, migration plan, maintenance state, public pages and guarded editor routes.
-Stop on a failure before moving to the next site. Keep the previous compatible
-build available per site. Do not automatically reverse schema or content changes.
-A server-wide backup alone does not demonstrate a single-site restore.
+1. Check the proposed `/es` prefix against existing routes, pages, drafts,
+   categories and redirects. If occupied, let the team choose another prefix or
+   approve an explicit move. Never silently replace an existing page.
+2. Add language versions keyed by item and locale, with separate draft and live
+   revision pointers. Map existing revisions to the site's original language.
+   Compare old and new rendering, paths, history and redirects before switching
+   reads. Plan for edits made during the transition.
+3. Resolve stable links in the requested language. Keep default URLs unchanged.
+   Only advertise published translations in menus, language switchers, alternate
+   links and sitemaps. Missing translations should offer a clearly labeled link
+   to an available version. Never expose drafts through fallback behavior.
+4. Record which source revision a translation followed. A new English publication
+   marks Spanish as needing review while its last published version stays live.
+   Verify that publishing or withdrawing Spanish leaves English and Lake intact.
 
-### Pilot acceptance checks
-
-Run these with intentionally overlapping IDs, paths, filenames and two languages.
-
-- A River-only editor cannot list, preview, search, export, change or delete
-  Lake content. Repeat through background work and future MCP actions.
-- Editing both sites in separate tabs never changes the destination of a save.
-  A River preview or approval fails on Lake even when the local IDs match.
-- Rename River's primary hostname and a Spanish page. The original public URL
-  reaches the new canonical URL in one redirect. No old callback or preview works.
-- A missing translation, unpublished homepage or removed menu target cannot
-  expose private content through the fallback page, search, feeds or sitemap.
-- Deleting a River image leaves the Lake copy, cache and usage report intact.
-  Running River's daily jobs leaves Lake's scheduled work due.
-- Restore River's database and files together in isolation. Verify that Lake's
-  newer edits, sign-in, uploads and public responses are unchanged.
-
-## Decisions before implementation
-
-1. **Parent authority.** Start with delegated team administration. Decide whether
-   the parent ever needs emergency publishing access and how it would expire.
-2. **Shared notices.** Start with independent publishing. Decide whether the
-   teams need controlled copies or a single centrally managed notice on both sites.
-3. **Language policy.** Identify content that requires simultaneous translation
-   and content where a labeled link to the default language is acceptable.
-4. **Hosting fit.** Verify independent runtime configuration, database accounts,
-   TLS, scheduled jobs and targeted recovery on the intended host. If these are
-   unavailable, prefer independent installations over weakening site boundaries.
-
-Start by proving isolation and independent recovery on two synthetic sites
-before changing a live site. Package extraction,
-centralized cross-site editing, self-service provisioning and billing remain
-separate decisions.
+For collections, add translation behavior to field definitions when needed.
+A notice can share dates and a service area while translating its title, body
+and image descriptions. Show the affected languages before publishing shared
+changes. Consider coordinated publication only if a team requires simultaneous
+updates.
