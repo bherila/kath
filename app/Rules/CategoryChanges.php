@@ -4,6 +4,7 @@ namespace App\Rules;
 
 use App\Blocks\PageLinks;
 use App\Blocks\TripLists;
+use App\Collections\Presentation;
 use App\Models\Post;
 use App\Models\PostVersion;
 use App\Models\Site;
@@ -19,6 +20,9 @@ final class CategoryChanges
         if ($added) {
             // Page paths reserve their whole first segment, including old public paths.
             $reserved = PagePath::reserved();
+            foreach (Presentation::addresses()->pluck('path') as $path) {
+                $reserved[] = explode('/', $path)[1];
+            }
             foreach (DB::table('page_addresses')->where('site_id', Site::currentId())->pluck('path') as $path) {
                 $reserved[] = explode('/', $path)[1];
             }

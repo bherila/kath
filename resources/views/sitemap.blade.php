@@ -13,4 +13,7 @@
     @continue($post->page_path === '/')
     <url><loc>{{ url($post->publicPath()) }}</loc><lastmod>{{ $post->updated_at->toDateString() }}</lastmod></url>
 @endforeach
+@foreach (\App\Collections\Presentation::addresses()->where('current',true)->orderBy('path')->pluck('path') as $address)
+    <url><loc>{{ url($address) }}</loc></url>
+@endforeach
 </urlset>

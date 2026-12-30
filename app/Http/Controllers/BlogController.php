@@ -2,6 +2,9 @@
 
 namespace App\Http\Controllers;
 
+use App\Collections\Presentation;
+use App\Collections\Reader;
+use App\Models\CmsItem;
 use App\Models\PageAddresses;
 use App\Models\Post;
 use App\Models\SiteSettings;
@@ -59,6 +62,18 @@ class BlogController extends Controller
             return $this->content($request, $page);
         }
 
+        $itemId = Presentation::addresses()->where('path', $address)->value('item_id');
+        if ($itemId) {
+            $current = Presentation::addresses()->where('item_id', $itemId)->where('current', true)->value('path');
+            abort_if(! $current, 404);
+            $item = CmsItem::whereNotNull('live')->findOrFail($itemId);
+            if ($current !== $address) {
+                return new RedirectResponse($current, 301, ['Cache-Control' => 'no-store']);
+            }
+            $rows = app(Reader::class)->rows($item->collection, collect([$item]), Presentation::current($item->collection_id), false);
+
+            return view('collections.detail', ['row' => $rows[0]]);
+        }
         $destination = PageAddresses::destination($address);
         abort_if($destination === null, 404);
 

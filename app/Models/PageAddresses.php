@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Collections\Presentation;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -22,6 +23,10 @@ final class PageAddresses
         // The root always has a homepage, even if the custom homepage moves.
         if ($path === '/') {
             return;
+        }
+        Site::lockForUpdate()->findOrFail(Site::currentId());
+        if (Presentation::addresses()->where('path', $path)->lockForUpdate()->exists()) {
+            throw ValidationException::withMessages(['page_path' => 'A collection item owns this address.']);
         }
         $claim = DB::table('page_addresses')->where('page_addresses.site_id', Site::currentId())->where('path', $path);
         $owner = $claim->lockForUpdate()->value('post_id');

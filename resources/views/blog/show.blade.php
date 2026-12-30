@@ -38,7 +38,7 @@
         @include('partials.categories')
         @endunless
 
-        @php($tripPeaks=\App\Collections\TripRecords::peaks($post, $viewing !== 'published'))
+        @php $tripPeaks=\App\Collections\TripRecords::peaks($post, $viewing !== 'published'); @endphp
         @if ($tripPeaks)
             <section class="mt-8" aria-labelledby="peaks">
                 <h2 id="peaks" class="text-xl font-semibold tracking-tight">{{ count($tripPeaks) === 1 ? 'Peak' : 'Peaks' }}</h2>

@@ -37,6 +37,7 @@ final class PagePath
                     $fail('That address belongs to the site. Choose another.');
                 }
             },
+            Rule::unique('cms_addresses', 'path')->where('site_id', Site::currentId()),
             Rule::unique('posts', 'page_path')->where('site_id', Site::currentId())->ignore($page),
             Rule::unique('page_addresses', 'path')->where('site_id', Site::currentId())->ignore($page?->id, 'post_id'),
         ];
