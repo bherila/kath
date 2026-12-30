@@ -65,7 +65,7 @@ collection** and choose its destination. Select **Allow several** for a list.
 
 **Search and sharing** on **Layout & cards** sets the browser title, search
 description, share image and other meta tags of every item page. Use **Insert
-field** or write a field's name in braces:
+field** or type `{` to add [a field](tags.md):
 
     {Name} · {Elevation} ft
     A {Elevation} ft peak in the {Range} Range. {Notes}

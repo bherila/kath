@@ -1,5 +1,8 @@
 import { createContext, useContext, useId, useRef, useState } from 'react';
 
+import type { TagField } from './tagField';
+import { TagInput } from './TagInput';
+
 export interface PageTarget {
   id: string;
   title: string;
@@ -12,16 +15,21 @@ export const Targets = createContext<PageTarget[]>([]);
 interface MarkdownFieldProps {
   value: string;
   onChange: (text: string) => void;
-  field: { label: string; placeholder: string; max: number };
+  field: { label: string; placeholder?: string; max: number };
 }
 
-function escapeLabel(text: string) {
+export function escapeLabel(text: string) {
   return text.replaceAll(/([\\[\]*_\x60<>])/g, '\\$1').replaceAll(/\s+/g, ' ');
+}
+
+/** A heading, caption or other short text. */
+export function LineField({ value, onChange, field }: MarkdownFieldProps) {
+  return <TagInput label={field.label} value={value} max={field.max} placeholder={field.placeholder ?? ''} isOneLine onChange={onChange} />;
 }
 
 export function MarkdownField({ value, onChange, field }: MarkdownFieldProps) {
   const targets = useContext(Targets);
-  const input = useRef<HTMLTextAreaElement>(null);
+  const input = useRef<TagField>(null);
   const [choice, setChoice] = useState('');
   const [message, setMessage] = useState('');
   const fieldId = useId();
@@ -29,8 +37,7 @@ export function MarkdownField({ value, onChange, field }: MarkdownFieldProps) {
     const target = targets.find((item) => item.id === choice);
     const area = input.current;
     if (!target || !area) return;
-    let start = area.selectionStart;
-    let end = area.selectionEnd;
+    let { start, end } = area.getSelection();
     // When the caret is in an existing link, keep its label and replace just its destination.
     const existing = [...value.matchAll(/\[(?:\\.|[^\]\\\n])*\]\([^)\n]*\)/g)].find(
       (match) => match.index <= start && end <= match.index + match[0].length && start < match.index + match[0].length,
@@ -55,16 +62,14 @@ export function MarkdownField({ value, onChange, field }: MarkdownFieldProps) {
     const caret = start + replacement.length + (existing ? 1 : 0);
     requestAnimationFrame(() => {
       if (input.current === area) {
-        area.focus();
-        area.setSelectionRange(caret, caret);
+        area.select(caret);
       }
     });
   };
 
   return (
     <div className="page-links">
-      <label htmlFor={fieldId}>{field.label}</label>
-      <textarea ref={input} id={fieldId} value={value} maxLength={field.max} placeholder={field.placeholder} onChange={(event) => onChange(event.target.value)} />
+      <TagInput label={field.label} value={value} max={field.max} placeholder={field.placeholder ?? ''} fieldRef={input} onChange={onChange} />
       <label htmlFor={fieldId + '-target'}>Link to a page or post</label>
       <select id={fieldId + '-target'} value={choice} onChange={(event) => setChoice(event.target.value)}>
         <option value="">Choose a destination…</option>

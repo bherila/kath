@@ -11,16 +11,24 @@ test('the picker writes the stable id and can repair an old link without changin
     </Targets.Provider>
   );
   const { rerender } = render(editor('See my list.'));
-  const area = screen.getByRole<HTMLTextAreaElement>('textbox');
+  const select = (start: number, end: number) => {
+    const box = screen.getByRole('textbox');
+    // jsdom only focuses an editable element that has a tab stop.
+    box.tabIndex = 0;
+    box.focus();
+    const text = box.querySelector('p')?.firstChild;
+    if (text) window.getSelection()?.setBaseAndExtent(text, start, text, end);
+    document.dispatchEvent(new Event('selectionchange'));
+  };
   const insert = () => {
     fireEvent.change(screen.getByRole('combobox'), { target: { value: '42' } });
-    fireEvent.click(screen.getByRole('button'));
+    fireEvent.click(screen.getByRole('button', { name: 'Insert or update link' }));
   };
-  area.setSelectionRange(4, 11);
+  select(4, 11);
   insert();
   expect(onChange).toHaveBeenLastCalledWith('See [my list](page:42).');
   rerender(editor('See [my list](page:99).'));
-  area.setSelectionRange(7, 7);
+  select(7, 7);
   insert();
   expect(onChange).toHaveBeenLastCalledWith('See [my list](page:42).');
   rerender(editor(''));

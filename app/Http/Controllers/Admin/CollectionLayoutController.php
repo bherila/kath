@@ -67,7 +67,7 @@ final class CollectionLayoutController extends Controller
                 $version = Presentation::designs($collection->id)->where('revision', $request->integer('version'))->firstOrFail();
                 $design = json_decode($version->design, true, flags: JSON_THROW_ON_ERROR);
             } else {
-                $design = $request->design($collection->live['fields']);
+                $design = $request->design($collection);
             }
             $layouts->save($collection, $design, $revision, $request->user());
             $message = 'Draft saved. Review the preview before publishing.';

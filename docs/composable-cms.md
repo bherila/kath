@@ -39,6 +39,14 @@ invitation can appear in both the footer and individual pages.
    publishing. Replace live uses before archiving a component or template.
    Drafts with an archived dependency need a replacement before publication.
 
+Headings and text can include [the page's title and site fields](tags.md).
+
+**Privacy choices** explains page view counts and lets a reader join daily
+estimates. Show it as a link that opens, which suits a footer, or in full. To put
+it on a page such as `/privacy`, add it to a shared component and insert that with
+the **Shared component** block. If no published design shows it, the site stops
+using its optional cookie.
+
 The editor keeps its own navigation and theme switch even when the public
 layout omits them. Open **Design** → **Theme colors** to adjust the site palette.
 

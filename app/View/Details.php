@@ -21,6 +21,7 @@ class Details
             'peaks' => implode("\n", array_map(fn ($peak) => $peak['name'].', '.number_format($peak['elevation']), $value)),
             'categories' => implode(', ', array_map(fn ($slug) => SiteSettings::categories()[$slug] ?? $slug, $value)),
             'template_id' => Layout::templateLabel($value),
+            'summary' => Tags::readable((string) $value),
             default => (string) $value,
         };
     }

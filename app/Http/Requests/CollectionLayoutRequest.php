@@ -3,7 +3,9 @@
 namespace App\Http\Requests;
 
 use App\Collections\MetaPattern;
+use App\Models\CmsCollection;
 use App\View\PageMeta;
+use App\View\Tags;
 use Illuminate\Foundation\Http\FormRequest;
 
 final class CollectionLayoutRequest extends FormRequest
@@ -22,9 +24,9 @@ final class CollectionLayoutRequest extends FormRequest
         ];
     }
 
-    /** @param list<array> $fields The published fields, so that patterns can name them */
-    public function design(array $fields): array
+    public function design(CmsCollection $collection): array
     {
+        $fields = Tags::definitions($collection);
         $meta = PageMeta::fromInput($this->validated('meta'));
         foreach (['title', 'description'] as $key) {
             if (isset($meta[$key])) {

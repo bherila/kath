@@ -7,6 +7,8 @@ import { type PageTarget, Targets } from './PageLinks';
 import { sendDraft } from './sendDraft';
 import { type LayoutSettings, SharedContext } from './SharedPart';
 import { signStyles } from './signStyles';
+import type { TagChoice } from './tagField';
+import { TagContext } from './TagInput';
 import { toHtml } from './toHtml';
 import { TripContext, type TripSettings } from './TripLists';
 import { isUploading, useIsUploading } from './uploadProgress';
@@ -22,6 +24,7 @@ export interface EditorSettings {
   reviewUrl: string;
   uploads: UploadSettings;
   targets: PageTarget[];
+  tags: TagChoice[];
   tripLists: TripSettings;
   layout: LayoutSettings;
 }
@@ -93,7 +96,9 @@ export function Editor({ settings, nonce }: EditorProps) {
     <Targets.Provider value={settings.targets}>
       <TripContext.Provider value={settings.tripLists}>
         <SharedContext.Provider value={settings.layout}>
-          <Puck config={config} data={data} onChange={onChange} overrides={overrides} viewports={VIEWPORTS} headerTitle={settings.title} />
+          <TagContext.Provider value={settings.tags}>
+            <Puck config={config} data={data} onChange={onChange} overrides={overrides} viewports={VIEWPORTS} headerTitle={settings.title} />
+          </TagContext.Provider>
         </SharedContext.Provider>
       </TripContext.Provider>
     </Targets.Provider>

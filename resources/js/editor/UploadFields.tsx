@@ -2,6 +2,7 @@ import { FieldLabel, useGetPuck } from '@puckeditor/core';
 import type { ChangeEvent } from 'react';
 
 import { MediaPicker } from './MediaPicker';
+import { TagInput } from './TagInput';
 import { runUploads, useProgress } from './uploadProgress';
 import { type Attachment, explain, formatSize, type Photo, type Track, uploadAttachment, uploadPhoto, uploadSettings, uploadTrack } from './uploads';
 
@@ -118,7 +119,7 @@ export function PhotosField({ field, name, value: items, onChange }: FieldProps<
           <li key={`${photo.key}-${index}`} className="upload-item">
             <img src={thumbnail(photo)} alt="" className="upload-photo" />
             <input type="text" className="field" aria-label={`Description of photo ${index + 1}`} placeholder="Describe it for blind readers" value={alt} onChange={(event) => change(index, { alt: event.target.value })} />
-            <input type="text" className="field" aria-label={`Caption of photo ${index + 1}`} placeholder="Caption (optional)" value={caption} onChange={(event) => change(index, { caption: event.target.value })} />
+            <TagInput label={`Caption of photo ${index + 1}`} isLabelHidden placeholder="Caption (optional)" max={500} isOneLine value={caption} onChange={(text) => change(index, { caption: text })} />
             <div className="upload-row">
               <button type="button" className="upload-button" disabled={index === 0} aria-label={`Move photo ${index + 1} earlier`} onClick={() => move(index, -1)}>
                 Up

@@ -28,11 +28,19 @@ final class PageMeta
     public static function post(Post $post, ?array $design = null): array
     {
         $own = $post->seo ?? [];
+        if ($ids = MetaPattern::ids(...MetaPattern::texts($own))) {
+            // Braces around anything else are the writer's own.
+            $values = Tags::postValues($post, $ids) + array_combine($ids, array_map(fn (string $id) => '{'.$id.'}', $ids));
+            $own['tags'] = self::fillTags($own['tags'] ?? [], $values);
+            foreach (['title', 'description'] as $key) {
+                $own[$key] = MetaPattern::fill($own[$key] ?? '', $values);
+            }
+        }
         $shared = self::trip($post, design: $design);
 
         return [
-            'title' => $own['title'] ?? $shared['title'] ?? $post->title,
-            'description' => $own['description'] ?? $shared['description'] ?? $post->summary,
+            'title' => ($own['title'] ?? '') ?: $shared['title'] ?? $post->title,
+            'description' => ($own['description'] ?? '') ?: $shared['description'] ?? $post->summaryText(),
             'image' => $post->cover ?? $shared['image'] ?? null,
             'site_name' => $own['site_name'] ?? $shared['site_name'] ?? true,
             'hidden' => $own['hidden'] ?? false,
@@ -77,26 +85,30 @@ final class PageMeta
         if (! $meta) {
             return [];
         }
-        $lines = array_map(fn (string $id) => ['field' => $id], MetaPattern::uses($meta));
-        $row = app(Reader::class)->rows($collection, collect([$item]), ['lines' => $lines], false)[0];
-        $values = $images = [];
-        foreach ($row['parts'] as $part) {
-            $images[$part['field']] = $part['content'][0]['image'] ?? null;
-            $values[$part['field']] = ItemSummary::plain($part['content']);
+        $values = Tags::itemValues($collection, $item, MetaPattern::ids(...MetaPattern::texts($meta)));
+        $image = null;
+        if (isset($meta['image'])) {
+            $row = app(Reader::class)->rows($collection, collect([$item]), ['lines' => [['field' => $meta['image']]]], false)[0];
+            $image = $row['parts'][0]['content'][0]['image'] ?? null;
         }
-        $tags = [];
-        foreach ($meta['tags'] ?? [] as $tag) {
-            $tags[] = ['content' => MetaPattern::fill($tag['content'], $values)] + $tag;
-        }
+        $tags = self::fillTags($meta['tags'] ?? [], $values);
 
         return array_filter([
             'title' => Str::limit(MetaPattern::fill($meta['title'] ?? '', $values), 200, '…', preserveWords: true),
             'description' => Str::limit(MetaPattern::fill($meta['description'] ?? '', $values), 300, '…', preserveWords: true),
-            'image' => $images[$meta['image'] ?? ''] ?? null,
+            'image' => $image,
             'site_name' => $meta['site_name'] ?? null,
             'hidden' => $meta['hidden'] ?? null,
-            'tags' => array_values(array_filter($tags, fn (array $tag) => $tag['content'] !== '')),
+            'tags' => $tags,
         ], fn (mixed $value) => $value !== null && $value !== '' && $value !== []);
+    }
+
+    /** Tags with their fields filled, without those left empty. */
+    private static function fillTags(array $tags, array $values): array
+    {
+        $filled = array_map(fn (array $tag) => ['content' => MetaPattern::fill($tag['content'], $values)] + $tag, $tags);
+
+        return array_values(array_filter($filled, fn (array $tag) => $tag['content'] !== ''));
     }
 
     /** The browser tab and search title, in the site's own format. */
@@ -151,12 +163,12 @@ final class PageMeta
 
     public static function describe(?array $seo): string
     {
-        return implode("\n", array_filter([
+        return Tags::readable(implode("\n", array_filter([
             isset($seo['title']) ? 'Title · '.$seo['title'] : '',
             isset($seo['description']) ? 'Description · '.$seo['description'] : '',
             isset($seo['site_name']) ? ($seo['site_name'] ? 'With the site name' : 'Without the site name') : '',
             isset($seo['hidden']) ? 'Hidden from search engines' : '',
             MetaTags::text($seo['tags'] ?? []),
-        ]));
+        ])));
     }
 }

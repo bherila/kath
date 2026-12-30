@@ -32,7 +32,7 @@
         <p class="text-muted-foreground"><time datetime="{{ $post->happened_on->toDateString() }}">{{ $post->happened_on->format('F j, Y') }}</time></p>
         @endunless
         <h1 class="page-title mt-1">{{ $post->title }}</h1>
-        <p class="lead">{{ $post->summary }}</p>
+        <p class="lead">{{ $post->summaryText() }}</p>
         @unless ($post->isPage())
         @include('partials.categories')
         @endunless
@@ -52,7 +52,7 @@
 
         {{-- Cleaned by App\Blocks\BlockHtml when it was saved. --}}
         @php
-            $body = \App\Blocks\PageLinks::resolve($html);
+            $body = \App\View\Tags::inHtml($post, \App\Blocks\PageLinks::resolve($html));
             $blocks = match ($viewing) {
                 'version' => $version->blocks,
                 'draft' => $post->draft ?? [],

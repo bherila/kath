@@ -33,9 +33,10 @@
                 <label class="field-label block">Site name
                     <input class="field font-normal" type="text" name="name" required maxlength="100" value="{{ old('name', $site['name']) }}">
                 </label>
-                <label class="field-label block">Tagline
-                    <textarea class="field font-normal" name="tagline" rows="2" maxlength="300" required>{{ old('tagline', $site['tagline']) }}</textarea>
-                </label>
+                <div>
+                    <label class="field-label" for="tagline">Tagline</label>
+                    <textarea data-tags="site" class="field" id="tagline" name="tagline" rows="2" maxlength="300" required>{{ old('tagline', $site['tagline']) }}</textarea>
+                </div>
                 <fieldset>
                     <legend class="field-label">Theme palette</legend>
                     <p class="field-hint">Choose one palette for the site and its editor. Each includes a light and dark version.</p>
@@ -102,13 +103,12 @@
                 <h2 class="text-xl font-semibold">Search and sharing</h2>
                 <div>
                     <label class="field-label" for="title_format">Page titles</label>
-                    <p class="field-hint">{page} is the page’s title and {site} is the site name.</p>
-                    <input class="field" id="title_format" name="title_format" maxlength="100" required value="{{ old('title_format', $site['title_format']) }}">
+                    <input data-tags="titles" class="field" id="title_format" name="title_format" maxlength="100" required value="{{ old('title_format', $site['title_format']) }}">
                 </div>
                 <div>
                     <label class="field-label" for="description">Default description</label>
                     <p class="field-hint">Leave blank to use the tagline. Posts and pages keep their own summaries.</p>
-                    <textarea class="field" id="description" name="description" maxlength="320" rows="3">{{ old('description', $site['description']) }}</textarea>
+                    <textarea data-tags="site" class="field" id="description" name="description" maxlength="320" rows="3">{{ old('description', $site['description']) }}</textarea>
                 </div>
                 <div>
                     <h3 class="field-label">Default preview photo</h3>
@@ -133,6 +133,10 @@
             </div>
         </form>
     </div>
+    @include('admin.tags', ['sets' => ['site' => \App\View\Tags::site(), 'titles' => [
+        ['id' => 'page', 'label' => 'Page title', 'group' => 'Titles', 'value' => 'Changes with the page'],
+        ['id' => 'site', 'label' => 'Site name', 'group' => 'Titles', 'value' => $site['name']],
+    ]]])
     <script @cspNonce>
         (() => {
             for (const input of document.querySelectorAll('input[type=color]')) {

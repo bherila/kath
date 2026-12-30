@@ -7,6 +7,7 @@
         'previewUrl' => $previewPath.'?draft=1',
         'layout'=>\App\Layouts\Layout::editor($post)+['collections'=>\App\Blocks\CollectionLists::choices()],
         'tripLists' => \App\Blocks\TripLists::editor($post),
+        'tags' => \App\View\Tags::post($post),
         'targets' => \App\Blocks\PageLinks::choices(),
         'reviewUrl' => route('admin.posts.review', $post, false),
         'detailsUrl' => route('admin.posts.edit', $post, false),

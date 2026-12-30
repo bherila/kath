@@ -8,6 +8,7 @@ use App\Collections\Reader;
 use App\Models\CmsCollection;
 use App\Models\Post;
 use App\Models\Site;
+use App\View\Tags;
 use Dom\HTMLDocument;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
@@ -96,7 +97,7 @@ final class CollectionLists
                 continue;
             }
             $node->removeAttribute('data-collection-list');
-            $node->innerHTML = view('collections.cards', ['rows' => $rows, 'heading' => $props['heading'] ?? ''])->render();
+            $node->innerHTML = view('collections.cards', ['rows' => $rows, 'heading' => Tags::inPost($source, $props['heading'] ?? '')])->render();
         }
 
         return $doc->body->innerHTML;

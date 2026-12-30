@@ -2,7 +2,7 @@
 
 @section('content')
     <h1 class="page-title">{{ \App\Models\SiteSettings::read()['name'] }}</h1>
-    <p class="lead">{{ \App\Models\SiteSettings::read()['tagline'] }}</p>
+    <p class="lead">{{ \App\View\Tags::inSite(\App\Models\SiteSettings::read()['tagline']) }}</p>
 
     <section class="mt-10" aria-label="Latest posts">
         @if ($posts->isEmpty())

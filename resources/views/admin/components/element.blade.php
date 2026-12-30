@@ -15,7 +15,9 @@
             <button type="button" class="link min-h-11 text-sm text-destructive" data-move="remove">Remove</button>
         </div>
     </div>
-    <textarea class="field mt-2" data-key="text" aria-label="Text" maxlength="1000" rows="2" @if (!in_array($kind,['heading','text'])) hidden @endif>{{ is_string($node['text']??null)?$node['text']:'' }}</textarea>
+    <div class="mt-2" data-text @if (!in_array($kind,['heading','text'])) hidden @endif>
+        <textarea data-tags="design" class="field" data-key="text" aria-label="Text" maxlength="1000" rows="2">{{ is_string($node['text']??null)?$node['text']:'' }}</textarea>
+    </div>
     <label class="mt-2 block" data-privacy @if ($kind!=='privacy') hidden @endif>Show as
         <select class="field min-h-11" data-key="open">
             <option value="0">Link that opens the choices</option>

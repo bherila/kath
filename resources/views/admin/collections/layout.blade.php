@@ -97,16 +97,16 @@
                 <h2 class="text-xl font-semibold">Search and sharing</h2>
                 @php
                     $saved = $design['meta'] ?? [];
-                    $named = fn ($text) => \App\Collections\MetaPattern::decode($text, $collection->live['fields']);
+                    $named = fn ($text) => \App\Collections\MetaPattern::decode($text, \App\View\Tags::definitions($collection));
                     foreach (['title', 'description'] as $key) {
                         if (isset($saved[$key])) $saved[$key] = $named($saved[$key]);
                     }
                     $saved['tags'] = array_map(fn ($tag) => ['content' => $named($tag['content'])] + $tag, $saved['tags'] ?? []);
                     $isTrips = $collection->system_key === 'trips';
-                    $insert = collect($fields)->filter(\App\Collections\MetaPattern::isText(...))->pluck('label')->all();
                 @endphp
                 <p class="field-hint">{{ $isTrips ? 'Used by every trip. A trip’s own search title or description comes first.' : 'Used by every item page.' }} Leave blank for automatic text. A sentence, or a part between · or |, is left out when its field is empty.</p>
-                @include('admin.meta-fields', ['name' => 'meta', 'meta' => $saved, 'titleMax' => 300, 'descriptionMax' => 1000, 'noHide' => $isTrips,
+                @include('admin.tags', ['sets' => ['item' => \App\View\Tags::collection($collection, $sample)]])
+                @include('admin.meta-fields', ['name' => 'meta', 'tags' => 'item', 'meta' => $saved, 'titleMax' => 300, 'descriptionMax' => 1000, 'noHide' => $isTrips,
                     'auto' => ['title' => '{'.$fields['title']['label'].'}', 'description' => $isTrips ? 'The trip’s summary' : 'The first long text, or the short facts', 'site_name' => true]])
                 @php($images = array_filter($fields, fn ($field) => in_array($field['type'], ['image', 'gallery'], true)))
                 @if ($images)

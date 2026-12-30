@@ -4,8 +4,12 @@
 }
 
 /* Room to write a whole story in. */
-#editor textarea {
+#editor .is-tall .tag-box {
   min-height: 24rem;
+}
+
+.tag-input {
+  font-size: 0.875rem;
 }
 
 .page-links {

@@ -6,6 +6,7 @@ use App\Models\CmsCollection;
 use App\Models\CmsItem;
 use App\Models\Post;
 use App\Models\Upload;
+use App\View\Tags;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -120,6 +121,9 @@ final class Reader
                         }
                         break;
                     case 'long_text':
+                        if ($id === 'summary' && $collection->system_key === 'trips' && $ids = array_diff(MetaPattern::ids($value), ['summary'])) {
+                            $value = MetaPattern::replace($value, Tags::itemValues($collection, $item, $ids));
+                        }
                         $content[] = ['markdown' => Str::markdown($value, ['html_input' => 'strip', 'allow_unsafe_links' => false])];
                         break;
                     default:

@@ -37,9 +37,10 @@
             for (const input of row.querySelectorAll('[data-key]')) {
                 input.name = 'nodes[' + i + '][' + input.dataset.key + ']';
                 input.disabled = (input.dataset.key === 'text' && !text) || (input.dataset.key === 'part' && !shared) || (input.dataset.key === 'open' && kind !== 'privacy');
-                input.required = !input.disabled;
+                // Its tag field takes the focus, so the server says when text is missing.
+                input.required = !input.disabled && input.dataset.key !== 'text';
             }
-            row.querySelector('textarea').hidden = !text;
+            row.querySelector('[data-text]').hidden = !text;
             row.querySelector('[data-component]').hidden = !shared;
             row.querySelector('[data-privacy]').hidden = kind !== 'privacy';
             const edit = row.querySelector('[data-edit-component]');
@@ -79,6 +80,7 @@
     });
     add.onclick = () => {
         list.append(document.getElementById('new-element').content.cloneNode(true));
+        document.dispatchEvent(new Event('tags:added'));
         refresh();
         changed();
         list.lastElementChild.querySelector('select').focus();

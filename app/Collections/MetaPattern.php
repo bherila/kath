@@ -24,7 +24,7 @@ final class MetaPattern
 
         return preg_replace_callback(self::FIELD, function (array $match) use ($names, $byId): string {
             $name = trim($match[1]);
-            $field = $names[Str::lower($name)] ?? $byId[$name] ?? Fields::error("There is no published field named “{$name}”.");
+            $field = $byId[$name] ?? $names[Str::lower($name)] ?? Fields::error("There is no published field named “{$name}”.");
             if (! self::isText($field)) {
                 Fields::error("“{$field['label']}” can’t be used in text.");
             }
@@ -36,13 +36,15 @@ final class MetaPattern
     /** IDs to current field names, for the form. */
     public static function decode(string $text, array $fields): string
     {
-        $byId = array_column($fields, null, 'id');
+        $labels = array_map(strval(...), array_column($fields, 'label', 'id'));
+        $names = array_count_values(array_map(Str::lower(...), $labels));
 
-        return preg_replace_callback(self::FIELD, function (array $match) use ($byId): string {
-            $label = $byId[$match[1]]['label'] ?? $match[1];
+        return preg_replace_callback(self::FIELD, function (array $match) use ($labels, $names): string {
+            $label = $labels[$match[1]] ?? $match[1];
+            // Keep the ID when its name could not be read back.
+            $clear = strpbrk($label, '{}') === false && ! isset($labels[$label]) && ($names[Str::lower($label)] ?? 0) === 1;
 
-            // A name that contains a brace cannot be read back.
-            return '{'.(strpbrk($label, '{}') === false ? $label : $match[1]).'}';
+            return '{'.($clear ? $label : $match[1]).'}';
         }, $text);
     }
 
@@ -50,12 +52,33 @@ final class MetaPattern
     public static function uses(array $meta): array
     {
         $ids = array_filter([$meta['image'] ?? null]);
-        foreach ([$meta['title'] ?? '', $meta['description'] ?? '', ...array_column($meta['tags'] ?? [], 'content')] as $text) {
+        array_push($ids, ...array_filter(self::ids(...self::texts($meta)), fn (string $id) => ! str_starts_with($id, 'site.')));
+
+        return array_values(array_unique($ids));
+    }
+
+    /** @return list<string> Every text in the search and sharing settings */
+    public static function texts(array $meta): array
+    {
+        return [$meta['title'] ?? '', $meta['description'] ?? '', ...array_column($meta['tags'] ?? [], 'content')];
+    }
+
+    /** @return list<string> */
+    public static function ids(string ...$texts): array
+    {
+        $ids = [];
+        foreach ($texts as $text) {
             preg_match_all(self::FIELD, $text, $matches);
             array_push($ids, ...$matches[1]);
         }
 
         return array_values(array_unique($ids));
+    }
+
+    /** Unlike fill, this keeps the words around an empty field. */
+    public static function replace(string $text, array $values): string
+    {
+        return preg_replace_callback(self::FIELD, fn (array $match): string => $values[$match[1]] ?? $match[0], $text);
     }
 
     /** Leaves out any sentence, or part between ·, | or dashes, that has an empty field. */

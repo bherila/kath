@@ -135,4 +135,5 @@
         </details>
     @endif
     @include('admin.components.script')
+    @include('admin.tags', ['sets' => ['design' => \App\View\Tags::design()]])
 @endsection

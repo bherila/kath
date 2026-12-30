@@ -21,6 +21,7 @@ hold photos, galleries, attachments and maps of GPX tracks. This is phases 1 to 
 | `/admin/menus` | [Publish header and footer links](docs/menus.md) |
 | `/admin/media` | [Find, reuse and safely remove uploads](docs/media.md) |
 | `/admin/health` | [Find broken links, missing alt text, unlinked pages and old drafts](docs/health.md) |
+| Any text box | [Insert a trip's or the site's current values](docs/tags.md) |
 | `/admin/settings` | [Edit site identity, colors, categories and social sharing defaults](docs/settings.md) |
 | `/admin/pages` | Standalone pages and the homepage |
 | `/admin` | Where editors write, publish and delete posts |

@@ -14,7 +14,7 @@
     "label": "Image + text",
     "fields": {
       "photo": { "type": "photo", "label": "Image" },
-      "alt": { "type": "text", "label": "Description, for blind readers", "max": 500 },
+      "alt": { "type": "text", "label": "Description, for blind readers", "max": 500, "plain": true },
       "caption": { "type": "text", "label": "Caption (optional)", "max": 500 },
       "position": {
         "type": "radio",
