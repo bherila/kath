@@ -58,6 +58,15 @@ final class OfflineTest extends TestCase
             ->assertDontSee('unsafe-inline', false);
     }
 
+    public function test_only_the_reader_shell_allows_local_photo_blobs(): void
+    {
+        foreach (['/offline.html', '/offline-editor.html', '/'] as $path) {
+            $header = (string) $this->get($path)->assertOk()->headers->get('Content-Security-Policy');
+            $this->assertSame($path === '/offline.html', (bool) preg_match('/img-src [^;]*blob:/', $header));
+            $this->assertDoesNotMatchRegularExpression('/script-src [^;]*blob:/', $header);
+        }
+    }
+
     public function test_cacheable_shells_have_no_session_or_content_and_preview_is_never_a_reader_download(): void
     {
         $draft = Post::factory()->draft()->create(['title' => 'Private copy']);
