@@ -308,6 +308,9 @@ says.
 The hosting platform handles CMS backups. Launch work includes real posts. See
 [the plan](docs/cms-plan.md).
 
+The [multi-site and language proposal](docs/multisite-and-languages.md) describes
+how independent teams could run sites on their own domains or subdomains from one build.
+
 ## Reader analytics
 
 Editors can open Analytics from the editing menu or follow the Analytics link beside a post or page. The 7, 30 and 90 day windows include today in UTC. Each report compares views with the preceding equal period and shows a daily breakdown. Counts start at deployment. A page keeps its history across title and address changes. Deleted content still contributes to historical totals.
