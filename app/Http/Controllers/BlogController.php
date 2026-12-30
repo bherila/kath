@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\PageAddresses;
 use App\Models\Post;
+use App\Models\SiteSettings;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -29,10 +30,15 @@ class BlogController extends Controller
         return view('blog.index', ['posts' => Post::query()->whereNull('page_path')->published()->newestFirst()->paginate(self::PER_PAGE)]);
     }
 
-    public function category(string $category): View
+    public function category(Request $request, string $category): View|RedirectResponse
     {
+        // Route compilation cannot depend on the categories of a particular release.
+        if (! isset(SiteSettings::categories()[$category])) {
+            return $this->page($request, $category);
+        }
+
         return view('blog.category', [
-            'name' => config('site.categories')[$category],
+            'name' => SiteSettings::categories()[$category],
             'posts' => Post::query()->whereNull('page_path')->published()->inCategory($category)->newestFirst()->paginate(self::PER_PAGE),
             'peaks' => $category === '14ers' ? Post::fourteeners() : collect(),
         ]);

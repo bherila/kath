@@ -7,6 +7,7 @@ use App\Uploads\PhotoCopies;
 use App\Uploads\Track;
 use Illuminate\Contracts\Filesystem\Filesystem;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -15,6 +16,8 @@ use InvalidArgumentException;
 /** A photo, attachment or GPX track. Blocks refer to it by key, and its file never changes. */
 class Upload extends Model
 {
+    use SoftDeletes;
+
     public const KEY_PATTERN = '[a-z0-9]{20}';
 
     protected $fillable = ['key', 'kind', 'name', 'size', 'width', 'height', 'widths', 'track', 'user_id'];

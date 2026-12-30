@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\DailyPageView;
 use App\Models\Post;
+use App\Models\SiteSettings;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Collection;
@@ -59,7 +60,7 @@ final class AnalyticsController extends Controller
         $ids = $groups->flatten(1)->map(fn ($row) => (int) str($row->subject)->after(':')->toString())->filter();
         $posts = Post::query()->whereKey($ids->all())->get(['id', 'title', 'slug', 'page_path'])->keyBy('id');
         $sections = ['home' => 'Latest posts homepage', 'blog.index' => 'All posts', 'contact' => 'Contact'];
-        foreach (config('site.categories') as $slug => $name) {
+        foreach (SiteSettings::categories() as $slug => $name) {
             $sections['category:'.$slug] = $name;
         }
 

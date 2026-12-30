@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\SiteSettings;
 use App\Models\Upload;
 use App\Uploads\Gpx;
 use Illuminate\Http\Response;
@@ -16,7 +17,7 @@ class UploadController extends Controller
     public function photo(string $key, int $width): StreamedResponse
     {
         $path = Upload::photoPath($key, $width);
-        abort_unless(Upload::disk()->exists($path), 404);
+        abort_unless(Upload::disk()->exists($path) && Upload::where('key', $key)->exists(), 404);
 
         return Upload::disk()->response($path, headers: [
             'Content-Type' => 'image/webp',
@@ -25,10 +26,16 @@ class UploadController extends Controller
         ]);
     }
 
+    private function requireTrack(string $key): void
+    {
+        abort_unless(Upload::disk()->exists(Upload::trackPath($key)) && Upload::where('kind', 'track')
+            ->where(fn ($query) => $query->where('track->hidden->key', $key)->orWhere('track->whole->key', $key))->exists(), 404);
+    }
+
     /** The line and elevations that resources/js/track draws. */
     public function track(string $key): StreamedResponse
     {
-        abort_unless(Upload::disk()->exists(Upload::trackPath($key)), 404);
+        $this->requireTrack($key);
 
         return Upload::disk()->response(Upload::trackPath($key), headers: [
             'Content-Type' => 'application/json',
@@ -40,10 +47,10 @@ class UploadController extends Controller
     /** Written from the line on the map, so it holds nothing the map doesn't show. */
     public function gpx(string $key): Response
     {
-        abort_unless(Upload::disk()->exists(Upload::trackPath($key)), 404);
+        $this->requireTrack($key);
         ['lines' => $lines] = json_decode((string) Upload::disk()->get(Upload::trackPath($key)), true, flags: JSON_THROW_ON_ERROR);
 
-        return response(Gpx::write($lines, config('site.name')), headers: [
+        return response(Gpx::write($lines, SiteSettings::read()['name']), headers: [
             'Content-Type' => 'application/gpx+xml',
             'Content-Disposition' => 'attachment; filename="track.gpx"',
             'X-Content-Type-Options' => 'nosniff',

@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Models\SiteSettings;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -17,7 +18,7 @@ class SavePostRequest extends FormRequest
             'summary' => ['required', 'string', 'max:500'],
             'happened_on' => ['required', 'date_format:Y-m-d'],
             'categories' => ['required', 'array'],
-            'categories.*' => ['string', 'distinct', Rule::in(array_keys(config('site.categories')))],
+            'categories.*' => ['string', 'distinct', Rule::in(array_keys(SiteSettings::categories()))],
             'peaks' => ['array', 'max:30'],
             'peaks.*.name' => ['required', 'string', 'max:100'],
             'peaks.*.elevation' => ['required', 'integer', 'between:1,29032'],

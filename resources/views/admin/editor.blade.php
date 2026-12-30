@@ -10,6 +10,7 @@
         'reviewUrl' => route('admin.posts.review', $post, false),
         'detailsUrl' => route('admin.posts.edit', $post, false),
         'uploads' => [
+            'libraryUrl' => route('admin.media.pick', absolute: false),
             'photosUrl' => route('admin.photos.store', absolute: false),
             'filesUrl' => route('admin.files.store', absolute: false),
             'tracksUrl' => route('admin.tracks.store', absolute: false),
@@ -25,9 +26,10 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="robots" content="noindex">
-    <title>Editing {{ $post->title }} · {{ config('site.name') }}</title>
+    <title>Editing {{ $post->title }} · {{ \App\Models\SiteSettings::read()['name'] }}</title>
     @viteReactRefresh
     @vite(['resources/css/app.css', 'resources/js/editor/main.tsx'])
+    @include('partials.accents')
 </head>
 <body>
     {{-- The editor also takes the nonce from this tag, for the styles Puck adds. --}}

@@ -4,7 +4,7 @@
 @foreach ([route('home'), route('blog.index'), route('contact')] as $url)
     <url><loc>{{ $url }}</loc></url>
 @endforeach
-@foreach (config('site.categories') as $slug => $name)
+@foreach (\App\Models\SiteSettings::categories() as $slug => $name)
 @if ($posts->contains(fn ($post) => in_array($slug, $post->categories, true)))
     <url><loc>{{ route('category', $slug) }}</loc></url>
 @endif

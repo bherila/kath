@@ -3,6 +3,7 @@
 namespace App\Blocks;
 
 use App\Models\Post;
+use App\Models\SiteSettings;
 use App\Models\Upload;
 use Dom\HTMLDocument;
 use Illuminate\Support\Facades\DB;
@@ -17,14 +18,14 @@ use League\CommonMark\Parser\MarkdownParser;
 final class PageLinks
 {
     /** @return array<string, array{title: string, path: string}> */
-    private static function fixed(): array
+    private static function fixed(bool $includeCategories = true): array
     {
         $links = [
             'home' => ['title' => 'Site home', 'path' => route('home', absolute: false)],
             'blog' => ['title' => 'All posts', 'path' => route('blog.index', absolute: false)],
             'contact' => ['title' => 'Contact', 'path' => route('contact', absolute: false)],
         ];
-        foreach (config('site.categories') as $slug => $name) {
+        foreach ($includeCategories ? SiteSettings::categories() : [] as $slug => $name) {
             $links['category-'.$slug] = ['title' => $name, 'path' => route('category', $slug, false)];
         }
 
@@ -58,9 +59,10 @@ final class PageLinks
     /** @param array<int, int|string> $keys
      * @return array<int|string, string>
      */
-    private static function paths(array $keys, ?Post $source = null, bool $lock = false): array
+    public static function paths(array $keys, ?Post $source = null, bool $lock = false): array
     {
-        $paths = array_map(fn ($link) => $link['path'], self::fixed());
+        $hasCategory = array_any($keys, fn ($id) => str_starts_with((string) $id, 'category-'));
+        $paths = array_map(fn ($link) => $link['path'], self::fixed($hasCategory));
         $ids = array_filter(array_unique($keys), fn ($id) => preg_match('/^[1-9][0-9]{0,17}$/D', $id));
         if ($ids !== []) {
             $query = Post::query()->whereKey(array_map('intval', $ids))->published()->orderBy('id');
@@ -135,7 +137,7 @@ final class PageLinks
     /** @param array<mixed> $blocks
      * @return array<int|string, string> Page ID to readable label. Ignore code samples and escaped Markdown.
      */
-    private static function references(array $blocks): array
+    public static function references(array $blocks): array
     {
         $parser = new MarkdownParser((new Environment)->addExtension(new CommonMarkCoreExtension));
         $references = [];

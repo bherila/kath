@@ -1,17 +1,22 @@
 <?php
 
 use App\Http\Controllers\Admin\AnalyticsController;
+use App\Http\Controllers\Admin\ContentHealthController;
 use App\Http\Controllers\Admin\ContentIndexController;
 use App\Http\Controllers\Admin\DetailController;
 use App\Http\Controllers\Admin\DraftController;
+use App\Http\Controllers\Admin\MediaController;
+use App\Http\Controllers\Admin\MenuController;
 use App\Http\Controllers\Admin\PageController;
 use App\Http\Controllers\Admin\PostController;
 use App\Http\Controllers\Admin\PostVersionController;
 use App\Http\Controllers\Admin\RefreshController;
+use App\Http\Controllers\Admin\SettingsController;
 use App\Http\Controllers\Admin\UploadController as AdminUploadController;
 use App\Http\Controllers\BlogController;
 use App\Http\Controllers\SignInController;
 use App\Http\Controllers\UploadController;
+use App\Http\Middleware\WithSiteCategories;
 use App\Models\Upload;
 use Illuminate\Support\Facades\Route;
 
@@ -36,22 +41,36 @@ Route::post('/logout', [SignInController::class, 'logout'])->name('logout');
 
 Route::prefix('admin')->name('admin.')->middleware(['auth', 'can:edit-site'])->group(function (): void {
     Route::redirect('/', '/admin/posts');
+    Route::get('/settings', [SettingsController::class, 'index'])->name('settings.index');
+    Route::put('/settings', [SettingsController::class, 'update'])->name('settings.update');
     Route::get('/analytics', AnalyticsController::class)->name('analytics.index');
     Route::get('/analytics/{post}', AnalyticsController::class)->name('analytics.show');
+    Route::get('/menus', [MenuController::class, 'index'])->name('menus.index');
+    Route::put('/menus', [MenuController::class, 'update'])->name('menus.update');
+    Route::get('/health', [ContentHealthController::class, 'index'])->name('health.index');
+    Route::post('/health/{key}', [ContentHealthController::class, 'ignore'])->where('key', '[0-9a-f]{64}')->name('health.ignore');
+    Route::delete('/health/{key}', [ContentHealthController::class, 'restore'])->where('key', '[0-9a-f]{64}')->name('health.restore');
     Route::get('/pages', ContentIndexController::class)->name('pages.index');
     Route::get('/pages/create', [PageController::class, 'create'])->name('pages.create');
-    Route::post('/pages', [PageController::class, 'store'])->name('pages.store');
-    Route::put('/pages/{post}', [DetailController::class, 'page'])->name('pages.update');
+    Route::post('/pages', [PageController::class, 'store'])->name('pages.store')->middleware(WithSiteCategories::class);
+    Route::put('/pages/{post}', [DetailController::class, 'page'])->name('pages.update')->middleware(WithSiteCategories::class);
     Route::get('/posts', ContentIndexController::class)->name('posts.index');
-    Route::resource('posts', PostController::class)->except(['index', 'show', 'update']);
-    Route::match(['put', 'patch'], '/posts/{post}', [DetailController::class, 'post'])->name('posts.update');
+    Route::resource('posts', PostController::class)->except(['index', 'show', 'update'])->middlewareFor('store', WithSiteCategories::class);
+    Route::match(['put', 'patch'], '/posts/{post}', [DetailController::class, 'post'])->name('posts.update')->middleware(WithSiteCategories::class);
     Route::get('/posts/{post}/review', [DetailController::class, 'review'])->name('posts.review');
     Route::post('/posts/{post}/discard', [PostController::class, 'discard'])->name('posts.discard');
     Route::post('/posts/{post}/publish', [PostController::class, 'publish'])->name('posts.publish');
     Route::post('/posts/{post}/unpublish', [PostController::class, 'unpublish'])->name('posts.unpublish');
 
     Route::get('/posts/{post}/editor', [DraftController::class, 'edit'])->name('posts.editor');
-    Route::put('/posts/{post}/draft', [DraftController::class, 'update'])->name('posts.draft');
+    Route::put('/posts/{post}/draft', [DraftController::class, 'update'])->name('posts.draft')->middleware(WithSiteCategories::class);
+
+    Route::get('/media', [MediaController::class, 'index'])->name('media.index');
+    Route::get('/media/pick', [MediaController::class, 'pick'])->name('media.pick');
+    Route::get('/media/{upload}/track', [MediaController::class, 'track'])->name('media.track');
+    Route::get('/media/{upload}', [MediaController::class, 'show'])->name('media.show');
+    Route::delete('/media/{upload}', [MediaController::class, 'destroy'])->name('media.destroy');
+    Route::post('/media/{id}/retry', [MediaController::class, 'retry'])->whereNumber('id')->name('media.retry');
 
     Route::post('/photos', [AdminUploadController::class, 'photo'])->name('photos.store');
     Route::post('/files', [AdminUploadController::class, 'file'])->name('files.store');
@@ -63,14 +82,14 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'can:edit-site'])->g
 
     Route::scopeBindings()->group(function (): void {
         Route::get('/posts/{post}/versions/{version}', [PostVersionController::class, 'show'])->name('posts.versions.show');
-        Route::post('/posts/{post}/versions/{version}/restore', [PostVersionController::class, 'restore'])->name('posts.versions.restore');
+        Route::post('/posts/{post}/versions/{version}/restore', [PostVersionController::class, 'restore'])->name('posts.versions.restore')->middleware(WithSiteCategories::class);
         Route::put('/posts/{post}/html/{version}', [RefreshController::class, 'version']);
     });
 });
 
 // Fixed routes and categories take priority over editable paths.
 Route::get('/{category}', [BlogController::class, 'category'])
-    ->whereIn('category', array_keys(config('site.categories')))
+    ->where('category', '[a-z0-9-]+')->fallback()
     ->name('category');
 
 Route::get('/{path}', [BlogController::class, 'page'])->where('path', '[a-z0-9/-]+')->fallback()->name('page');

@@ -31,6 +31,7 @@ export interface Track {
 }
 
 export interface UploadSettings {
+  libraryUrl: string;
   photosUrl: string;
   filesUrl: string;
   tracksUrl: string;
@@ -61,7 +62,7 @@ export function explain(error: unknown): string {
 
 export async function uploadPhoto(file: File): Promise<Photo> {
   const { photosUrl } = uploadSettings();
-  return send<Photo>(photosUrl, 'photo', await shrink(file), 'photo.jpg');
+  return send<Photo>(photosUrl, 'photo', await shrink(file), file.name.replace(/\.[^.]+$/, '') + '.jpg');
 }
 
 export async function uploadAttachment(file: File): Promise<Attachment> {

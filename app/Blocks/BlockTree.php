@@ -2,6 +2,7 @@
 
 namespace App\Blocks;
 
+use App\Models\SiteSettings;
 use App\Models\Upload;
 use Illuminate\Support\Collection;
 use InvalidArgumentException;
@@ -131,7 +132,7 @@ final class BlockTree
                 return $value;
 
             case 'category':
-                if ($value !== null && $value !== '' && (! is_string($value) || ! array_key_exists($value, config('site.categories')))) {
+                if ($value !== null && $value !== '' && (! is_string($value) || ! array_key_exists($value, SiteSettings::categories()))) {
                     throw new InvalidArgumentException("{$where}: choose a category from the list.");
                 }
 

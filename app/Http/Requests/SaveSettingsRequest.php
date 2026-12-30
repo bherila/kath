@@ -1,0 +1,41 @@
+<?php
+
+namespace App\Http\Requests;
+
+use App\Models\Upload;
+use App\Rules\AccentColor;
+use Illuminate\Foundation\Http\FormRequest;
+
+final class SaveSettingsRequest extends FormRequest
+{
+    public function rules(): array
+    {
+        return [
+            'revision' => ['required', 'integer', 'min:0'],
+            'name' => ['required', 'string', 'max:100'],
+            'tagline' => ['required', 'string', 'max:300'],
+            'description' => ['nullable', 'string', 'max:320'],
+            'accent_light' => ['required', new AccentColor(false)],
+            'accent_dark' => ['required', new AccentColor(true)],
+            'preview_key' => ['nullable', 'string', 'regex:/^'.Upload::KEY_PATTERN.'$/D'],
+            'social' => ['array', 'list', 'max:10'],
+            'social.*' => ['array:label,url'],
+            'social.*.label' => ['required', 'string', 'max:60'],
+            'social.*.url' => ['required', 'string', 'max:1024', 'url:https'],
+            'categories' => ['required', 'array', 'list', 'max:50'],
+            'categories.*' => ['array:slug,label'],
+            'categories.*.slug' => ['required', 'string', 'max:60', 'distinct:strict', 'regex:/^(?=.*[a-z])[a-z0-9]+(?:-[a-z0-9]+)*$/D'],
+            'categories.*.label' => ['required', 'string', 'max:80'],
+        ];
+    }
+
+    public function messages(): array
+    {
+        return [
+            'categories.required' => 'Keep at least one category so editors can create posts.',
+            'categories.*.slug.regex' => 'Use lowercase letters, digits and single hyphens in category addresses. Include at least one letter.',
+            'categories.*.slug.distinct' => 'Use each category address only once.',
+            'social.*.url.url' => 'Enter an HTTPS address for each social link.',
+        ];
+    }
+}

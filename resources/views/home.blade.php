@@ -1,8 +1,8 @@
 @extends('layouts.app')
 
 @section('content')
-    <h1 class="page-title">{{ config('site.name') }}</h1>
-    <p class="lead">{{ config('site.tagline') }}</p>
+    <h1 class="page-title">{{ \App\Models\SiteSettings::read()['name'] }}</h1>
+    <p class="lead">{{ \App\Models\SiteSettings::read()['tagline'] }}</p>
 
     <section class="mt-10" aria-label="Latest posts">
         @if ($posts->isEmpty())

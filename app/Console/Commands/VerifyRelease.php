@@ -26,7 +26,14 @@ class VerifyRelease extends Command
         }
 
         if (! Schema::hasColumns('daily_page_views', ['day', 'subject', 'views', 'opted_in_views', 'browsers', 'registers']) ||
-            ! Schema::hasColumns('posts', ['draft_details', 'last_block_revision']) ||
+            ! Schema::hasColumns('posts', ['draft_details', 'last_block_revision', 'draft_changed_at']) ||
+            ! Schema::hasColumns('uploads', ['deleted_at', 'purged_at']) ||
+            ! Schema::hasColumns('external_link_checks', ['url_hash', 'checked_at', 'failed_days']) ||
+            ! Schema::hasColumn('ignored_health_issues', 'fingerprint') ||
+            ! Schema::hasColumns('site_settings', ['settings', 'preview_key', 'revision']) ||
+            ! Schema::hasColumns('site_menus', ['menus', 'revision']) ||
+            ! DB::table('site_settings')->where('id', 1)->exists() ||
+            ! DB::table('site_menus')->where('id', 1)->exists() ||
             ! Schema::hasColumn('post_versions', 'details') || ! $this->addressesMatch()) {
             $this->error('The CMS schema or page address history is incomplete.');
 

@@ -15,6 +15,10 @@ hold photos, galleries, attachments and maps of GPX tracks. This is phases 1 to 
 | `/blog`, `/blog/{post}` | All posts, newest trip first, and each post |
 | `/14ers`, `/trail-running`, `/backpacking`, `/skiing`, `/adventure-travel` | Category pages. `/14ers` also lists the peaks climbed |
 | `/admin/analytics` | Daily readership and rankings for editors, with reports for individual posts and pages |
+| `/admin/menus` | [Publish header and footer links](docs/menus.md) |
+| `/admin/media` | [Find, reuse and safely remove uploads](docs/media.md) |
+| `/admin/health` | [Find broken links, missing alt text, unlinked pages and old drafts](docs/health.md) |
+| `/admin/settings` | [Edit site identity, colors, categories and social sharing defaults](docs/settings.md) |
 | `/admin/pages` | Standalone pages and the homepage |
 | `/admin` | Where editors write, publish and delete posts |
 | `/login` | Goes to `id.bherila.net` to sign in |
@@ -235,7 +239,7 @@ no changes, because this site serves the files at the same addresses.
 
 ## Project structure
 
-- `config/site.php` - the site's name, tagline, categories and editors
+- `config/site.php` - editable defaults for the site name, tagline and categories, plus the server-managed editor list
 - `routes/web.php` - every page
 - `app/Models/Post.php` - posts, and the list of 14ers climbed
 - `app/Models/PostVersion.php` - what was published, and drafts that were replaced
