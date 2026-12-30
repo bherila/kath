@@ -9,7 +9,7 @@
                     width="{{ $image['width'] }}" height="{{ $image['height'] }}"
                     src="{{ route('media',[$image['key'],\App\View\TripCover::width($image)],false) }}">{{ $after }}
             @elseif(isset($piece['markdown']))
-                {{ $before }}<div class="block-markdown">{!! $piece['markdown'] !!}</div>{{ $after }}
+                {{ $before }}<div class="block-text">{!! $piece['markdown'] !!}</div>{{ $after }}
             @elseif (!empty($piece['url']))
                 {{ $before }}<a class="link" href="{{ $piece['url'] }}">{{ $piece['text'] }}</a>{{ $after }}
             @else

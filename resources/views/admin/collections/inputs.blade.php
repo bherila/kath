@@ -1,5 +1,6 @@
 @php
-    $choices = \App\Collections\Choices::forFields($fields, withIds: true);
+    // Images come from the searchable picker, so the whole photo library is never loaded here.
+    $choices = \App\Collections\Choices::forFields(array_filter($fields, fn ($field) => ! in_array($field['type'], ['image', 'gallery'], true)), withIds: true);
     $prefix = $prefix ?? 'values';
     $saved = old($prefix, session()->hasOldInput('schema_revision') ? [] : null);
 @endphp
@@ -80,22 +81,29 @@
                 @break
             @case('gallery')
             @case('image')
-            @case('file')
                 @php
                     $gallery = $type === 'gallery';
                     $images = $gallery ? array_values((array)$value) : [$value];
-                    $assets = $choices['uploads']->get($type === 'file' ? 'file' : 'photo', collect());
+                    $photos = \App\Models\Upload::where('kind', 'photo')
+                        ->whereIn('key', array_map(fn ($image) => \App\Collections\Choices::scalar($image['key'] ?? null), $images))
+                        ->get(['key', 'name', 'widths'])->keyBy('key');
                 @endphp
                 <div class="space-y-2" data-library>
                     @foreach ($images as $position=>$image)
-                        @include('admin.collections.asset', ['assetName'=>$gallery ? $name.'['.$position.']' : $name])
+                        @include('admin.collections.image', ['assetName'=>$gallery ? $name.'['.$position.']' : $name])
                     @endforeach
                     @if ($gallery)
-                        <template>@include('admin.collections.asset', ['assetName'=>$name.'[__index__]', 'image'=>null])</template>
+                        <template>@include('admin.collections.image', ['assetName'=>$name.'[__index__]', 'image'=>null])</template>
                         <button type="button" class="button-quiet min-h-11" data-add-image data-next="{{ count($images) }}">Add image</button>
                     @endif
-                    @if (!$assets->count())<p class="field-hint">No matching uploads yet. Upload one in the content editor first.</p>@endif
                 </div>
+                @break
+            @case('file')
+                @php
+                    $assets = $choices['uploads']->get('file', collect());
+                @endphp
+                @include('admin.collections.asset', ['assetName'=>$name, 'image'=>$value])
+                @if (!$assets->count())<p class="field-hint">No matching uploads yet. Upload one in the content editor first.</p>@endif
                 @break
             @default
                 <input class="field min-h-11" aria-label="{{ $field['label'] }}" name="{{ $name }}" type="{{ $type === 'datetime' ? 'datetime-local' : $type }}"
@@ -128,9 +136,10 @@
                 const row = library.querySelector('template').content.cloneNode(true);
                 const index = add.dataset.next++;
                 for (const input of row.querySelectorAll('[name]')) input.name = input.name.replace('__index__', index);
-                const select = row.querySelector('select');
+                const image = row.firstElementChild;
                 add.before(row);
-                select.focus();
+                image.dispatchEvent(new CustomEvent('image-added', { bubbles: true }));
+                image.querySelector('summary').focus();
             }
             const remove = event.target.closest('[data-remove-image]');
             if (remove) {
@@ -138,15 +147,6 @@
                 remove.closest('[data-asset]').remove();
                 library.querySelector('[data-add-image]').focus();
             }
-        });
-        document.addEventListener('change', event => {
-            const select = event.target.closest('[data-asset] select');
-            if (!select) return;
-            const preview = select.closest('[data-asset]').querySelector('img');
-            if (!preview) return;
-            const src = select.selectedOptions[0]?.dataset.src;
-            preview.hidden = !src;
-            if (src) preview.src = src;
         });
     </script>
 @endonce

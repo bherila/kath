@@ -499,10 +499,23 @@
   .cover-center { object-position: 50% 50%; }
   .cover-end { object-position: 100% 100%; }
 
+  /* Short facts sit together. Photos get room around them, as longer text already does. */
+  .item-page {
+    @apply mt-5 text-lg;
+
+    > :has(> img) {
+      @apply my-6;
+    }
+  }
+
   .trip-cards {
     @apply grid gap-4;
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
     overflow-wrap: anywhere;
+
+    .block-text {
+      @apply my-2 text-base;
+    }
   }
 
   .block-facts {

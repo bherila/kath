@@ -26,7 +26,7 @@
         <meta property="og:title" content="{{ $pageTitle === '' ? $siteName : html_entity_decode($pageTitle, ENT_QUOTES) }}">
         <meta property="og:description" content="{{ html_entity_decode($description, ENT_QUOTES) }}">
         <meta property="og:url" content="{{ url()->current() }}">
-        @php($share = ($viewing ?? null) === 'published' ? $post->cover : null)
+        @php($share = ($viewing ?? null) === 'published' ? $post->cover : ($share ?? null))
         @if ($share)
             @php($width = \App\View\TripCover::width($share))
             <meta property="og:image" content="{{ route('media', [$share['key'], $width]) }}">
