@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Admin\CollectionController;
+use App\Http\Controllers\Admin\CollectionLayoutController;
 use App\Http\Controllers\Admin\CollectionTransferController;
 use Illuminate\Support\Facades\Route;
 
@@ -24,3 +25,5 @@ Route::prefix('collections/{collection}')->name('collections.')->controller(Coll
     Route::post('transfer', 'preview')->name('import.preview');
     Route::post('transfer/apply', 'apply')->name('import.apply');
 });
+Route::get('collections/{collection}/layout', [CollectionLayoutController::class, 'show'])->name('collections.layout');
+Route::post('collections/{collection}/layout', [CollectionLayoutController::class, 'write'])->name('collections.layout.write');
