@@ -347,7 +347,19 @@ Successful public document navigations count on the original GET. Reloads can co
 
 The Privacy choices element offers an optional 30-day host-only browser cookie. It starts in the footer and can move to any template or shared component, and through a Shared component block to a page such as `/privacy`. While no live design shows it, nobody can withdraw permission, so the site ignores the cookie. Do Not Track and Global Privacy Control suppress identifier processing while anonymous views still count. Separate keyed HyperLogLog estimates for each day and content ID, and for the site as a whole, cover only opted-in browsers. Estimates have typical error around 3% for large samples. Do not sum them across days or articles. The counters contain no event log, raw identifiers, IP addresses, query strings or referrers.
 
-The scheduler clears earlier days’ registers and expires daily totals older than a year at 00:05 UTC. The first recorded visit each day also runs cleanup. The release check requires the `daily_page_views` migration.
+The country and city rankings show the ten largest counts and their shares of all views in the selected window.
+A trusted edge supplies an approximate country in `CF-IPCountry`. On each participating site, set
+`X-Reader-City` to `ip.src.city` with a Cloudflare request header transform that replaces any inbound value.
+Keep the proxy trust list restricted to the edge. Do not enable a zone-wide transform for unrelated domains.
+Missing or unknown countries count only toward the existing view totals. A missing city still counts toward
+the country. VPNs can shift estimates and same-named cities in a country count together.
+
+Each location count belongs to an existing daily row for one site and published page ID, post ID or named
+section. The composite key adds country and city to the daily row ID. Each matching view increments that
+count once. Site reports sum the same counts. The location table stores no browser estimates, timestamps or
+individual visits. Deleting an expired parent row also deletes its location counts. Historical totals stay intact.
+
+The scheduler clears earlier days’ registers and expires daily totals older than a year at 00:05 UTC. The first recorded visit each day also runs cleanup. The release check requires both `daily_page_views` and `daily_page_locations`.
 
 ## CI and deployment
 

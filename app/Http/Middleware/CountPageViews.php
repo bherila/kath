@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Analytics\ReaderLocation;
 use App\Layouts\LayoutLibrary;
 use App\Models\DailyPageView;
 use App\Models\Post;
@@ -35,10 +36,11 @@ final class CountPageViews
 
         $day = now('UTC')->toDateString();
         $browser = $this->consentingBrowser($request);
+        $location = ReaderLocation::fromRequest($request);
         $site = Site::current();
-        defer(static function () use ($site, $day, $subject, $browser): void {
+        defer(static function () use ($site, $day, $subject, $browser, $location): void {
             try {
-                $site->run(fn () => DailyPageView::record($day, $subject, $browser));
+                $site->run(fn () => DailyPageView::record($day, $subject, $browser, $location));
             } catch (Throwable) {
                 // A failed counter must not break reading or log SQL parameters.
                 error_log('Daily page view counters unavailable.');
