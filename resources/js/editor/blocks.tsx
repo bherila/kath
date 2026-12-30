@@ -98,7 +98,7 @@ function Photo({ photo, alt, caption, position, size, content: Content, puck }: 
           {caption.trim() && <figcaption>{caption.trim()}</figcaption>}
         </figure>
       ) : (
-        <EmptyHint puck={puck}>No photo yet. Select this to choose one.</EmptyHint>
+        <EmptyHint puck={puck}>No image yet. Select this to choose one.</EmptyHint>
       )}
       <Content className="block-photo-text" />
     </div>

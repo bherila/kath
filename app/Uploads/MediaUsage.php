@@ -45,9 +45,12 @@ final class MediaUsage
     }
 
     /** Lock the same rows as removal, even if validation happened before the delete. */
-    public static function hold(?array $blocks, ?string $html): void
+    public static function hold(?array $blocks, ?string $html, ?array $cover = null): void
     {
         $keys = self::keys($blocks, $html, $tracks);
+        if ($cover) {
+            $keys[] = $cover['key'];
+        }
         if (! $keys) {
             return;
         }
@@ -57,7 +60,11 @@ final class MediaUsage
         }
 
         // This must be a locking read, even for rows that are still active.
-        foreach ($query->orderBy('id')->lockForUpdate()->get(['deleted_at']) as $upload) {
+        $locked = $query->orderBy('id')->lockForUpdate()->get(['key', 'kind', 'deleted_at']);
+        if ($cover && ! $locked->contains(fn ($upload) => $upload->key === $cover['key'] && $upload->kind === 'photo' && ! $upload->trashed())) {
+            throw ValidationException::withMessages(['cover.key' => 'The cover image is unavailable. Choose another image.']);
+        }
+        foreach ($locked as $upload) {
             if ($upload->trashed()) {
                 throw ValidationException::withMessages(['media' => 'This content uses deleted media. Choose another upload before saving.']);
             }
@@ -78,7 +85,14 @@ final class MediaUsage
             $index->record([$preview], $only, 'settings', 'Settings', 'Default preview image', 'admin.settings.index', []);
         }
 
-        foreach (Post::select('id', 'title', 'slug', 'published_at', 'draft', 'draft_html', 'html', 'draft_details')->lazyById(12) as $post) {
+        foreach (Post::select('id', 'title', 'slug', 'published_at', 'draft', 'draft_html', 'html', 'draft_details', 'cover')->lazyById(12) as $post) {
+            if ($post->cover && $post->isPublished()) {
+                $index->record([$post->cover['key']], $only, "cover-live-$post->id", 'Live cover', $post->title, 'admin.posts.edit', [$post->slug]);
+            }
+            $cover = $post->draftCopy()->cover;
+            if ($cover && (! $post->isPublished() || $cover['key'] !== ($post->cover['key'] ?? null))) {
+                $index->record([$cover['key']], $only, "cover-draft-$post->id", 'Draft cover', $post->draft_details['title'] ?? $post->title, 'admin.posts.edit', [$post->slug]);
+            }
             if ($post->isPublished()) {
                 $index->record(self::keys(null, $post->html), $only, "live-$post->id", 'Live', $post->title, 'admin.posts.edit', [$post->slug]);
             }
@@ -88,7 +102,7 @@ final class MediaUsage
 
         // A live gallery may have no HTML yet. Its authoritative blocks are on the latest matching publication.
         $versions = DB::table('post_versions as v')->join('posts as p', 'v.post_id', '=', 'p.id')
-            ->select('v.id', 'v.blocks', 'v.html', 'v.published', 'p.published_at', 'v.post_id', 'p.title', 'p.slug')
+            ->select('v.id', 'v.details', 'v.blocks', 'v.html', 'v.published', 'p.published_at', 'p.cover as live_cover', 'v.post_id', 'p.title', 'p.slug')
             ->selectRaw("v.html = coalesce(p.html, '') as matches_live");
         $seen = [];
         foreach ($versions->lazyByIdDesc(20, 'v.id', 'id') as $version) {
@@ -97,6 +111,12 @@ final class MediaUsage
                 $seen[$version->post_id] = true;
             }
             $keys = self::keys(json_decode($version->blocks, true, flags: JSON_THROW_ON_ERROR), $version->html);
+            $cover = json_decode($version->details ?? 'null', true, flags: JSON_THROW_ON_ERROR)['cover'] ?? null;
+            // A details-only change can leave the HTML identical across versions.
+            if ($cover && (! $live || $cover['key'] !== (json_decode($version->live_cover ?? 'null', true)['key'] ?? null))) {
+                $index->record([$cover['key']], $only, "version-$version->id", 'Earlier version #'.$version->id, $version->title,
+                    'admin.posts.versions.show', [$version->slug, $version->id], true);
+            }
             if ($live) {
                 $index->record($keys, $only, "live-$version->post_id", 'Live', $version->title, 'admin.posts.edit', [$version->slug]);
             } else {

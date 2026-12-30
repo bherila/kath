@@ -3,6 +3,7 @@
 namespace App\Http\Requests;
 
 use App\Models\SiteSettings;
+use App\Models\Upload;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -19,6 +20,10 @@ class SavePostRequest extends FormRequest
             'happened_on' => ['required', 'date_format:Y-m-d'],
             'categories' => ['required', 'array'],
             'categories.*' => ['string', 'distinct', Rule::in(array_keys(SiteSettings::categories()))],
+            'cover' => [$this->isMethod('POST') ? 'prohibited' : 'sometimes', 'nullable', 'array:key,alt,focus'],
+            'cover.key' => ['required_with:cover', 'string', 'regex:/^'.Upload::KEY_PATTERN.'$/D'],
+            'cover.alt' => ['nullable', 'string', 'max:500'],
+            'cover.focus' => ['required_with:cover', Rule::in(['start', 'center', 'end'])],
             'peaks' => ['array', 'max:30'],
             'peaks.*.name' => ['required', 'string', 'max:100'],
             'peaks.*.elevation' => ['required', 'integer', 'between:1,29032'],
@@ -38,6 +43,9 @@ class SavePostRequest extends FormRequest
     /** The form takes one peak per line, such as "Example Peak, 14,000 ft". */
     protected function prepareForValidation(): void
     {
+        if ($this->input('cover.key') === null && $this->has('cover.key')) {
+            $this->merge(['cover' => null]);
+        }
         $peaks = [];
         foreach (preg_split('/\R/', (string) $this->string('peaks_text')) ?: [] as $line) {
             $line = trim($line);

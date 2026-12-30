@@ -8,7 +8,7 @@ class Details
 {
     public const LABELS = [
         'title' => 'Title', 'page_path' => 'Address', 'summary' => 'Summary',
-        'happened_on' => 'Trip date', 'categories' => 'Categories', 'peaks' => 'Peaks',
+        'happened_on' => 'Trip date', 'categories' => 'Categories', 'peaks' => 'Peaks', 'cover' => 'Cover image',
     ];
 
     public static function display(string $key, mixed $value): string

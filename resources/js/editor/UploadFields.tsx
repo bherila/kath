@@ -89,7 +89,7 @@ export function PhotoField({ field, name, value, onChange }: FieldProps<Photo | 
     <FieldLabel label={field.label ?? ''} el="div">
       {value && <img src={thumbnail(value)} alt="" className="upload-photo" />}
       <div className="upload-row">
-        <Chooser label={value ? 'Replace photo' : 'Choose a photo'} accept="image/*" waiting={waiting} problem={problem} onChoose={(files) => void start(files)} />
+        <Chooser label={value ? 'Replace image' : 'Choose an image'} accept="image/*" waiting={waiting} problem={problem} onChoose={(files) => void start(files)} />
         <MediaPicker kind="photo" disabled={waiting > 0} onPick={insert} />
         {value && (
           <button type="button" className="upload-button" onClick={() => onChange(null)}>
@@ -133,7 +133,7 @@ export function PhotosField({ field, name, value: items, onChange }: FieldProps<
           </li>
         ))}
       </ol>
-      <Chooser label={items.length > 0 ? 'Add more photos' : 'Choose photos'} accept="image/*" multiple waiting={waiting} problem={problem} onChoose={(files) => void start(files)} />
+      <Chooser label={items.length > 0 ? 'Add more images' : 'Choose images'} accept="image/*" multiple waiting={waiting} problem={problem} onChoose={(files) => void start(files)} />
       <MediaPicker kind="photo" disabled={waiting > 0} onPick={insert} />
     </FieldLabel>
   );

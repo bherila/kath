@@ -1,9 +1,18 @@
 import { createContext, useContext } from 'react';
 
+import type { Photo } from './uploads';
+
 export interface TripSettings {
   categories: Record<string, string>;
   related: string[];
-  trips: { id: string; title: string; date: string; categories: string[] }[];
+  trips: {
+    id: string;
+    title: string;
+    date: string;
+    categories: string[];
+    summary?: string;
+    cover?: (Photo & { alt: string; focus: string }) | null;
+  }[];
 }
 
 export const TripContext = createContext<TripSettings>({ categories: {}, related: [], trips: [] });
@@ -111,10 +120,20 @@ function TripList({ id, heading, type, trips: picks = [], category, limit = '4',
       {type === 'FeaturedTrips' && matches.length < picks.length && <p className="block-empty">Remove unavailable trips before publishing.</p>}
       {matches.length === 0 ? <p className="block-empty">{hint}</p> : (
         <ul className="trip-cards">
-          {matches.map((trip) => (
+          {matches.map((trip, index) => (
             <li key={trip.id} className="card">
+              {trip.cover && (
+                <div className="trip-cover">
+                  <img className={'cover-' + trip.cover.focus} alt={trip.cover.alt} decoding="async"
+                    width={trip.cover.width} height={trip.cover.height} loading={index < 2 ? 'eager' : 'lazy'}
+                    src={'/media/' + trip.cover.key + '/' + trip.cover.widths[0] + '.webp'}
+                    srcSet={trip.cover.widths.map((w) => '/media/' + trip.cover?.key + '/' + w + '.webp ' + w + 'w').join(', ')}
+                    sizes="(min-width: 640px) 480px, 100vw" />
+                </div>
+              )}
               <span className="text-sm text-muted-foreground">{trip.date}</span>
               <h3 className="mt-1 text-xl font-semibold tracking-tight">{trip.title}</h3>
+              <p className="mt-2 text-muted-foreground">{trip.summary}</p>
             </li>
           ))}
         </ul>

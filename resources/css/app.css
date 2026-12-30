@@ -481,6 +481,18 @@
     }
   }
 
+  .trip-cover {
+    @apply -mx-5 -mt-5 mb-5 aspect-[3/2] overflow-hidden rounded-t-lg;
+
+    img {
+      @apply size-full object-cover;
+    }
+  }
+
+  .cover-start { object-position: 0% 0%; }
+  .cover-center { object-position: 50% 50%; }
+  .cover-end { object-position: 100% 100%; }
+
   .trip-cards {
     @apply grid gap-4;
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));

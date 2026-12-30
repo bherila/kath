@@ -54,3 +54,22 @@ test('standalone pages explain how to populate an empty list', () => {
   render(<tripRenderers.RelatedPosts id="a" heading="" puck={{ isEditing: true }} />);
   expect(screen.getByText(/use Posts by category/)).toBeTruthy();
 });
+
+test('only the canvas draws responsive images and summaries, with no placeholder for a bare card', () => {
+  const props = { id: 'a', heading: '' };
+  const cover = { key: 'ridge', width: 960, height: 1200, widths: [480, 960], alt: 'Snow', focus: 'start' };
+  const trips = [settings.trips[0]!, { ...settings.trips[1]!, cover, summary: 'Early snow' }];
+  const preview = (isEditing: boolean) => (
+    <TripContext.Provider value={{ ...settings, trips }}>
+      <tripRenderers.LatestPosts {...props} puck={{ isEditing }} />
+    </TripContext.Provider>
+  );
+  const { rerender, container } = render(preview(true));
+  const image = screen.getByRole('img', { name: 'Snow' });
+  expect(image.classList.contains('cover-start')).toBe(true);
+  expect(image.getAttribute('srcset')).toContain('/media/ridge/960.webp 960w');
+  expect(container.querySelectorAll('img')).toHaveLength(1);
+  expect(screen.getByText('Early snow')).toBeTruthy();
+  rerender(preview(false));
+  expect(container.innerHTML).toBe('<div data-trip-list="a"></div>');
+});

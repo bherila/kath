@@ -2,7 +2,15 @@
 
 Editors can search **Media** by filename, narrow the results to photos, files or tracks, and select **Unused only**. A saved draft, published page, earlier version or the default preview image counts as a use. Open an item to follow the links to those uses.
 
-In a Photo, Gallery, File or Track block choose **From library**. Selecting a result reuses the stored key. It does not make another copy. Write a photo description for each use. Older photos may have the generic name `photo.jpg`. New photos use the selected filename with a JPEG extension for search, while only the resized WebP copies are stored. The library uses icons for attachments and tracks. It never draws a route or shows its location.
+In an Image + text, Gallery, File or Track block choose **From library**. Selecting a result reuses the stored key. It does not make another copy. Write a photo description for each use. Older photos may have the generic name `photo.jpg`. New photos use the selected filename with a JPEG extension for search, while only the resized WebP copies are stored. The library uses icons for attachments and tracks. It never draws a route or shows its location.
+
+## Trip covers
+
+Open **Details** on an existing trip. Under **Cover image**, choose an image from the draft, search the library or upload one. The editor copies the first description from the trip. Check it describes what readers will see in the 3:2 crop and use **Keep in view** to adjust the framing. **Remove** keeps the image in the library. **Undo** returns to the published cover.
+
+Save the draft, review the thumbnails, then publish. Covers appear above the text on trip cards and in shared link previews. The story itself stays unchanged. Cards without a cover remain text-only and shared links fall back to the default preview in Settings. Other sites may crop or cache the preview independently.
+
+Live and draft covers prevent deletion. Earlier versions retain their own choices, including an explicit removal. Restoring a version saved before covers were introduced keeps the current draft cover. As with other uploads, anyone who already has a processed image URL can open it.
 
 ## Removing an upload
 
