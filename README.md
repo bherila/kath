@@ -221,6 +221,10 @@ picture afresh, which leaves out its metadata, including where it was taken.
 - A browser can upload only the photo types it can open. iPhone HEIC photos may need
   saving as JPEG first on a computer.
 
+For galleries with two or three photos across, **Thumbnail fit** controls the square
+tiles. **Cover** fills each tile by cropping the edges (the default). **Contain** shows
+the whole photo with space around it as needed. Stacked photos keep their own shape.
+
 **Attachments** can be PDF, Word, Excel, CSV or text files up to 20 MB. They are always
 served as downloads. Photos and ZIP files are refused as attachments, because they would
 keep any location data. Attachments are not altered, so check a document for private details.
