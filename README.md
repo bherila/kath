@@ -206,6 +206,21 @@ page's nonce, so the editor has the same security policy as every other page. Pu
 yet at 1.0, so its version is pinned. After upgrading it, drag a few blocks and check the
 browser console for policy errors.
 
+## Shared display presets
+
+Select a Gallery or GPX track in the editor. Open **Display presets**, enter a
+name, and choose **Save current settings**. Editors on this site can open the
+panel on any device while online, choose a preset and click **Apply**. The
+choices are copied into the selected block. Publishing still takes a separate step.
+
+- A gallery preset remembers the layout, thumbnail shape and fit.
+- A track preset remembers the map height, chart visibility, layout, units and
+  which statistics to show. Start and end visibility and downloads stay as set
+  on each track.
+- Presets never copy files, captions, image descriptions or focal points. Deleting
+  a preset removes it for all editors on this site. Existing blocks keep their
+  settings. Each site can save up to 40 names per block type.
+
 ## Photos and attachments
 
 **Trip covers.** Use **Cover image** on a saved trip to choose an optional

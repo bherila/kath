@@ -39,6 +39,7 @@
   },
   "Gallery": {
     "label": "Gallery",
+    "preset": ["layout", "fit", "ratio"],
     "fields": {
       "layout": {
         "type": "select",
@@ -83,6 +84,7 @@
   },
   "Track": {
     "label": "GPX track",
+    "preset": ["height", "profile", "layout", "distanceUnit", "elevationUnit", "showDistance", "showGain", "showHigh"],
     "fields": {
       "track": { "type": "track", "label": "Track" },
       "ends": {
