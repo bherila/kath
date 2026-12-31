@@ -59,6 +59,7 @@ final class SiteSettings
         return self::previewKey() === $key;
     }
 
+    /** Keeps the saved value of anything that isn't given. */
     public static function save(array $data): void
     {
         DB::transaction(function () use ($data): void {
@@ -67,27 +68,33 @@ final class SiteSettings
                 throw ValidationException::withMessages(['revision' => 'Settings changed in another tab. Reload this page before saving.']);
             }
 
-            $key = $data['preview_key'] ?? null;
-            $photo = $key ? Upload::query()->where('key', $key)->where('kind', 'photo')->lockForUpdate()->first() : null;
-            if ($key && ! $photo?->widths) {
-                throw ValidationException::withMessages(['preview_key' => 'Choose an available photo from the media library.']);
+            $saved = self::remember($row);
+            if (array_key_exists('preview_key', $data)) {
+                $key = $data['preview_key'];
+                $photo = $key ? Upload::query()->where('key', $key)->where('kind', 'photo')->lockForUpdate()->first() : null;
+                if ($key && ! $photo?->widths) {
+                    throw ValidationException::withMessages(['preview_key' => 'Choose an available photo from the media library.']);
+                }
+                $data['preview_width'] = $photo ? max($photo->widths) : null;
+                DeliveryCopy::schedule([$row->preview_key, $key]);
             }
-
-            DeliveryCopy::schedule([$row->preview_key, $key]);
-            $categories = array_column($data['categories'], 'label', 'slug');
-            CategoryChanges::check(self::remember($row)['categories'], $categories);
+            $data += $saved;
+            if (array_is_list($data['categories'])) {
+                $data['categories'] = array_column($data['categories'], 'label', 'slug');
+                CategoryChanges::check($saved['categories'], $data['categories']);
+            }
             $settings = [
-                'name' => $data['name'], 'tagline' => $data['tagline'], 'description' => $data['description'] ?? null,
-                'palette' => $data['palette'] ?? self::remember($row)['palette'],
+                'name' => $data['name'], 'tagline' => $data['tagline'], 'description' => $data['description'],
+                'palette' => $data['palette'],
                 'accent_light' => $data['accent_light'], 'accent_dark' => $data['accent_dark'],
-                'social' => $data['social'] ?? [], 'categories' => $categories,
-                'preview_width' => $photo ? max($photo->widths) : null,
-                'title_format' => $data['title_format'] ?? self::remember($row)['title_format'],
-                'tags' => array_key_exists('meta_tags', $data) ? MetaTags::parse($data['meta_tags']) : self::remember($row)['tags'],
+                'social' => $data['social'] ?? [], 'categories' => $data['categories'],
+                'preview_width' => $data['preview_width'],
+                'title_format' => $data['title_format'],
+                'tags' => array_key_exists('meta_tags', $data) ? MetaTags::parse($data['meta_tags']) : $saved['tags'],
             ];
             DB::table('site_settings')->where('site_id', Site::currentId())->update([
                 'settings' => json_encode($settings, JSON_THROW_ON_ERROR),
-                'preview_key' => $key, 'revision' => $row->revision + 1,
+                'preview_key' => $data['preview_key'], 'revision' => $row->revision + 1,
             ]);
         }, 3);
         request()->attributes->remove(self::class.':'.Site::currentId());

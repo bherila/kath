@@ -93,7 +93,7 @@ final class MediaUsage
             }
         }
         if ($preview = SiteSettings::previewKey()) {
-            $index->record([$preview], $only, 'settings', 'Settings', 'Default preview image', 'admin.settings.index', []);
+            $index->record([$preview], $only, 'settings', 'Settings', 'Default preview image', 'admin.settings.show', ['sharing']);
         }
 
         foreach (Post::select('id', 'title', 'slug', 'published_at', 'draft', 'draft_html', 'html', 'draft_details', 'cover')->lazyById(12) as $post) {

@@ -63,6 +63,7 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'can:edit-site'])->g
     });
     Route::get('/settings', [SettingsController::class, 'index'])->name('settings.index');
     Route::put('/settings', [SettingsController::class, 'update'])->name('settings.update');
+    Route::get('/settings/{page}', [SettingsController::class, 'index'])->whereIn('page', array_keys(SettingsController::PAGES))->name('settings.show');
     Route::get('/analytics', AnalyticsController::class)->name('analytics.index');
     Route::get('/analytics/{post}', AnalyticsController::class)->name('analytics.show');
     Route::get('/menus', [MenuController::class, 'index'])->name('menus.index');

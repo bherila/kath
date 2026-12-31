@@ -1,3 +1,5 @@
+import { installNavigation } from 'bwh-ui/nav-menu';
+
 import { clearCopies, copies, enabled, preference, sync } from './drafts';
 import { install } from './install';
 
@@ -71,6 +73,8 @@ async function start(account: string): Promise<void> {
   if (enabled(account) && controls && navigator.onLine) void install(true).catch(() => report('Could not update the offline editor.'));
   await refresh();
 }
+
+installNavigation();
 
 if (owner && navigator.locks && 'indexedDB' in window && 'serviceWorker' in navigator) {
   void start(owner).catch(() => report('Offline storage unavailable.'));

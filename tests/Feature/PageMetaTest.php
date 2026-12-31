@@ -253,7 +253,7 @@ final class PageMetaTest extends TestCase
         $this->assertSame('Field {page} notes | Contact', $head['<title>']);
         $this->assertSame('example-code', $head['google-site-verification']);
         $this->assertSame('Field {page} notes', $this->meta('/')['<title>']);
-        $this->get('/admin/settings')->assertSee('google-site-verification = example-code')->assertDontSee('<meta name="google-site-verification"', false);
+        $this->get('/admin/settings/sharing')->assertSee('google-site-verification = example-code')->assertDontSee('<meta name="google-site-verification"', false);
 
         // A form without these fields leaves them alone.
         $this->put('/admin/settings', array_diff_key(['revision' => 1] + $settings, ['title_format' => 1, 'meta_tags' => 1]))->assertSessionHasNoErrors();

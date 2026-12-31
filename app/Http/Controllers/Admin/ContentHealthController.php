@@ -14,12 +14,7 @@ class ContentHealthController extends Controller
 {
     public function index(ContentHealth $health): View
     {
-        $issues = $health->report();
-        $ignored = array_fill_keys(DB::table('ignored_health_issues')->where('site_id', Site::currentId())->pluck('fingerprint')->all(), true);
-
-        return view('admin.health', [
-            'open' => array_diff_key($issues, $ignored),
-            'ignored' => array_intersect_key($issues, $ignored),
+        return view('admin.health', $health->review() + [
             'lastCheck' => Cache::get('site.'.Site::currentId().'.health.last-check') ?? DB::table('external_link_checks')->where('site_id', Site::currentId())->max('checked_at'),
         ]);
     }

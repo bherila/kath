@@ -152,6 +152,6 @@ class TagsTest extends TestCase
 
         $this->get(route('admin.posts.editor', $post))->assertOk()->assertSee('"id":"happened_on","label":"Trip date","group":"This trip","value":"Nov 7, 2026"', false);
         $this->get(route('admin.posts.edit', $post))->assertOk()->assertSee('data-tag-set="summary"', false)->assertSee('data-tag-set="details"', false);
-        $this->get(route('admin.settings.index'))->assertOk()->assertSee('data-tags="titles"', false)->assertSee('data-tags="site"', false);
+        $this->get(route('admin.settings.show', 'sharing'))->assertOk()->assertSee('data-tags="titles"', false)->assertSee('data-tags="site"', false);
     }
 }

@@ -73,6 +73,11 @@
     @apply sr-only focus:not-sr-only focus:absolute focus:m-2 focus:rounded focus:bg-card focus:px-3 focus:py-2;
   }
 
+  .admin-shell {
+    --ui-sidebar-width: 14.5rem;
+    --ui-shell-above: 3.4rem;
+  }
+
   .nav-link {
     @apply rounded px-2 py-2 text-muted-foreground hover:text-foreground;
   }
@@ -688,18 +693,6 @@
 
   .editor-help {
     @apply p-4 text-muted-foreground;
-  }
-
-  .editor-actions {
-    @apply flex flex-wrap items-center justify-end gap-2 text-sm;
-  }
-
-  .editor-status {
-    @apply px-2 text-muted-foreground;
-  }
-
-  .editor-problem {
-    @apply max-w-md px-2 text-destructive;
   }
 }
 
