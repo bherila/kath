@@ -21,11 +21,21 @@ const PHASE_TEXT: Record<SaveState['phase'], string> = {
 };
 
 // The widest matches the site's widest layout, so the page is shown larger.
+const PHONE_WIDTH = 390;
 export const VIEWPORTS = [
-  { width: 390, height: 'auto', label: 'Phone width', icon: <Draw path="M8 2h8q2 0 2 2v16q0 2-2 2H8q-2 0-2-2V4q0-2 2-2zM12 18h.01" /> },
+  { width: PHONE_WIDTH, height: 'auto', label: 'Phone width', icon: <Draw path="M8 2h8q2 0 2 2v16q0 2-2 2H8q-2 0-2-2V4q0-2 2-2zM12 18h.01" /> },
   { width: 768, height: 'auto', label: 'Tablet width', icon: <Draw path="M6 2h12q2 0 2 2v16q0 2-2 2H6q-2 0-2-2V4q0-2 2-2zM12 18h.01" /> },
   { width: 1056, height: 'auto', label: 'Computer width', icon: <Draw path="M4 3h16q2 0 2 2v10q0 2-2 2H4q-2 0-2-2V5q0-2 2-2zM8 21h8M12 17v4" /> },
 ] satisfies Viewports;
+
+// Puck switches from the bottom panel to sidebars at this width.
+export const SIDEBAR_WIDTH = 638;
+
+export function previewWidth(screen: number): number {
+  if (screen < SIDEBAR_WIDTH) return PHONE_WIDTH;
+  const distance = (width: number) => Math.abs(screen - width);
+  return VIEWPORTS.reduce((best, next) => (distance(next.width) < distance(best.width) ? next : best)).width;
+}
 
 const usePuck = createUsePuck();
 
@@ -168,6 +178,26 @@ function useOnline(): boolean {
 /** Undo, redo and page widths. */
 function PageTools() {
   const dispatch = usePuck((puck) => puck.dispatch);
+  // Keep explicit width choices until the controls disappear or reappear.
+  useEffect(() => {
+    const layout = window.matchMedia(`(min-width: ${SIDEBAR_WIDTH}px)`);
+    function resize() {
+      const width = previewWidth(window.innerWidth);
+      dispatch({
+        type: 'setUi',
+        recordHistory: false,
+        ui: (ui) => ({
+          viewports: { ...ui.viewports, current: { width, height: 'auto' } },
+          // The Settings tab exists only on phones. Restore the desktop panels on rotation.
+          ...(layout.matches && ui.plugin.current === 'fields'
+            ? { plugin: { current: 'blocks' }, leftSideBarVisible: false, rightSideBarVisible: ui.leftSideBarVisible }
+            : {}),
+        }),
+      });
+    }
+    layout.addEventListener('change', resize);
+    return () => layout.removeEventListener('change', resize);
+  }, [dispatch]);
   const back = usePuck((puck) => puck.history.back);
   const forward = usePuck((puck) => puck.history.forward);
   const hasPast = usePuck((puck) => puck.history.hasPast);

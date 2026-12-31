@@ -5,7 +5,7 @@ import { push, saveLocal } from '../offline/drafts';
 import { BlockPresets } from './BlockPresets';
 import { config } from './blocks';
 import { DraftSaver } from './DraftSaver';
-import { DraftAlert, EditorBar, VIEWPORTS } from './EditorBar';
+import { DraftAlert, EditorBar, previewWidth, VIEWPORTS } from './EditorBar';
 import { type PageTarget, Targets } from './PageLinks';
 import { type LayoutSettings, SharedContext } from './SharedPart';
 import { signStyles } from './signStyles';
@@ -38,12 +38,11 @@ export interface EditorSettings {
   layout: LayoutSettings;
 }
 
-const LABELS = { 'plugin-blocks': 'Toolbox' };
+const LABELS = { 'plugin-blocks': 'Toolbox', 'plugin-fields': 'Settings' };
 
 /** Puck's own row of page widths is hidden, because the bar has them. */
 function startingView(): Partial<UiState> {
-  const distance = (width: number) => Math.abs(window.innerWidth - width);
-  const { width } = VIEWPORTS.reduce((best, next) => (distance(next.width) < distance(best.width) ? next : best));
+  const width = previewWidth(window.innerWidth);
   return { viewports: { current: { width, height: 'auto' }, controlsVisible: false, options: [] } };
 }
 
