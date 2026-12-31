@@ -262,6 +262,11 @@ first. Narrow blocks stack automatically. If the chart is hidden or the file has
 elevations, the map uses the full width. Readers can select **Expand map** to fill
 the screen with the map and its linked elevation chart.
 
+Choose miles or kilometers for distance and feet or meters for elevations on each
+track. The chart and its readout use those units too. You can hide any of the
+three figures below the map independently. Hiding a figure changes its display
+only. It does not remove data from the route or download.
+
 **The start and end are hidden by default**, so a run from home does not reveal an address.
 Everything near them is left out, even where the track passes there again. The hidden area
 is centered on a grid square rather than on the start itself, so several runs from one

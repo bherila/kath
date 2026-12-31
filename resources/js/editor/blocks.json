@@ -120,6 +120,46 @@
           { "value": "wide-right", "label": "Map ⅓ · Chart ⅔" }
         ]
       },
+      "distanceUnit": {
+        "type": "select",
+        "label": "Distance unit",
+        "options": [
+          { "value": "mi", "label": "Miles" },
+          { "value": "km", "label": "Kilometers" }
+        ]
+      },
+      "elevationUnit": {
+        "type": "select",
+        "label": "Elevation unit",
+        "options": [
+          { "value": "ft", "label": "Feet" },
+          { "value": "m", "label": "Meters" }
+        ]
+      },
+      "showDistance": {
+        "type": "select",
+        "label": "Distance below map",
+        "options": [
+          { "value": "shown", "label": "Show" },
+          { "value": "hidden", "label": "Hide" }
+        ]
+      },
+      "showGain": {
+        "type": "select",
+        "label": "Elevation gain below map",
+        "options": [
+          { "value": "shown", "label": "Show" },
+          { "value": "hidden", "label": "Hide" }
+        ]
+      },
+      "showHigh": {
+        "type": "select",
+        "label": "Highest point below map",
+        "options": [
+          { "value": "shown", "label": "Show" },
+          { "value": "hidden", "label": "Hide" }
+        ]
+      },
       "download": {
         "type": "radio",
         "label": "Let readers download the track",

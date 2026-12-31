@@ -3,7 +3,7 @@ import { type ReactNode, useEffect, useRef } from 'react';
 import ReactMarkdown, { defaultUrlTransform } from 'react-markdown';
 
 import { showTrack } from '../track/showTrack';
-import { formatFeet, formatMiles } from '../track/track';
+import { trackUnits } from '../track/track';
 import { CollectionList } from './CollectionList';
 import { type BlockType, buildFields, defaultProps, definitions } from './fields';
 import { escapeLabel } from './PageLinks';
@@ -11,7 +11,7 @@ import { SharedPart } from './SharedPart';
 import { useTags } from './TagInput';
 import { tripRenderers } from './TripLists';
 import type { GalleryItem } from './UploadFields';
-import { type Attachment, formatSize, type Photo as PhotoValue, type Track as TrackValue, type TrackVersion } from './uploads';
+import { type Attachment, formatSize, type Photo as PhotoValue, type Track as TrackValue } from './uploads';
 
 /*
  * One React component per block type. The fields an editor can change are in
@@ -171,10 +171,16 @@ interface TrackProps extends EditingProps {
   height: string;
   profile: string;
   layout?: string;
+  distanceUnit?: 'mi' | 'km';
+  elevationUnit?: 'ft' | 'm';
+  showDistance?: string;
+  showGain?: string;
+  showHigh?: string;
   download: string;
 }
 
-function Track({ track, ends, height, profile, layout = 'stacked', download, puck }: TrackProps) {
+function Track(props: TrackProps) {
+  const { track, ends, height, profile, layout = 'stacked', distanceUnit, elevationUnit, download, puck } = props;
   if (!track) {
     return <EmptyHint puck={puck}>No track yet. Select this to choose a GPX file.</EmptyHint>;
   }
@@ -183,51 +189,33 @@ function Track({ track, ends, height, profile, layout = 'stacked', download, puc
     return <EmptyHint puck={puck}>This track never gets far from its start and end, so hiding them leaves nothing to show.</EmptyHint>;
   }
 
+  const { key, distance, gain, high } = version;
+  const units = trackUnits(distanceUnit, elevationUnit);
+  const hasProfile = profile === 'shown' && gain !== null;
+  const facts = [
+    props.showDistance !== 'hidden' && <Fact key="distance" label="Distance" value={units.formatDistance(distance)} />,
+    props.showGain !== 'hidden' && gain !== null && <Fact key="gain" label="Elevation gain" value={units.formatElevation(gain)} />,
+    props.showHigh !== 'hidden' && high !== null && <Fact key="high" label="Highest point" value={units.formatElevation(high)} />,
+  ].filter(Boolean);
+
   const view = (
-    <TrackView
-      version={version}
-      isWhole={ends === 'shown'}
-      height={height}
-      layout={layout}
-      hasProfile={profile === 'shown' && version.gain !== null}
-      hasDownload={download === 'yes'}
-    />
-  );
-  return puck.isEditing ? <TrackPreview key={[version.key, height, profile].join()}>{view}</TrackPreview> : view;
-}
-
-interface TrackViewProps {
-  version: TrackVersion;
-  isWhole: boolean;
-  height: string;
-  layout: string;
-  hasProfile: boolean;
-  hasDownload: boolean;
-}
-
-/** resources/js/track draws the map and the elevations into this. */
-function TrackView({ version: { key, distance, gain, high }, isWhole, height, layout, hasProfile, hasDownload }: TrackViewProps) {
-  return (
     <div className="block-track" data-track={key}>
       <div className={`track-visuals is-${hasProfile ? layout : 'stacked'}`}>
         <div className={`track-map is-${height}`}>
           <p className="track-note">The map needs JavaScript.</p>
         </div>
-        {hasProfile && <div className="track-profile" />}
+        {hasProfile && <div className={`track-profile distance-${units.distanceUnit} elevation-${units.elevationUnit}`} />}
       </div>
-      <dl className="track-facts">
-        <Fact label="Distance" value={formatMiles(distance)} />
-        {gain !== null && <Fact label="Elevation gain" value={formatFeet(gain)} />}
-        {high !== null && <Fact label="Highest point" value={formatFeet(high)} />}
-      </dl>
-      {!isWhole && <p className="track-hint">The start and end are left out, and not counted here.</p>}
-      {hasDownload && (
+      {facts.length > 0 && <dl className="track-facts">{facts}</dl>}
+      {ends !== 'shown' && <p className="track-hint">The start and end are left out, and not counted here.</p>}
+      {download === 'yes' && (
         <p className="track-download">
           <a href={`/tracks/${key}.gpx`}>Download this track</a> <span>(GPX)</span>
         </p>
       )}
     </div>
   );
+  return puck.isEditing ? <TrackPreview key={[key, height, profile, distanceUnit, elevationUnit].join()}>{view}</TrackPreview> : view;
 }
 
 interface TrackPreviewProps {
