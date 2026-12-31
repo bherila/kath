@@ -5,7 +5,7 @@ export type SaveResult =
   | { kind: 'failed'; message: string }; // Worth trying again.
 
 export interface SaveState {
-  phase: 'saved' | 'local' | 'unsaved' | 'saving' | 'conflict' | 'refused' | 'failed';
+  phase: 'saved' | 'local' | 'unsaved' | 'saving' | 'conflict' | 'refused' | 'failed' | 'storage-error';
   message: string;
 }
 
@@ -92,11 +92,11 @@ export class DraftSaver<T> {
         () => {
           if (this.durable === current) this.stored = true;
           if (this.conflict && this.durable === current) this.update('conflict');
-          else if (dirty && this.durable === current && this.state.phase === 'unsaved') this.update('local');
+          else if (dirty && this.durable === current && (this.state.phase === 'unsaved' || this.state.phase === 'storage-error')) this.update('local');
           return true;
         },
         () => {
-          if (this.durable === current) this.update('failed', 'Could not save on this device. Keep this tab open and check storage.');
+          if (this.durable === current) this.update('storage-error', 'Could not save on this device. Keep this tab open and check storage.');
           return false;
         },
       );

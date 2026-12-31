@@ -185,12 +185,26 @@
   white-space: nowrap;
 }
 
+.editor-shell {
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+}
+
+.editor-workspace {
+  flex: 1;
+  min-height: 0;
+}
+
 .editor-problem {
+  max-height: 35dvh;
+  overflow: auto;
+  background: var(--card);
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 0.5rem 1rem;
-  border-top: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
   padding: 0.5rem 0.875rem;
   color: var(--destructive);
 }

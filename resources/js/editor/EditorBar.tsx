@@ -17,6 +17,7 @@ const PHASE_TEXT: Record<SaveState['phase'], string> = {
   conflict: 'Conflicting changes · Review required',
   refused: '',
   failed: '',
+  'storage-error': '',
 };
 
 // The widest matches the site's widest layout, so the page is shown larger.
@@ -33,19 +34,20 @@ interface EditorBarProps {
   settings: EditorSettings;
 }
 
-export function EditorBar({ saver, settings }: EditorBarProps) {
+function useSaveStatus(saver: DraftSaver<Content>) {
   const { phase, message } = useSyncExternalStore(saver.subscribe, saver.getState);
-  const uploading = useIsUploading();
   const online = useOnline();
+  const problem = phase === 'storage-error' || phase === 'refused' || phase === 'conflict' || (phase === 'failed' && online);
+  const local = phase === 'local' || phase === 'failed';
+  const status = !online && local ? 'Offline · Saved here' : !online && phase === 'saved' ? 'Offline' : PHASE_TEXT[phase];
+  return { phase, message, online, problem, status };
+}
+
+// Puck collapses its entire header when a mobile panel is open.
+export function DraftAlert({ saver, settings }: EditorBarProps) {
+  const { phase, message, online, problem } = useSaveStatus(saver);
   const dialog = useRef<HTMLDialogElement>(null);
   const [latest, setLatest] = useState<EditorSettings>();
-  const [edited, setEdited] = useState(settings.changed ?? false);
-  if (!edited && phase !== 'saved') setEdited(true);
-
-  const offline = !online && (phase === 'saved' || phase === 'local' || phase === 'failed');
-  const problem = !offline && (phase === 'conflict' || phase === 'refused' || phase === 'failed');
-  const busy = uploading || phase === 'conflict';
-  const status = uploading ? 'Uploading…' : offline ? 'Offline · Saved here' : PHASE_TEXT[phase];
 
   async function compare() {
     try {
@@ -57,6 +59,32 @@ export function EditorBar({ saver, settings }: EditorBarProps) {
       alert('Unable to load this draft. Check your connection and sign-in. Your local copy is kept.');
     }
   }
+
+  return (
+    <>
+      {problem && (
+        <div className="editor-problem" role="alert">
+          <p>{message || PHASE_TEXT[phase]}</p>
+          {phase === 'conflict' && (
+            <button type="button" className="button" disabled={!online} onClick={() => void compare()}>
+              Compare drafts
+            </button>
+          )}
+        </div>
+      )}
+      <CompareDrafts dialog={dialog} latest={latest} saver={saver} onClose={() => setLatest(undefined)} />
+    </>
+  );
+}
+
+export function EditorBar({ saver, settings }: EditorBarProps) {
+  const { phase, online, problem, status: saveStatus } = useSaveStatus(saver);
+  const uploading = useIsUploading();
+  const [edited, setEdited] = useState(settings.changed ?? false);
+  if (!edited && phase !== 'saved') setEdited(true);
+
+  const busy = uploading || phase === 'conflict';
+  const status = uploading ? 'Uploading…' : saveStatus;
 
   async function preview() {
     // Opened before waiting, or the browser would block it as a pop-up.
@@ -119,17 +147,6 @@ export function EditorBar({ saver, settings }: EditorBarProps) {
           </MoreMenu>
         </div>
       </div>
-      {problem && (
-        <div className="editor-problem" role="alert">
-          <p>{message || PHASE_TEXT[phase]}</p>
-          {phase === 'conflict' && (
-            <button type="button" className="button" disabled={!online} onClick={() => void compare()}>
-              Compare drafts
-            </button>
-          )}
-        </div>
-      )}
-      <CompareDrafts dialog={dialog} latest={latest} saver={saver} onClose={() => setLatest(undefined)} />
     </header>
   );
 }

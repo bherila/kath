@@ -118,6 +118,8 @@ test('a failed device write never claims a local save or sends uncommitted chang
   saver.change('text');
   await expect(saver.flush()).resolves.toBe(false);
   expect(send).not.toHaveBeenCalled();
+  expect(saver.getState().phase).toBe('storage-error');
+  expect(saver.safeToLeave()).toBe(false);
   expect(saver.getState().message).toContain('device');
 });
 

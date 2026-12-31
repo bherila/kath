@@ -5,7 +5,7 @@ import { push, saveLocal } from '../offline/drafts';
 import { BlockPresets } from './BlockPresets';
 import { config } from './blocks';
 import { DraftSaver } from './DraftSaver';
-import { EditorBar, VIEWPORTS } from './EditorBar';
+import { DraftAlert, EditorBar, VIEWPORTS } from './EditorBar';
 import { type PageTarget, Targets } from './PageLinks';
 import { type LayoutSettings, SharedContext } from './SharedPart';
 import { signStyles } from './signStyles';
@@ -120,7 +120,12 @@ export function Editor({ settings, nonce, recover }: EditorProps) {
       <TripContext.Provider value={settings.tripLists}>
         <SharedContext.Provider value={settings.layout}>
           <TagContext.Provider value={settings.tags}>
-            <Puck config={config} data={data} onChange={onChange} overrides={overrides} viewports={VIEWPORTS} ui={view} dictionary={LABELS} />
+            <div className="editor-shell">
+              <DraftAlert saver={saver} settings={settings} />
+              <div className="editor-workspace">
+                <Puck height="100%" config={config} data={data} onChange={onChange} overrides={overrides} viewports={VIEWPORTS} ui={view} dictionary={LABELS} />
+              </div>
+            </div>
           </TagContext.Provider>
         </SharedContext.Provider>
       </TripContext.Provider>
