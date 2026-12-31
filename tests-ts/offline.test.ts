@@ -16,6 +16,7 @@ test('only reader media and explicitly downloadable tracks enter the saved copy'
     <img src="https://remote.example.test/media/${key}/400.webp">
     <img src="/media/${key}/400.webp" onerror="private handler">
     <div data-track="hidden"><p class="track-map">private map</p></div>
+    <ul hidden><li>private pin</li></ul><details><summary>List of places</summary><ul><li>Elbert</li></ul></details>
     <a href="javascript:alert(1)">Read</a><a href="/tracks/${key}.gpx">Download</a>
     <a href="/info">More</a><p>First day</p></article>`,
     '/story',
@@ -23,6 +24,7 @@ test('only reader media and explicitly downloadable tracks enter the saved copy'
   expect([...data.files]).toEqual([`/media/${key}/400.webp`, `/tracks/${key}.gpx`]);
   const fragment = display({ ...data, path: '/story', saved: 1, files: new Map() }, []);
   expect(fragment.textContent).toContain('First day');
+  expect(fragment.querySelector('details summary + ul')?.textContent).toBe('Elbert');
   expect(JSON.stringify(data.body)).not.toMatch(/private|javascript|remote/);
   expect(fragment.querySelector('a[href]')?.getAttribute('href')).toBe(location.origin + '/info');
 });

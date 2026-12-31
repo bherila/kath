@@ -98,6 +98,13 @@
                     @endif
                 </div>
                 @break
+            @case('location')
+                <input class="field min-h-11" aria-label="{{ $field['label'] }}" name="{{ $name }}" maxlength="100" inputmode="text" placeholder="39.1178, -106.4454" value="{{ $scalar }}">
+                <p class="field-hint mt-1">Latitude, longitude. In most map apps, right-click or hold the place to copy them. Readers see exactly this place.</p>
+                @break
+            @case('track')
+                @include('admin.collections.track', ['assets' => $choices['uploads']->get('track', collect())])
+                @break
             @case('file')
                 @php
                     $assets = $choices['uploads']->get('file', collect());

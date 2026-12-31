@@ -23,9 +23,7 @@
 @endif
 
 @if (str_contains($rendered, 'data-track='))
-    @push('scripts')
-        @vite('resources/js/track/main.ts')
-    @endpush
+    @include('collections.map-script')
 @endif
 
 @section('content')

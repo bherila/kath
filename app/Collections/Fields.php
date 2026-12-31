@@ -15,6 +15,7 @@ final class Fields
         'datetime' => 'Date and time', 'choice' => 'Choice', 'multi_choice' => 'Multiple choice',
         'boolean' => 'Yes or no', 'image' => 'Image', 'gallery' => 'Image gallery', 'file' => 'File attachment',
         'link' => 'Link', 'post' => 'Page or post', 'reference' => 'Another collection',
+        'location' => 'Map location', 'track' => 'GPX track',
     ];
 
     public const SCALARS = ['text', 'long_text', 'number', 'date', 'datetime', 'choice', 'boolean'];

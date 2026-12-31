@@ -24,6 +24,13 @@ collection** and choose its destination. Select **Allow several** for a list.
   first, fill it on every published item, then require it.
 - In an image field, search the library by filename or upload a new image. Write
   a description for each use. **Remove** keeps the image in the library.
+- A **Map location** field takes latitude and longitude, such as
+  `39.1178, -106.4454`. Most map apps can copy them. Readers see exactly that
+  place, so don't use one for a home.
+- A **GPX track** field takes a track from the library or a new upload. As in
+  the editor, the start and end are hidden unless you choose to show them, and
+  publishing makes only the chosen version public. Exports hold the upload's
+  key, not the file.
 - The **Items** tab lets you search by name and filter by status. Existing
   items use the current *published* fields. Save an incomplete item with a
   name as a draft. Review both versions and publish when ready. Required
@@ -57,9 +64,30 @@ collection** and choose its destination. Select **Allow several** for a list.
 4. Save the draft and select a published sample. The preview shows the
    sample and up to four matching cards. Links use current live destinations.
    Check **Publishing impact** and publish the saved layout.
-5. Insert a collection list in the visual page editor. Choose the collection,
-   preview it and publish the page. All lists for this collection share its
-   card layout and filter. New publications appear automatically.
+5. Add one of the blocks below in the visual page editor. Choose the collection,
+   preview it and publish the page. All blocks for this collection share its
+   card fields and filter. New publications appear automatically.
+
+An item page draws a map for a location or track field. Cards and tables show
+them as text.
+
+### Lists, maps and progress
+
+- **List** shows cards, or a compact table that can be grouped by a choice or
+  text field. It has as many items as **Layout & cards** allows. If trips can
+  choose the collection's items, the table also has the dates of those trips.
+- **Map**, set to **Places from a collection**, has a pin for each item with a
+  location. A filled pin has a published trip. Opening a pin shows the item's
+  card fields and its trips. The same places are in a list under the map.
+- **Progress** counts how many items have a published trip, such as "12 of 58
+  climbed". It can also count each group, such as a range. The collection must
+  be one that trips link to.
+
+Maps and progress cover every item that passes the filter, up to 1,000. All
+three change by themselves when a trip is published or taken offline. Trips
+from before collections count by the name of their peak, unless two peaks share
+that name. Choices keep the order they have in the field, and items without a
+value come last, under **Other**.
 
 ### Titles and meta tags from fields
 

@@ -209,13 +209,13 @@ browser console for policy errors.
 
 ## Shared display presets
 
-Select a Gallery or GPX track in the editor. Open **Display presets**, enter a
+Select a Gallery or Map in the editor. Open **Display presets**, enter a
 name, and choose **Save current settings**. Editors on this site can open the
 panel on any device while online, choose a preset and click **Apply**. The
 choices are copied into the selected block. Publishing still takes a separate step.
 
 - A gallery preset remembers the layout, thumbnail shape and fit.
-- A track preset remembers the map height, chart visibility, layout, units and
+- A map preset remembers the map height, chart visibility, layout, units and
   which statistics to show. Start and end visibility and downloads stay as set
   on each track.
 - Presets never copy files, captions, image descriptions or focal points. Deleting
@@ -271,7 +271,12 @@ a trip that is no longer available, remove or replace it before publishing.
 
 ## GPX tracks
 
-An editor uploads a GPX file, and the post shows it on a map with an elevation chart, the
+The **Map** block shows a GPX track or the places in a collection. For places, see
+[Lists, maps and progress](docs/collections.md#lists-maps-and-progress). In saved
+posts and `blocks.json` the block is still named `Track`, so older posts and versions
+work without a migration.
+
+For a track, an editor uploads a GPX file, and the post shows it on a map with an elevation chart, the
 distance, the elevation gain and the highest point. In **Map and elevation chart**,
 choose stacked (the default), equal columns or a wider map or chart. The map comes
 first. Narrow blocks stack automatically. If the chart is hidden or the file has no

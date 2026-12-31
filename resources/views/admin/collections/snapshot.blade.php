@@ -25,13 +25,13 @@
             <dd class="mt-1">
                 @if ($value === null)
                     <span class="field-hint">Empty</span>
-                @elseif (in_array($field['type'],['image','gallery','file'],true))
+                @elseif (in_array($field['type'],['image','gallery','file','track'],true))
                     @foreach ($field['type']==='gallery' ? $value : [$value] as $entry)
-                        @php($asset = ($choices['uploads'] ?? collect())->get($field['type']==='file'?'file':'photo',collect())->firstWhere('key',$entry['key']))
+                        @php($asset = ($choices['uploads'] ?? collect())->get(in_array($field['type'],['file','track'],true)?$field['type']:'photo',collect())->firstWhere('key',$entry['key']))
                         @if ($asset?->widths)
                             <img class="mb-1 max-h-36 rounded" loading="lazy" src="{{ route('media',[$asset->key,min($asset->widths)]) }}" alt="{{ $entry['alt'] ?? '' }}">
                         @endif
-                        <p>{{ $asset?->name ?? 'Unavailable upload' }} {{ $entry['alt'] ?? '' }}</p>
+                        <p>{{ $asset?->name ?? 'Unavailable upload' }} {{ $entry['alt'] ?? '' }}@isset($entry['ends']) · {{ $entry['ends'] === 'shown' ? 'Whole track' : 'Start and end hidden' }}@endisset</p>
                     @endforeach
                 @elseif ($field['type']==='link')
                     {{ $value['url'] ?? ($choices['posts'][$value['post_id']] ?? 'Unavailable page') }}

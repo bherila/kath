@@ -15,7 +15,7 @@ use Illuminate\Support\Str;
 final class Reader
 {
     /** Only validated field IDs from the published schema can become JSON paths. */
-    public function items(CmsCollection $owner, array $design): Collection
+    public function items(CmsCollection $owner, array $design, ?int $limit = null): Collection
     {
         $fields = array_column($owner->live['fields'], null, 'id');
         $query = $owner->items()->whereNotNull('live')->whereNull('archived_at');
@@ -36,7 +36,7 @@ final class Reader
             $query->where($column($filter), $design['operator'], $value);
         }
 
-        return $query->orderBy($column($design['sort']), $design['direction'])->orderBy('id')->limit((int) $design['limit'])->get();
+        return $query->orderBy($column($design['sort']), $design['direction'])->orderBy('id')->limit($limit ?? (int) $design['limit'])->get();
     }
 
     /** Load all referenced labels and destinations once, including images in repeaters. */
@@ -64,7 +64,7 @@ final class Reader
                     case 'link':if (isset($value['post_id'])) {
                         $postIds[] = $value['post_id'];
                     }break;
-                    case 'file':case 'image':$images[] = $value['key'];
+                    case 'file':case 'image':case 'track':$images[] = $value['key'];
                         break;
                     case 'gallery':array_push($images, ...array_column($value, 'key'));
                         break;
@@ -100,6 +100,16 @@ final class Reader
                     case 'file':
                         if ($file = $uploads->get($value['key'])) {
                             $content[] = ['url' => route('files', $file->key, false), 'text' => $file->name];
+                        }
+                        break;
+                    case 'location':
+                        // Repeated cards say where it is. A map each would be too many.
+                        $content[] = $card ? ['text' => $value] : ['place' => $value];
+                        break;
+                    case 'track':
+                        if ($track = $uploads->get($value['key'])?->shownTrack($value['ends'])) {
+                            $track['facts'] = self::trackFacts($track);
+                            $content[] = $card ? ['text' => implode(' · ', $track['facts'])] : ['track' => $track + ['ends' => $value['ends']]];
                         }
                         break;
                     case 'reference':
@@ -139,9 +149,22 @@ final class Reader
                     $parts[] = ['field' => $id, 'before' => $line['before'] ?? '', 'after' => $line['after'] ?? '', 'content' => $content];
                 }
             }
-            $rows[] = ['title' => $values['title'], 'url' => $destination($item), 'parts' => $parts];
+            $rows[] = ['id' => $item->id, 'title' => $values['title'], 'url' => $destination($item), 'parts' => $parts];
         }
 
         return $rows;
+    }
+
+    /** The same figures and units that a new Map block starts with. */
+    private static function trackFacts(array $track): array
+    {
+        $miles = rtrim(rtrim(number_format($track['distance'] / 1609.344, 1), '0'), '.');
+        $feet = fn (int $meters): string => number_format(round($meters / 0.3048)).' ft';
+
+        return array_filter([
+            'Distance' => $miles.($miles === '1' ? ' mile' : ' miles'),
+            'Elevation gain' => $track['gain'] === null ? null : $feet($track['gain']),
+            'Highest point' => $track['high'] === null ? null : $feet($track['high']),
+        ]);
     }
 }

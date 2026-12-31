@@ -3,7 +3,15 @@ import { createContext, useContext } from 'react';
 
 export interface LayoutSettings {
   template: string;
-  collections?: { id: string; title: string; url: string }[];
+  collections?: {
+    id: string;
+    title: string;
+    url: string;
+    /** Whether trips can choose its items. */
+    counted?: boolean;
+    /** Only the fields that a block can use. */
+    fields?: { id: string; label: string; type: string }[];
+  }[];
   components: { id: string; name: string; summary: string; edit: string }[];
 }
 

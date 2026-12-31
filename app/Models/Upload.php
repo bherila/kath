@@ -113,6 +113,12 @@ class Upload extends Model
         ]);
     }
 
+    /** @return array{key: string, distance: int, gain: int|null, high: int|null}|null Null if hiding the ends leaves nothing */
+    public function shownTrack(string $ends): ?array
+    {
+        return $this->track[$ends === 'shown' ? 'whole' : 'hidden'];
+    }
+
     /** @return array<string, mixed> What a block keeps about this upload */
     public function forBlock(): array
     {
