@@ -40,8 +40,10 @@ class DraftController extends Controller
     {
         $compact = $request->expectsJson() && $request->boolean('offline');
         $previewPath = $post->publicPath();
+        $list = $post->isPage() ? 'admin.pages.index' : 'admin.posts.index';
+        $live = ['liveUrl' => $post->isPublished() ? $previewPath : null, 'changed' => $post->hasUnpublishedChanges()];
         $post = $post->draftCopy();
-        $settings = [
+        $settings = $live + [
             'id' => $post->id,
             'owner' => $request->user()->draftOwner(),
             'editorUrl' => route('admin.posts.editor', $post, false),
@@ -54,6 +56,7 @@ class DraftController extends Controller
             'tripLists' => $compact ? ['related' => $post->categories ?? [], 'categories' => [], 'trips' => []] : TripLists::editor($post),
             'tags' => Tags::post($post),
             'targets' => $compact ? [] : PageLinks::choices(),
+            'indexUrl' => route($list, absolute: false),
             'reviewUrl' => route('admin.posts.review', $post, false),
             'detailsUrl' => route('admin.posts.edit', $post, false),
             'uploads' => [

@@ -1,8 +1,9 @@
 # Site settings
 
-Open **Settings** in the editing menu. **Save settings** applies the whole form to the public site immediately. **Discard changes** reloads the current settings. If someone saved in another tab, reload and compare your edits before trying again. Editor access stays in the server configuration.
+The editing menu has a page for each group of settings: **General**, **Colors**, **Categories**, **Social links** and **Search and sharing**. **Save** applies that page to the public site immediately and leaves the others alone. **Discard changes** reloads the current settings. If someone saved in another tab, reload and compare your edits before trying again. Editor access stays in the server configuration.
 
-- **Site identity** sets the site name and the tagline on the default homepage. A custom homepage keeps its own content. Choose an accent for each theme. Links and buttons need at least 4.5 to 1 contrast against the site's surfaces. If a color fails, the form suggests a working alternative.
+- **General** sets the site name and the tagline on the default homepage. A custom homepage keeps its own content.
+- **Colors** sets a palette, or your own accent for each theme. Links and buttons need at least 4.5 to 1 contrast against the site's surfaces. If a color fails, the form suggests a working alternative.
 - **Categories** controls labels and order. Use the arrows to reorder. Renaming a label leaves its address and assigned posts intact. A new address is a single word or hyphenated phrase in lowercase, without the leading slash. Include at least one letter. Existing pages, previous addresses, pending page addresses and built-in routes take priority. Keep at least one category for new posts.
 - To remove a category, remove any links from menus, change assigned posts and replace links or category lists in drafts and published content. Publish those changes before removing the category. Earlier versions remain available. If you restore one that used a removed category, update the draft before publishing.
 - **Social links** appear in the public footer. Enter a readable label and an HTTPS URL for each public profile.
@@ -17,7 +18,7 @@ The first of these with a value is used:
 1. The page's or trip's own setting.
 2. The [collection's pattern](collections.md#titles-and-meta-tags-from-fields), for trips and item pages.
 3. The title, summary or first image of the page.
-4. The defaults in Settings.
+4. The defaults in **Search and sharing**.
 
 Write other meta tags one per line as `name = content`, or paste a complete `<meta>` tag from another service. A page's tag replaces a site-wide tag with the same name. Tags that the site sets itself, such as `description` and `og:title`, are refused. Hidden pages get `noindex` and are left out of the sitemap, but anyone with the link can still open them.
 

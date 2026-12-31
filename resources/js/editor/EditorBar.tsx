@@ -1,0 +1,313 @@
+import { type Content, createUsePuck, Render, type Viewports } from '@puckeditor/core';
+import { Icon } from 'bwh-ui';
+import { installNavMenu } from 'bwh-ui/nav-menu';
+import { type ReactNode, type RefObject, useEffect, useRef, useState, useSyncExternalStore } from 'react';
+
+import { enabled, getJson } from '../offline/drafts';
+import { config } from './blocks';
+import type { DraftSaver, SaveState } from './DraftSaver';
+import type { EditorSettings } from './Editor';
+import { useIsUploading } from './uploadProgress';
+
+const PHASE_TEXT: Record<SaveState['phase'], string> = {
+  saved: 'Saved',
+  local: 'Saved on this device',
+  unsaved: 'Saving…',
+  saving: 'Saving…',
+  conflict: 'Conflicting changes · Review required',
+  refused: '',
+  failed: '',
+};
+
+// The widest matches the site's widest layout, so the page is shown larger.
+export const VIEWPORTS = [
+  { width: 390, height: 'auto', label: 'Phone width', icon: <Draw path="M8 2h8q2 0 2 2v16q0 2-2 2H8q-2 0-2-2V4q0-2 2-2zM12 18h.01" /> },
+  { width: 768, height: 'auto', label: 'Tablet width', icon: <Draw path="M6 2h12q2 0 2 2v16q0 2-2 2H6q-2 0-2-2V4q0-2 2-2zM12 18h.01" /> },
+  { width: 1056, height: 'auto', label: 'Computer width', icon: <Draw path="M4 3h16q2 0 2 2v10q0 2-2 2H4q-2 0-2-2V5q0-2 2-2zM8 21h8M12 17v4" /> },
+] satisfies Viewports;
+
+const usePuck = createUsePuck();
+
+interface EditorBarProps {
+  saver: DraftSaver<Content>;
+  settings: EditorSettings;
+}
+
+export function EditorBar({ saver, settings }: EditorBarProps) {
+  const { phase, message } = useSyncExternalStore(saver.subscribe, saver.getState);
+  const uploading = useIsUploading();
+  const online = useOnline();
+  const dialog = useRef<HTMLDialogElement>(null);
+  const [latest, setLatest] = useState<EditorSettings>();
+  const [edited, setEdited] = useState(settings.changed ?? false);
+  if (!edited && phase !== 'saved') setEdited(true);
+
+  const offline = !online && (phase === 'saved' || phase === 'local' || phase === 'failed');
+  const problem = !offline && (phase === 'conflict' || phase === 'refused' || phase === 'failed');
+  const busy = uploading || phase === 'conflict';
+  const status = uploading ? 'Uploading…' : offline ? 'Offline · Saved here' : PHASE_TEXT[phase];
+
+  async function compare() {
+    try {
+      const server = await getJson<EditorSettings>(settings.editorUrl);
+      if (server.owner !== settings.owner || server.id !== settings.id) throw new Error('Different draft');
+      setLatest(server);
+      dialog.current?.showModal();
+    } catch {
+      alert('Unable to load this draft. Check your connection and sign-in. Your local copy is kept.');
+    }
+  }
+
+  async function preview() {
+    // Opened before waiting, or the browser would block it as a pop-up.
+    const tab = window.open('', '_blank');
+    if (await saver.flush()) {
+      if (tab) {
+        tab.location.href = settings.previewUrl;
+      }
+    } else {
+      tab?.close();
+    }
+  }
+
+  async function review() {
+    if (await saver.flush()) {
+      window.location.assign(settings.reviewUrl);
+    }
+  }
+
+  return (
+    <header className="editor-bar">
+      <div className="editor-bar-row">
+        <div className="editor-bar-start">
+          {online && settings.indexUrl && (
+            <a href={settings.indexUrl} className="editor-icon" aria-label="Back to the list" title="Back to the list">
+              <Icon name="arrow-left" />
+            </a>
+          )}
+          <h1 title={settings.title}>{settings.title}</h1>
+          {settings.liveUrl !== undefined && (
+            <span className="editor-state">{settings.liveUrl === null ? 'Draft' : edited ? 'Live, with edits' : 'Live'}</span>
+          )}
+        </div>
+        <PageTools />
+        <div className="editor-bar-end">
+          <span role="status" className="editor-saved">
+            {!problem && (
+              <>
+                {status === 'Saved' && <Icon name="circle-check" />}
+                <span className={online ? 'is-usual' : undefined}>{status}</span>
+              </>
+            )}
+          </span>
+          {online && (
+            <>
+              <button type="button" className="button-quiet editor-wide" disabled={busy} onClick={() => void preview()}>
+                Preview
+              </button>
+              <button type="button" className="button" disabled={busy} onClick={() => void review()}>
+                Review
+              </button>
+            </>
+          )}
+          <MoreMenu settings={settings} online={online}>
+            {online && (
+              <button type="button" className="editor-narrow" disabled={busy} onClick={() => void preview()}>
+                Preview
+              </button>
+            )}
+          </MoreMenu>
+        </div>
+      </div>
+      {problem && (
+        <div className="editor-problem" role="alert">
+          <p>{message || PHASE_TEXT[phase]}</p>
+          {phase === 'conflict' && (
+            <button type="button" className="button" disabled={!online} onClick={() => void compare()}>
+              Compare drafts
+            </button>
+          )}
+        </div>
+      )}
+      <CompareDrafts dialog={dialog} latest={latest} saver={saver} onClose={() => setLatest(undefined)} />
+    </header>
+  );
+}
+
+function useOnline(): boolean {
+  return useSyncExternalStore(
+    (changed) => {
+      window.addEventListener('online', changed);
+      window.addEventListener('offline', changed);
+      return () => {
+        window.removeEventListener('online', changed);
+        window.removeEventListener('offline', changed);
+      };
+    },
+    () => navigator.onLine,
+  );
+}
+
+/** Undo, redo and page widths. */
+function PageTools() {
+  const dispatch = usePuck((puck) => puck.dispatch);
+  const back = usePuck((puck) => puck.history.back);
+  const forward = usePuck((puck) => puck.history.forward);
+  const hasPast = usePuck((puck) => puck.history.hasPast);
+  const hasFuture = usePuck((puck) => puck.history.hasFuture);
+  const viewports = usePuck((puck) => puck.appState.ui.viewports);
+  return (
+    <div className="editor-bar-middle">
+      <button type="button" className="editor-icon" aria-label="Undo" title="Undo" disabled={!hasPast} onClick={() => back()}>
+        <Draw path="M9 14 4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3" />
+      </button>
+      <button type="button" className="editor-icon" aria-label="Redo" title="Redo" disabled={!hasFuture} onClick={() => forward()}>
+        <Draw path="m15 14 5-5-5-5M20 9H10a6 6 0 0 0 0 12h3" />
+      </button>
+      <div className="editor-widths" role="group" aria-label="Page width">
+        {VIEWPORTS.map(({ width, label, icon }) => (
+          <button
+            key={width}
+            type="button"
+            className="editor-icon"
+            aria-label={label}
+            title={label}
+            aria-pressed={viewports.current.width === width}
+            onClick={() =>
+              dispatch({ type: 'setUi', ui: { viewports: { ...viewports, current: { width, height: 'auto' } } }, recordHistory: false })
+            }
+          >
+            {icon}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+interface MoreMenuProps {
+  settings: EditorSettings;
+  online: boolean;
+  children: ReactNode;
+}
+
+function MoreMenu({ settings, online, children }: MoreMenuProps) {
+  const menu = useRef<HTMLDetailsElement>(null);
+  const dispatch = usePuck((puck) => puck.dispatch);
+  const showsSettings = usePuck((puck) => puck.appState.ui.rightSideBarVisible);
+  function close() {
+    if (menu.current) menu.current.open = false;
+  }
+  useEffect(() => {
+    if (!menu.current) return;
+    const remove = installNavMenu(menu.current);
+    // A click on the page being edited lands in its own frame, so this window only loses focus.
+    window.addEventListener('blur', close);
+    return () => {
+      remove();
+      window.removeEventListener('blur', close);
+    };
+  }, []);
+  return (
+    <details ref={menu} className="editor-more">
+      <summary className="editor-icon" aria-label="More" title="More">
+        <Draw path="M5 12h.01M12 12h.01M19 12h.01" />
+      </summary>
+      <div>
+        {children}
+        {online && (
+          <>
+            <a href={settings.detailsUrl}>Details</a>
+            <a href={settings.layout.template} target="_blank" rel="noopener">
+              Edit template ↗
+            </a>
+            {settings.liveUrl && (
+              <>
+                <a href={settings.liveUrl} target="_blank" rel="noopener">
+                  View live ↗
+                </a>
+                <a href={`${settings.detailsUrl}#versions`}>Earlier versions</a>
+              </>
+            )}
+          </>
+        )}
+        {enabled(settings.owner) && <a href="/offline-editor.html">Offline drafts</a>}
+        <button
+          type="button"
+          className="editor-wide"
+          onClick={() => {
+            dispatch({ type: 'setUi', ui: { rightSideBarVisible: !showsSettings }, recordHistory: false });
+            close();
+          }}
+        >
+          {showsSettings ? 'Hide' : 'Show'} block settings
+        </button>
+      </div>
+    </details>
+  );
+}
+
+interface CompareDraftsProps {
+  dialog: RefObject<HTMLDialogElement | null>;
+  latest: EditorSettings | undefined;
+  saver: DraftSaver<Content>;
+  onClose: () => void;
+}
+
+function CompareDrafts({ dialog, latest, saver, onClose }: CompareDraftsProps) {
+  async function resolve(mine: boolean) {
+    if (
+      !latest ||
+      !confirm(mine ? 'Replace the reviewed server draft body with your local changes?' : 'Discard your local changes and use the server draft?')
+    )
+      return;
+    try {
+      if (await saver.resolve(latest.revision, mine, latest.blocks)) location.reload();
+      else dialog.current?.close();
+    } catch {
+      alert('Could not update device storage. Your local changes are kept.');
+    }
+  }
+  return (
+    <dialog
+      ref={dialog}
+      aria-label="Compare drafts"
+      onClose={onClose}
+      className="m-auto max-h-[85vh] w-full max-w-5xl overflow-auto rounded-lg bg-background p-6 text-foreground"
+    >
+      <h2 className="text-xl font-semibold">Compare drafts</h2>
+      <p className="my-3">Choose the body to keep, or go back to combine edits manually. Publishing is separate.</p>
+      {latest && (
+        <div className="grid gap-6 md:grid-cols-2">
+          <section className="min-w-0">
+            <h3 className="mb-3 font-semibold">On this device</h3>
+            <Render config={config} data={{ root: {}, content: saver.localContent() ?? [] }} />
+          </section>
+          <section className="min-w-0">
+            <h3 className="mb-3 font-semibold">On the server · Revision {latest.revision}</h3>
+            <Render config={config} data={{ root: {}, content: latest.blocks }} />
+          </section>
+        </div>
+      )}
+      <div className="sticky bottom-0 flex flex-wrap gap-3 bg-background py-3">
+        <button type="button" className="button-quiet" onClick={() => dialog.current?.close()}>
+          Back to editing
+        </button>
+        <button type="button" className="button-quiet" onClick={() => void resolve(false)}>
+          Use server draft
+        </button>
+        <button type="button" className="button" onClick={() => void resolve(true)}>
+          Keep my changes
+        </button>
+      </div>
+    </dialog>
+  );
+}
+
+function Draw({ path }: { path: string }) {
+  return (
+    <svg className="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d={path} />
+    </svg>
+  );
+}

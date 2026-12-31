@@ -8,7 +8,7 @@
     $isEditorShell = request()->routeIs('admin.*');
     $navigation = $isEditorShell ? [] : \App\Models\SiteMenu::visible();
     $shell = $isEditorShell
-        ? ['before' => [['kind'=>'brand'],['kind'=>'theme']], 'after'=>[]]
+        ? ['before' => [], 'after' => []]
         : \App\Layouts\Layout::shell($templateId ?? (isset($viewing) ? $post->template_id : null));
 @endphp
 <!DOCTYPE html>
@@ -60,26 +60,33 @@
 <body class="flex min-h-screen flex-col">
     <a href="#content" class="skip-link">Skip to content</a>
 
-    @if ($shell['before'])
+    @if ($isEditorShell)
+        <header class="border-b border-ui-bar-line bg-ui-bar">
+            <div class="flex flex-wrap items-center gap-x-3 px-4 py-1 sm:gap-x-4 text-sm">
+                @include('layouts.parts.nodes', ['nodes' => [['kind' => 'brand']]])
+                <span class="mr-auto text-muted-foreground wrap-anywhere max-sm:hidden">{{ \App\Models\Site::current()->primary_host }}</span>
+                @can('edit-site')
+                    <a href="{{ route('home') }}" class="link ml-auto inline-flex min-h-11 items-center">View site</a>
+                    <form method="POST" action="{{ route('logout') }}">@csrf<button class="link min-h-11">Sign out</button></form>
+                @endcan
+                @include('layouts.parts.nodes', ['nodes' => [['kind' => 'theme']]])
+            </div>
+        </header>
+    @elseif ($shell['before'])
         <header class="border-b border-border">
             <div class="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-x-6 gap-y-1 px-4 py-3 sm:px-6">
                 @include('layouts.parts.nodes', ['nodes'=>$shell['before']])
-                @if ($isEditorShell)
-                    <span class="order-last text-sm text-muted-foreground wrap-anywhere">{{ \App\Models\Site::current()->primary_host }}</span>
-                @endif
             </div>
         </header>
     @endif
 
-    @if (request()->routeIs('admin.*'))
-        @can('edit-site')
-            @include('admin.navigation')
-        @endcan
+    @if ($isEditorShell && auth()->user()?->can('edit-site'))
+        @include('admin.navigation')
+    @else
+        <main id="content" tabindex="-1" class="mx-auto w-full max-w-5xl flex-1 px-4 py-10 outline-none sm:px-6">
+            @yield('content')
+        </main>
     @endif
-
-    <main id="content" tabindex="-1" class="mx-auto w-full max-w-5xl flex-1 px-4 py-10 outline-none sm:px-6">
-        @yield('content')
-    </main>
 
     @unless ($isEditorShell)
         <footer class="border-t border-border">

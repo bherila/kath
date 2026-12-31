@@ -126,7 +126,7 @@ published state. It cannot recover addresses changed before this release.
 ## Review a draft
 
 **Save draft** keeps the details and content private. **Save and review** compares
-them with the public version. From the block editor, **Review changes** waits for
+them with the public version. From the block editor, **Review** waits for
 autosave first. Check the proposed address and affected links, then **Publish** or
 **Keep draft**. A proposed move does not reserve the new address. The site checks
 it again on publication.
@@ -164,8 +164,8 @@ edits manually or choose which body to keep. Nothing publishes automatically.
 Local copies belong to this browser profile. Anyone using it may be able to
 read them. Signing out or disabling offline editing removes offline access
 and retains unsynced changes for the same account. Clearing site data or
-running out of browser storage can lose local work. Check **Saved to server**
-before switching devices. Use HTTPS (or localhost) with IndexedDB, Web Locks
+running out of browser storage can lose local work. Check that the editor
+says **Saved** before switching devices. Use HTTPS (or localhost) with IndexedDB, Web Locks
 and service workers enabled. Avoid private browsing windows, which can drop
 offline copies between visits. Offline downloads use the built Vite assets.
 
@@ -178,14 +178,15 @@ on the device even if the article is later unpublished.
 
 ## How the editor works
 
-Each block type has two parts:
+Each block type has three parts:
 
 1. **An entry in `resources/js/editor/blocks.json`**: its name, the fields an editor can
    change, and which blocks may go inside it. React builds the editor's forms from this
    file, and Laravel checks every save against it.
 2. **A React component in `resources/js/editor/blocks.tsx`**, styled in `resources/css/app.css`.
+3. **A tile in `resources/js/editor/Toolbox.tsx`**: its short name, drawing and group.
 
-To add a block, add both. If it uses an HTML tag that no block has used before, allow that
+To add a block, add all three. If it uses an HTML tag that no block has used before, allow that
 tag in `app/Blocks/BlockHtml.php`.
 
 The editor syncs the draft about a second after each change, both as a tree of blocks and

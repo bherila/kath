@@ -10,6 +10,7 @@ use App\Models\Upload;
 use Dom\HTMLDocument;
 use GuzzleHttp\Psr7\Uri;
 use GuzzleHttp\Psr7\UriResolver;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
 
@@ -48,6 +49,28 @@ final class ContentHealth
         }
 
         return $this->issues;
+    }
+
+    /** @return array{open: array, ignored: array} Also keeps the count shown in the editing menu. */
+    public function review(): array
+    {
+        $issues = $this->report();
+        $ignored = array_fill_keys(DB::table('ignored_health_issues')->where('site_id', Site::currentId())->pluck('fingerprint')->all(), true);
+        $open = array_diff_key($issues, $ignored);
+        Cache::put(self::countKey(), count($open), now()->addDay());
+
+        return ['open' => $open, 'ignored' => array_intersect_key($issues, $ignored)];
+    }
+
+    /** As of the last review, so that opening another screen never waits for a scan. */
+    public static function openCount(): int
+    {
+        return (int) Cache::get(self::countKey());
+    }
+
+    private static function countKey(): string
+    {
+        return 'site.'.Site::currentId().'.health.open';
     }
 
     /** @return array<string,string> SHA-256 to URL. Never send draft addresses to a remote host. */
@@ -98,7 +121,7 @@ final class ContentHealth
             $this->link($url, null, 'Navigation', 'admin.menus.index');
         }
         foreach (SiteSettings::read()['social'] as $social) {
-            $this->link($social['url'], null, 'Site settings', 'admin.settings.index');
+            $this->link($social['url'], null, 'Social links', 'admin.settings.show', parameter: 'social');
         }
     }
 
@@ -133,7 +156,7 @@ final class ContentHealth
         }
     }
 
-    private function link(string $url, ?Post $entry, string $title, string $route, bool $live = true): void
+    private function link(string $url, ?Post $entry, string $title, string $route, bool $live = true, ?string $parameter = null): void
     {
         if ($url === '' || str_starts_with($url, '#') || preg_match('/^(mailto|tel):/i', $url)) {
             return;
@@ -157,7 +180,7 @@ final class ContentHealth
                 return;
             }
             $this->flag('Unreachable link', $source, $title, $url.' · '.$this->failed[$hash].' days in a row',
-                'Edit link', route($route, $entry), $hash);
+                'Edit link', route($route, $parameter ?? $entry), $hash);
 
             return;
         }
@@ -166,7 +189,7 @@ final class ContentHealth
         }
         $path = rtrim(rawurldecode($target?->getPath() ?? ''), '/') ?: '/';
         if (! $target || ! isset($this->paths[$path])) {
-            $this->flag('Broken link', $source, $title, $url, 'Edit link', route($route, $entry));
+            $this->flag('Broken link', $source, $title, $url, 'Edit link', route($route, $parameter ?? $entry));
         } elseif ($live && $this->paths[$path] && $this->paths[$path] !== $entry?->id) {
             $this->incoming[$this->paths[$path]] = true;
         }

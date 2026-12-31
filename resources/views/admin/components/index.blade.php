@@ -3,7 +3,7 @@
 @section('private', 'true')
 @section('content')
     <x-ui::page-header title="Design" description="Templates frame the page. Components are shared sections you can use in many places.">
-        <x-slot:actions><a class="button-quiet min-h-11" href="{{ route('admin.settings.index') }}">Theme colors</a></x-slot:actions>
+        <x-slot:actions><a class="button-quiet min-h-11" href="{{ route('admin.settings.show', 'colors') }}">Theme colors</a></x-slot:actions>
     </x-ui::page-header>
     @include('admin.status')
     @if ($errors->any()) <p class="notice notice-error mt-4" role="alert">{{ $errors->first() }}</p> @endif

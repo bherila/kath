@@ -32,6 +32,7 @@ class CheckLinks extends Command
     {
         $prefix = 'site.'.Site::currentId().'.';
         $now = now('UTC');
+        $health->review();
         if (Cache::get($prefix.'health.completed-day') === $now->toDateString()) {
             return self::SUCCESS;
         }

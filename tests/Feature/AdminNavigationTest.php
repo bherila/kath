@@ -41,7 +41,7 @@ class AdminNavigationTest extends TestCase
             foreach ($paths as $path) {
                 $response = $this->get('/admin/'.$path)->assertOk()->assertSee('View site')->assertSee('Sign out');
                 $document = HTMLDocument::createFromString($response->getContent(), LIBXML_NOERROR, 'UTF-8');
-                $current = $document->querySelectorAll('nav[aria-label="Editing"] [aria-current="page"]');
+                $current = $document->querySelectorAll('.ui-sidebar nav[aria-label="Editing"] [aria-current="page"]');
                 $this->assertCount(1, $current, $path);
                 $this->assertSame($section, trim($current->item(0)->textContent));
             }
@@ -54,10 +54,28 @@ class AdminNavigationTest extends TestCase
         foreach (['menus', 'media', 'settings', 'health', 'analytics'] as $key) {
             $response = $this->get('/admin/'.$key)->assertOk();
             $document = HTMLDocument::createFromString($response->getContent(), LIBXML_NOERROR, 'UTF-8');
-            $current = $document->querySelectorAll('nav[aria-label="Editing"] [aria-current="page"]');
+            $current = $document->querySelectorAll('.ui-sidebar nav[aria-label="Editing"] [aria-current="page"]');
             $this->assertCount(1, $current);
             $this->assertSame(route('admin.'.$key.'.index'), $current->item(0)->getAttribute('href'));
         }
+    }
+
+    public function test_settings_pages_and_the_health_count_have_their_own_links(): void
+    {
+        $this->actingAs($this->editor);
+        foreach (['general' => 'name="tagline"', 'colors' => 'name="palette"', 'categories' => 'categories[0][slug]', 'social' => 'Add social link', 'sharing' => 'name="title_format"'] as $page => $field) {
+            $url = $page === 'general' ? route('admin.settings.index') : route('admin.settings.show', $page);
+            $response = $this->get($url)->assertOk()->assertSee($field, false)->assertDontSee('to look at');
+            $current = HTMLDocument::createFromString($response->getContent(), LIBXML_NOERROR, 'UTF-8')->querySelectorAll('.ui-sidebar [aria-current="page"]');
+            $this->assertCount(1, $current);
+            $this->assertSame($url, $current->item(0)->getAttribute('href'));
+        }
+        $this->get('/admin/settings/editors')->assertNotFound();
+
+        Post::factory()->create(['page_path' => '/alone', 'title' => 'Alone']);
+        $count = count($this->get('/admin/health')->assertOk()->viewData('open'));
+        $this->assertGreaterThan(0, $count);
+        $this->get('/admin/posts')->assertSee($count.'<span class="ui-sr-only"> to look at</span>', false);
     }
 
     public function test_list_filters_match_publication_state_for_both_content_types(): void

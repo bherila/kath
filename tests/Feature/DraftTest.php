@@ -25,6 +25,13 @@ class DraftTest extends TestCase
         $this->post = Post::factory()->draft()->create();
     }
 
+    public function test_the_editor_knows_whether_the_page_is_live(): void
+    {
+        $live = Post::factory()->create(['page_path' => '/gear']);
+        $this->get(route('admin.posts.editor', $this->post))->assertOk()->assertSee('"liveUrl":null', false)->assertSee('"indexUrl":"\/admin\/posts"', false);
+        $this->get(route('admin.posts.editor', $live))->assertOk()->assertSee('"liveUrl":"\/gear"', false)->assertSee('"indexUrl":"\/admin\/pages"', false);
+    }
+
     public function test_the_editor_opens_with_the_saved_blocks(): void
     {
         $this->save([self::text('Quote " and </script>')], '<p>x</p>')->assertOk();

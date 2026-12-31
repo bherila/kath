@@ -47,7 +47,7 @@ class SiteSettingsTest extends TestCase
         $this->get('/admin/settings')->assertRedirect();
         $this->actingAs(User::factory()->create())->get('/admin/settings')->assertForbidden();
         $this->put('/admin/settings', $this->changes())->assertForbidden();
-        $this->actingAs($this->editor)->get('/admin/settings')->assertOk()->assertSee(config('site.name'))->assertSee('Save settings');
+        $this->actingAs($this->editor)->get('/admin/settings')->assertOk()->assertSee(config('site.name'))->assertSee('Changes go live as soon as you save.');
         $this->assertSame(config('site.categories'), SiteSettings::categories());
         $this->assertNull(SiteSettings::previewKey());
     }
@@ -80,6 +80,22 @@ class SiteSettingsTest extends TestCase
         $this->post('/admin/posts', ['title' => 'Trip', 'summary' => 'Intro', 'happened_on' => '2026-05-01', 'categories' => ['canoes']])->assertSessionHasNoErrors();
         $this->put('/admin/settings', $this->changes())->assertSessionHasErrors('revision');
         $this->assertTrue(SiteSettings::usesUpload($key));
+    }
+
+    public function test_each_page_saves_its_own_fields_and_keeps_the_rest(): void
+    {
+        $this->actingAs($this->editor);
+        $this->put('/admin/settings', $this->changes())->assertSessionHasNoErrors();
+        $before = SiteSettings::read();
+        $this->from('/admin/settings/colors')->put('/admin/settings', ['revision' => 1, 'palette' => 'plum', 'accent_light' => '#144933', 'accent_dark' => '#90eaba'])
+            ->assertRedirect('/admin/settings/colors')->assertSessionHasNoErrors();
+        $this->assertEquals(['revision' => 2, 'palette' => 'plum'] + $before, SiteSettings::read());
+
+        // Removing every row sends an empty field. Social links can be empty, and categories can't.
+        $this->put('/admin/settings', ['revision' => 2, 'categories' => ''])->assertSessionHasErrors(['categories' => 'Keep at least one category so editors can create posts.']);
+        $this->put('/admin/settings', ['revision' => 2, 'social' => ''])->assertSessionHasNoErrors();
+        $this->assertEquals(['revision' => 3, 'palette' => 'plum', 'social' => []] + $before, SiteSettings::read());
+        $this->put('/admin/settings', ['revision' => 3, 'name' => ''])->assertSessionHasErrors('name');
     }
 
     public function test_invalid_colors_links_addresses_and_non_photo_previews_fail_without_partial_writes(): void
