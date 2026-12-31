@@ -10,6 +10,7 @@ use App\Http\Requests\CollectionImportRequest;
 use App\Models\CmsCollection;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Support\Str;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 final class CollectionTransferController extends Controller
@@ -50,8 +51,9 @@ final class CollectionTransferController extends Controller
 
     public function apply(CollectionImportRequest $request, CmsCollection $collection, ImportPlan $import): RedirectResponse
     {
-        $count = $import->apply($collection, $request->user(), $request->validated('token'));
+        $saved = $import->apply($collection, $request->user(), $request->validated('token'));
 
-        return to_route('admin.collections.items', $collection)->with('status', "$count saved as drafts. Review each item before publishing.");
+        return to_route('admin.collections.drafts', $collection)->with('imported', $saved)
+            ->with('status', count($saved).' saved as '.Str::plural('draft', count($saved)).'. Check them, then publish.');
     }
 }

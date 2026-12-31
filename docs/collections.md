@@ -35,6 +35,10 @@ collection** and choose its destination. Select **Allow several** for a list.
   items use the current *published* fields. Save an incomplete item with a
   name as a draft. Review both versions and publish when ready. Required
   values, links, related items and uploads are checked at publication.
+- To publish several items at once, choose **Publish drafts** on the **Items**
+  tab and tick the ones you want, or **All**. An item that was moved back to
+  drafts is in the list too. If one can't be published, none are, and the page
+  says why. Up to 200 items fit in one go.
 - Use **Review & history** to restore an earlier revision as a draft. Review
   the result before publishing. Old versions retain their original definitions.
   If a field they depend on is gone, restore the corresponding fields first.
@@ -140,5 +144,7 @@ item ID and revision. A matching name alone never updates another record.
 Import up to 200 rows and 2 MB per preview. Expand each changed row to
 compare it with the current draft. Confirm the preview within ten minutes
 to save the whole batch as drafts. No publication or deletion is automatic.
-If the schema or an item changed, create a new preview. Trips can be exported
-but must be created and updated through the trip editor.
+The page that follows lists the imported drafts, already ticked, so you can
+check and publish them together. If the schema or an item changed, create a
+new preview. Trips can be exported but must be created and updated through
+the trip editor.

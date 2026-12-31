@@ -88,6 +88,40 @@ final class Catalog
         $record->refresh();
     }
 
+    /**
+     * Publish the drafts an editor picked, all together or not at all.
+     *
+     * @param  array<int, int>  $revisions  The revision the editor saw, by item ID
+     */
+    public function publishItems(CmsCollection $collection, array $revisions, User $user): void
+    {
+        DB::transaction(function () use ($collection, $revisions, $user): void {
+            $waiting = $collection->items()->whereKey(array_keys($revisions))->orderBy('id')->get();
+            if ($waiting->count() !== count($revisions)) {
+                throw ValidationException::withMessages(['items' => 'An item is no longer in this collection. Reload and choose again.']);
+            }
+            // An item can link to another one in this batch. Turning around each time settles a chain either way.
+            do {
+                $before = $waiting->count();
+                $problems = [];
+                $waiting = $waiting->filter(function (CmsItem $item) use ($revisions, $user, &$problems): bool {
+                    try {
+                        $this->publish($item, $revisions[$item->id], $user);
+
+                        return false;
+                    } catch (ValidationException $invalid) {
+                        $problems[] = $item->draft['values']['title'].' · '.collect($invalid->errors())->flatten()->first();
+
+                        return true;
+                    }
+                })->reverse();
+            } while ($waiting->isNotEmpty() && $waiting->count() < $before);
+            if ($waiting->isNotEmpty()) {
+                throw ValidationException::withMessages(['items' => array_slice($problems, 0, 20)]);
+            }
+        }, 3);
+    }
+
     public function withdraw(CmsCollection|CmsItem $record, int $revision, User $user): void
     {
         $this->retire($record, $revision, $user, false);

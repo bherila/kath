@@ -11,6 +11,8 @@ Route::prefix('collections')->name('collections.')->controller(CollectionControl
     Route::get('/{collection}/fields', 'fields')->name('fields');
     Route::put('/{collection}/fields', 'saveFields')->name('fields.update');
     Route::get('/{collection}/items', 'items')->name('items');
+    Route::get('/{collection}/drafts', 'drafts')->name('drafts');
+    Route::post('/{collection}/drafts', 'publishDrafts')->name('drafts.publish');
     Route::get('/{collection}/items/new', 'create')->name('items.create');
     Route::post('/{collection}/items', 'storeItem')->name('items.store');
     Route::get('/{collection}/items/{item}', 'edit')->name('items.edit');
