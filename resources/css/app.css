@@ -418,6 +418,31 @@
     }
   }
 
+  .track-expand {
+    @apply absolute top-2 right-2 z-[900] min-h-11 cursor-pointer rounded-lg bg-card px-3 text-sm font-medium text-foreground shadow;
+  }
+
+  .expanded-track {
+    @apply grid min-h-0 flex-1 gap-3;
+    grid-template-rows: minmax(10rem, 1fr) auto;
+
+    .track-map:is(.is-small, .is-medium, .is-large) {
+      height: 100%;
+    }
+
+    .track-profile {
+      @apply m-0 min-w-0;
+    }
+
+    @media (orientation: landscape) and (max-height: 32rem) {
+      &:has(.track-profile) {
+        grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+        grid-template-rows: minmax(14rem, 1fr);
+        align-items: center;
+      }
+    }
+  }
+
   .track-note {
     @apply hidden p-4 text-muted-foreground;
 

@@ -1,5 +1,6 @@
 import { defaultProps, definitions } from '@/editor/fields';
 import { toHtml } from '@/editor/toHtml';
+import { expandTrack } from '@/track/expand';
 import { drawProfile, ticks } from '@/track/profile';
 import { type Line, spotAt } from '@/track/track';
 
@@ -111,4 +112,26 @@ test('the elevation chart works from the keyboard', () => {
   expect(seen).toEqual([0, 2000, 1960, undefined]);
   expect(element.querySelector('.profile-readout')?.textContent).toBe('');
   expect(element.querySelectorAll('.profile-line')).toHaveLength(2);
+});
+
+test('expanding and closing restores the same linked map and chart and returns focus', () => {
+  HTMLDialogElement.prototype.showModal = function () { this.open = true; };
+  HTMLDialogElement.prototype.close = function () { this.dispatchEvent(new Event('close')); };
+  const root = block({ layout: 'wide-right' });
+  document.body.append(root);
+  const map = root.querySelector<HTMLElement>('.track-map')!;
+  const profile = root.querySelector<HTMLElement>('.track-profile')!;
+  const parent = map.parentElement;
+  const remove = expandTrack(map, profile);
+  const button = map.querySelector('button')!;
+  button.click();
+  const dialog = document.querySelector('dialog')!;
+  expect(dialog.contains(map)).toBe(true);
+  expect(dialog.contains(profile)).toBe(true);
+  dialog.close();
+  expect(map.parentElement).toBe(parent);
+  expect(map.nextElementSibling).toBe(profile);
+  expect(document.activeElement).toBe(button);
+  remove();
+  root.remove();
 });

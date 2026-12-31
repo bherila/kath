@@ -1,3 +1,7 @@
+export function supportsViewer() {
+  return typeof HTMLDialogElement !== 'undefined' && typeof HTMLDialogElement.prototype.showModal === 'function';
+}
+
 export function control(label: string, action: () => void) {
   const button = document.createElement('button');
   button.type = 'button';
@@ -7,7 +11,7 @@ export function control(label: string, action: () => void) {
 }
 
 /** Native modal focus containment, Escape and a visible exit on phones too. */
-export function viewer(label: string, trigger: HTMLElement) {
+export function viewer(label: string, trigger: HTMLElement, restore?: () => void) {
   const dialog = document.createElement('dialog');
   dialog.className = 'media-viewer';
   dialog.setAttribute('aria-label', label);
@@ -17,6 +21,7 @@ export function viewer(label: string, trigger: HTMLElement) {
   toolbar.append(close);
   dialog.append(toolbar);
   dialog.addEventListener('close', () => {
+    restore?.();
     dialog.remove();
     trigger.focus({ preventScroll: true });
   }, { once: true });

@@ -221,9 +221,12 @@ picture afresh, which leaves out its metadata, including where it was taken.
 - A browser can upload only the photo types it can open. iPhone HEIC photos may need
   saving as JPEG first on a computer.
 
-For galleries with two or three photos across, **Thumbnail fit** controls the square
-tiles. **Cover** fills each tile by cropping the edges (the default). **Contain** shows
-the whole photo with space around it as needed. Stacked photos keep their own shape.
+In a Gallery, drag a photo by its handle or use Up and Down. For two or three photos
+across, choose square, landscape, widescreen, portrait or original proportions.
+**Cover** fills each tile by cropping the edges. Choose a point on the photo to keep
+that area in view. **Contain** shows the whole photo. Stacked photos keep their
+own proportions. Readers can open a photo and swipe or use the arrow keys to browse
+that gallery. Escape closes the viewer.
 
 **Attachments** can be PDF, Word, Excel, CSV or text files up to 20 MB. They are always
 served as downloads. Photos and ZIP files are refused as attachments, because they would
@@ -256,7 +259,8 @@ An editor uploads a GPX file, and the post shows it on a map with an elevation c
 distance, the elevation gain and the highest point. In **Map and elevation chart**,
 choose stacked (the default), equal columns or a wider map or chart. The map comes
 first. Narrow blocks stack automatically. If the chart is hidden or the file has no
-elevations, the map uses the full width.
+elevations, the map uses the full width. Readers can select **Expand map** to fill
+the screen with the map and its linked elevation chart.
 
 **The start and end are hidden by default**, so a run from home does not reveal an address.
 Everything near them is left out, even where the track passes there again. The hidden area

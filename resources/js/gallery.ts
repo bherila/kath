@@ -1,4 +1,4 @@
-import { control, viewer } from './viewer';
+import { control, supportsViewer, viewer } from './viewer';
 
 function linksIn(gallery: Element) {
   return [...gallery.querySelectorAll<HTMLAnchorElement>('figure > a[href]')].filter((link) =>
@@ -10,7 +10,7 @@ export function enableGallery(gallery: Element) {
   const links = linksIn(gallery);
   links.forEach((link, index) => {
     link.addEventListener('click', (event) => {
-      if (event.defaultPrevented || event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || typeof HTMLDialogElement === 'undefined' || !HTMLDialogElement.prototype.showModal) return;
+      if (event.defaultPrevented || event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || !supportsViewer()) return;
       event.preventDefault();
       showPhoto(links, link, index);
     });
