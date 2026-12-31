@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\BlockPreset;
 use App\Models\Site;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -59,6 +60,17 @@ final class BlockPresetTest extends TestCase
         $this->postJson(self::URL, ['settings' => ['fit' => 'cover']] + self::GALLERY)->assertUnprocessable();
         $this->getJson('/admin/block-presets/Photo')->assertNotFound();
         $this->assertDatabaseCount('block_presets', 0);
+    }
+
+    public function test_the_limit_is_per_site_and_block_type(): void
+    {
+        for ($i = 1; $i <= 40; $i++) {
+            BlockPreset::create(['type' => 'Gallery', 'name' => 'Gallery '.$i] + self::GALLERY);
+        }
+        $this->postJson(self::URL, self::GALLERY)->assertUnprocessable();
+        $this->postJson('/admin/block-presets/Track', self::TRACK)->assertCreated();
+        Site::provision('ridge.example.test', ['first']);
+        $this->postJson('https://ridge.example.test'.self::URL, self::GALLERY)->assertCreated();
     }
 
     public function test_non_editors_cannot_read_create_or_delete_presets(): void
