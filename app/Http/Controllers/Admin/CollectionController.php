@@ -122,12 +122,13 @@ final class CollectionController extends Controller
         $this->editable($collection);
         abort_unless($collection->live && ! $collection->archived_at, 404);
         // Only a new import is ticked. Other drafts may be unfinished, or offline on purpose.
-        $imported = session('imported', []);
-        session()->keep('imported');
+        $key = 'imported-'.$collection->id;
+        $imported = session($key, []);
+        session()->keep($key);
         $query = self::unpublished($collection)->when($imported, fn ($query) => $query->whereKey($imported));
 
         return view('admin.collections.drafts', [
-            'collection' => $collection, 'total' => $query->count(), 'items' => $query->orderBy('id')->limit(Exchange::LIMIT)->get(),
+            'collection' => $collection, 'items' => $query->orderBy('id')->paginate(Exchange::LIMIT),
             'ticked' => old('items', array_fill_keys($imported, true)), 'fields' => $collection->live['fields'], 'choices' => Choices::forFields($collection->live['fields']),
         ]);
     }

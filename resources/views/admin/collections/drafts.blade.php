@@ -6,10 +6,10 @@
     <h1 class="page-title mt-3">Publish drafts</h1>
     @include('admin.collections.messages')
     @if ($items->isEmpty())
-        <p class="lead">Everything is published.</p>
+        <p class="lead">{{ $items->total() ? 'Nothing is waiting on this page.' : 'Everything is published.' }}</p>
     @else
         <p class="lead">Readers see the items you tick as soon as you publish.</p>
-        @if ($total > $items->count())<p class="notice mt-4">Showing the first {{ $items->count() }} of {{ $total }}. Publish these, then come back for the rest.</p>@endif
+        @if ($items->hasPages())<p class="notice mt-4">Showing {{ $items->firstItem() }}–{{ $items->lastItem() }} of {{ $items->total() }}. Publish what you tick here before changing pages.</p>@endif
         <form method="post" action="{{ route('admin.collections.drafts.publish',$collection) }}" data-drafts>
             @csrf
             <div class="mt-6 divide-y divide-border border-y border-border">
@@ -64,4 +64,5 @@
             })();
         </script>
     @endif
+    {{ $items->links('partials.pagination', ['previousLabel' => 'Previous', 'nextLabel' => 'Next']) }}
 @endsection

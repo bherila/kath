@@ -43,8 +43,12 @@ final class FieldValues
         return $input;
     }
 
-    /** Normalize transport values once. Empty optional values are absent, never placeholders. */
-    public static function normalize(array $fields, array $input, bool $publishing): array
+    /**
+     * Normalize transport values once. Empty optional values are absent, never placeholders.
+     *
+     * @param  list<int>  $together  Items being published at the same time, which these values may link to
+     */
+    public static function normalize(array $fields, array $input, bool $publishing, array $together = []): array
     {
         if (array_diff_key($input, array_column($fields, null, 'id'))) {
             Fields::error('The fields have changed. Reload before saving. No values were changed.');
@@ -169,7 +173,9 @@ final class FieldValues
         }
         if ($targets) {
             $ids = array_unique(array_merge(...array_map('array_keys', $targets)));
-            $found = CmsItem::whereNull('archived_at')->whereKey($ids)->when($publishing, fn ($q) => $q->whereNotNull('live'))->orderBy('id')->lockForUpdate()->get(['id', 'collection_id'])->groupBy('collection_id');
+            $found = CmsItem::whereNull('archived_at')->whereKey($ids)
+                ->when($publishing, fn ($q) => $q->where(fn ($q) => $q->whereNotNull('live')->orWhereIn('id', $together)))
+                ->orderBy('id')->lockForUpdate()->get(['id', 'collection_id'])->groupBy('collection_id');
             foreach ($targets as $collection => $needed) {
                 if (array_diff(array_keys($needed), $found->get($collection, collect())->pluck('id')->all())) {
                     Fields::error('A related item is missing, in another collection or unpublished. Check its status.');

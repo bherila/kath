@@ -53,7 +53,7 @@ final class CollectionTransferController extends Controller
     {
         $saved = $import->apply($collection, $request->user(), $request->validated('token'));
 
-        return to_route('admin.collections.drafts', $collection)->with('imported', $saved)
+        return to_route('admin.collections.drafts', $collection)->with('imported-'.$collection->id, $saved)
             ->with('status', count($saved).' saved as '.Str::plural('draft', count($saved)).'. Check them, then publish.');
     }
 }

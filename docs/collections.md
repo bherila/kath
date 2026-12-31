@@ -38,7 +38,7 @@ collection** and choose its destination. Select **Allow several** for a list.
 - To publish several items at once, choose **Publish drafts** on the **Items**
   tab and tick the ones you want, or **All**. An item that was moved back to
   drafts is in the list too. If one can't be published, none are, and the page
-  says why. Up to 200 items fit in one go.
+  says why. Each page holds up to 200 items and is published on its own.
 - Use **Review & history** to restore an earlier revision as a draft. Review
   the result before publishing. Old versions retain their original definitions.
   If a field they depend on is gone, restore the corresponding fields first.

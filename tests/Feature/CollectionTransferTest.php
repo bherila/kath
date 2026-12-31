@@ -179,20 +179,50 @@ class CollectionTransferTest extends TestCase
         $this->assertNull($good->refresh()->live);
     }
 
-    public function test_drafts_that_link_to_each_other_publish_in_any_order(): void
+    public function test_drafts_that_link_to_each_other_publish_together(): void
     {
         $fields = [...$this->collection->live['fields'], ['type' => 'reference', 'label' => 'Next', 'collection_id' => $this->collection->id]];
         $this->catalog->saveCollection($this->collection, ['name' => 'Shelters', 'fields' => $fields], 2, $this->editor);
         $this->catalog->publish($this->collection->refresh(), 3, $this->editor);
         $next = $this->collection->live['fields'][3]['id'];
         $items = array_map(fn (string $title) => $this->catalog->saveItem($this->collection, null, ['values' => compact('title')], 0, $this->editor), ['A', 'B', 'C', 'D']);
-        // Each links to a later one: A to C, C to B and B to D.
-        foreach ([[0, 2], [2, 1], [1, 3]] as [$from, $to]) {
+        // A links to C, C to B, and B back to A. D is left out.
+        foreach ([[0, 2], [2, 1], [1, 0]] as [$from, $to]) {
             $this->catalog->saveItem($this->collection, $items[$from], ['values' => ['title' => $items[$from]->draft['values']['title'], $next => $items[$to]->id]], 1, $this->editor);
         }
-        $revisions = array_combine(array_map(fn ($item) => $item->id, $items), [2, 2, 2, 1]);
-        $this->post($this->path.'/drafts', ['items' => $revisions])->assertSessionHasNoErrors();
-        $this->assertSame(0, $this->collection->items()->whereNull('live')->count());
+        $url = $this->path.'/drafts';
+        $this->post($url, ['items' => [$items[0]->id => 2, $items[2]->id => 2]])->assertSessionHasErrors(['items' => 'C · A related item is missing, in another collection or unpublished. Check its status.']);
+        $this->assertSame(4, $this->collection->items()->whereNull('live')->count());
+        $this->post($url, ['items' => [$items[0]->id => 2, $items[1]->id => 2, $items[2]->id => 2]])->assertSessionHasNoErrors();
+        $this->assertSame([$items[3]->id], $this->collection->items()->whereNull('live')->pluck('id')->all());
+        $this->assertSame([$items[1]->id], array_map(fn (string $url) => (int) basename($url), array_keys(Catalog::incoming($items[0]))));
+    }
+
+    public function test_an_import_is_picked_out_only_in_its_own_collection(): void
+    {
+        $other = $this->catalog->saveCollection(null, ['name' => 'Other', 'fields' => [Fields::title()]], 0, $this->editor);
+        $this->catalog->publish($other, 1, $this->editor);
+        $this->catalog->saveItem($other, null, ['values' => ['title' => 'Waiting']], 0, $this->editor);
+        $this->apply($this->preview("Name,Price\nHut,5\n")->viewData('token'));
+        $this->get("/admin/collections/{$other->id}/drafts")->assertOk()->assertSee('Waiting')->assertDontSee(' checked>', false);
+    }
+
+    public function test_every_draft_in_a_long_list_can_be_reached(): void
+    {
+        $rows = array_map(fn (int $id) => [
+            'site_id' => $this->collection->site_id, 'collection_id' => $this->collection->id, 'revision' => 1,
+            'draft' => json_encode(['slug' => "hut-$id", 'values' => ['title' => "Hut $id."]]), 'created_at' => now(), 'updated_at' => now(),
+        ], range(1, 201));
+        foreach (array_chunk($rows, 50) as $chunk) {
+            CmsItem::insert($chunk);
+        }
+        $url = $this->path.'/drafts';
+        $this->get($url)->assertOk()->assertSee('Showing 1–200 of 201')->assertSee('Hut 200.')->assertDontSee('Hut 201.')->assertSee('drafts?page=2');
+        $this->get($url.'?page=2')->assertOk()->assertSee('Hut 201.')->assertDontSee('Hut 200.');
+        $last = $this->collection->items()->latest('id')->firstOrFail();
+        $this->post($url, ['items' => [$last->id => 1]])->assertSessionHasNoErrors();
+        $this->assertNotNull($last->refresh()->live);
+        $this->get($url.'?page=2')->assertSee('Nothing is waiting on this page.');
     }
 
     public function test_invalid_files_and_wrong_destination_are_rejected_before_writes(): void
