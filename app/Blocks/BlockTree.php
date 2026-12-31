@@ -78,7 +78,7 @@ final class BlockTree
                 throw new InvalidArgumentException('A block is missing its ID.');
             }
 
-            if (in_array($type, [...TripLists::TYPES, 'SharedPart', 'CollectionList'], true)) {
+            if (in_array($type, [...TripLists::TYPES, 'SharedPart'], true) || CollectionLists::isBound($type, $props)) {
                 if (isset($this->listIds[$id])) {
                     throw new InvalidArgumentException('Each post list needs its own block ID.');
                 }
@@ -145,6 +145,13 @@ final class BlockTree
             case 'component':
                 if ($value !== null && $value !== '' && (! is_string($value) || ! preg_match('/^[1-9][0-9]{0,17}$/D', $value))) {
                     throw new InvalidArgumentException('Choose a shared component from this site.');
+                }
+
+                return $value ?? '';
+
+            case 'collection-field':
+                if ($value !== null && $value !== '' && (! is_string($value) || ! preg_match('/^[a-zA-Z][a-zA-Z0-9_-]{0,63}$/D', $value))) {
+                    throw new InvalidArgumentException("{$where}: choose a field from the list.");
                 }
 
                 return $value ?? '';

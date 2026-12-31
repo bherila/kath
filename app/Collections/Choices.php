@@ -37,6 +37,9 @@ final class Choices
         if (in_array('file', $types, true)) {
             $kinds[] = 'file';
         }
+        if (in_array('track', $types, true)) {
+            $kinds[] = 'track';
+        }
         if ($kinds) {
             $choices['uploads'] = Upload::whereIn('kind', $kinds)->orderBy('name')->get(['key', 'kind', 'name', 'widths'])->groupBy('kind');
         }

@@ -7,8 +7,6 @@
     <div class="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3" data-results></div>
     <button type="button" class="button-quiet mt-3" hidden>Show more</button>
 </details>
-@once
-    @push('scripts')
-        @vite('resources/js/editor/images.ts')
-    @endpush
-@endonce
+@pushOnce('scripts', 'images')
+    @vite('resources/js/editor/images.ts')
+@endPushOnce

@@ -17,7 +17,8 @@ export interface TrackMap {
   remove: () => void;
 }
 
-export function drawMap(element: HTMLElement, lines: Line[], isPreview: boolean): TrackMap {
+/** The map itself, kept around the given bounds when its size changes. */
+function createMap(element: HTMLElement, isPreview: boolean, bounds: () => L.LatLngBounds, maxFitZoom?: number) {
   // With a finger, dragging scrolls the page and pinching moves the map.
   const hasMouse = window.matchMedia('(pointer: fine)').matches;
   const animate = !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -38,19 +39,34 @@ export function drawMap(element: HTMLElement, lines: Line[], isPreview: boolean)
   map.attributionControl.setPrefix(false);
   L.tileLayer(TILES, { maxZoom: MAX_ZOOM, attribution: CREDIT }).addTo(map);
 
-  const places = lines.map((line) => line.map(({ lat, lon }): L.LatLngTuple => [lat, lon]));
-  const style = { interactive: false, smoothFactor: 0.5 };
-  L.polyline(places, { className: 'track-outline', ...style }).addTo(map);
-  const track = L.polyline(places, { className: 'track-line', ...style }).addTo(map);
-  const dot = L.circleMarker([0, 0], { radius: 7, className: 'track-dot', interactive: false });
-
   const fit = () => {
     map.invalidateSize({ animate: false });
-    map.fitBounds(track.getBounds(), { padding: [24, 24], animate: false });
+    map.fitBounds(bounds(), { padding: [24, 24], maxZoom: maxFitZoom, animate: false });
   };
-  fit();
   const resized = new ResizeObserver(fit);
-  resized.observe(element);
+
+  return {
+    map,
+    start: () => {
+      fit();
+      resized.observe(element);
+    },
+    remove: () => {
+      resized.disconnect();
+      map.remove();
+    },
+  };
+}
+
+export function drawMap(element: HTMLElement, lines: Line[], isPreview: boolean): TrackMap {
+  const places = lines.map((line) => line.map(({ lat, lon }): L.LatLngTuple => [lat, lon]));
+  const style = { interactive: false, smoothFactor: 0.5 };
+  const track = L.polyline(places, { className: 'track-line', ...style });
+  const { map, start, remove } = createMap(element, isPreview, () => track.getBounds());
+  L.polyline(places, { className: 'track-outline', ...style }).addTo(map);
+  track.addTo(map);
+  const dot = L.circleMarker([0, 0], { radius: 7, className: 'track-dot', interactive: false });
+  start();
 
   return {
     mark: (spot) => {
@@ -60,9 +76,49 @@ export function drawMap(element: HTMLElement, lines: Line[], isPreview: boolean)
         dot.remove();
       }
     },
-    remove: () => {
-      resized.disconnect();
-      map.remove();
-    },
+    remove,
   };
+}
+
+export interface Place {
+  lat: number;
+  lon: number;
+  name: string;
+  isDone: boolean;
+  /** Shown when the pin is opened. Not needed when the page already says it all. */
+  details: HTMLElement | undefined;
+}
+
+/** A town and its surroundings, so that one place alone still shows where it is. */
+const PLACE_ZOOM = 12;
+
+export function drawPlaces(element: HTMLElement, places: Place[], isPreview: boolean): () => void {
+  const bounds = L.latLngBounds(places.map(({ lat, lon }): L.LatLngTuple => [lat, lon]));
+  const { map, start, remove } = createMap(element, isPreview, () => bounds, PLACE_ZOOM);
+  for (const { lat, lon, name, isDone, details } of places) {
+    const pin = L.marker([lat, lon], {
+      icon: L.divIcon({ className: isDone ? 'map-pin is-done' : 'map-pin', iconSize: [22, 22] }),
+      title: name,
+      alt: name,
+      interactive: details !== undefined,
+      keyboard: details !== undefined,
+      // A done pin is never hidden under one that isn't.
+      zIndexOffset: isDone ? 1000 : 0,
+    }).addTo(map);
+    if (details) {
+      pin.bindPopup(details, { maxWidth: 240, autoPanPaddingTopLeft: [8, 56] });
+      // From the keyboard, go straight to the links instead of past every other pin.
+      pin.on('popupopen', () => {
+        if (document.activeElement === pin.getElement()) details.querySelector('a')?.focus({ preventScroll: true });
+      });
+      details.addEventListener('keydown', (event) => {
+        if (event.key !== 'Escape') return;
+        event.preventDefault();
+        pin.closePopup();
+        pin.getElement()?.focus({ preventScroll: true });
+      });
+    }
+  }
+  start();
+  return remove;
 }

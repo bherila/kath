@@ -77,6 +77,8 @@ class CollectionEditorTest extends TestCase
         $post = Post::factory()->create();
         $image = Upload::create(['key' => str_repeat('a', 20), 'name' => 'ridge.jpg', 'kind' => 'photo', 'width' => 480, 'height' => 320, 'widths' => [480], 'size' => 1234]);
         $file = Upload::create(['key' => str_repeat('b', 20), 'name' => 'notes.pdf', 'kind' => 'file', 'size' => 234]);
+        $version = ['distance' => 8047, 'gain' => null, 'high' => null];
+        $track = Upload::create(['key' => str_repeat('c', 20), 'name' => 'loop.gpx', 'kind' => 'track', 'size' => 234, 'track' => ['hidden' => null, 'whole' => ['key' => str_repeat('d', 20)] + $version]]);
         $fields = [Fields::title()];
         foreach (Fields::TYPES as $type => $label) {
             $fields[] = ['type' => $type, 'label' => $label, 'options' => ['East', 'West'], 'collection_id' => $other->id, 'multiple' => true];
@@ -89,7 +91,8 @@ class CollectionEditorTest extends TestCase
                 'boolean' => '0','choice' => 'East','multi_choice' => ['East', 'West'],'number' => '0.25',
                 'date' => '2026-11-12','datetime' => '2026-11-12T12:00','link' => ['url' => 'https://example.test', 'post_id' => ''],
                 'post' => [$post->id],'reference' => [$target->id],'image' => ['key' => $image->key, 'alt' => 'Sunset'],
-                'gallery' => [['key' => $image->key], ['key' => '']],'file' => ['key' => $file->key], default => 'Text',
+                'gallery' => [['key' => $image->key], ['key' => '']],'file' => ['key' => $file->key], 'location' => '39.1178,-106.4454',
+                'track' => ['key' => $track->key, 'ends' => 'shown'], default => 'Text',
             };
         }
         $base = self::URL.'/'.$schema->id;

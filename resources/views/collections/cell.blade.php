@@ -1,0 +1,1 @@
+{{ $before }}@foreach ($part['content'] as $piece)@if (! empty($piece['url']))<a class="link" href="{{ $piece['url'] }}">{{ $piece['text'] }}</a>@else{{ $piece['text'] }}@endif{{ $loop->last ? '' : ', ' }}@endforeach{{ $part['after'] }}
