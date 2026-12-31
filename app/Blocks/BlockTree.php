@@ -15,7 +15,7 @@ use InvalidArgumentException;
  */
 final class BlockTree
 {
-    /** @var array<string, array{label: string, fields: array<string, array<string, mixed>>}>|null */
+    /** @var array<string, array{label: string, preset?: list<string>, fields: array<string, array<string, mixed>>}>|null */
     private static ?array $definitions = null;
 
     /** @var array<string, true> */
@@ -223,7 +223,19 @@ final class BlockTree
         return $upload->forBlock();
     }
 
-    /** @return array<string, array{label: string, fields: array<string, array<string, mixed>>}> */
+    /** @return array<string, list<string>> Only explicitly designated display choices. */
+    public static function presetChoices(string $type): array
+    {
+        $definition = self::definitions()[$type] ?? [];
+        $choices = [];
+        foreach ($definition['preset'] ?? [] as $name) {
+            $choices[$name] = array_column($definition['fields'][$name]['options'], 'value');
+        }
+
+        return $choices;
+    }
+
+    /** @return array<string, array{label: string, preset?: list<string>, fields: array<string, array<string, mixed>>}> */
     private static function definitions(): array
     {
         return self::$definitions ??= json_decode(

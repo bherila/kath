@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Admin\AnalyticsController;
+use App\Http\Controllers\Admin\BlockPresetController;
 use App\Http\Controllers\Admin\CardPreviewController;
 use App\Http\Controllers\Admin\ContentHealthController;
 use App\Http\Controllers\Admin\ContentIndexController;
@@ -55,6 +56,11 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'can:edit-site'])->g
     require __DIR__.'/collections.php';
     Route::get('collections/{collection}/cards', CardPreviewController::class)->name('collections.cards');
     require __DIR__.'/components.php';
+    Route::prefix('block-presets/{type}')->where(['type' => 'Gallery|Track'])->name('presets.')->group(function (): void {
+        Route::get('/', [BlockPresetController::class, 'index'])->name('index');
+        Route::post('/', [BlockPresetController::class, 'store'])->middleware('throttle:30,1,preset-store')->name('store');
+        Route::delete('/{id}', [BlockPresetController::class, 'destroy'])->whereNumber('id')->middleware('throttle:30,1,preset-delete')->name('destroy');
+    });
     Route::get('/settings', [SettingsController::class, 'index'])->name('settings.index');
     Route::put('/settings', [SettingsController::class, 'update'])->name('settings.update');
     Route::get('/analytics', AnalyticsController::class)->name('analytics.index');
