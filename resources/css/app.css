@@ -322,6 +322,30 @@
     }
   }
 
+  /* A track can itself sit in a narrow column, even on a large screen. */
+  .block-track {
+    container-type: inline-size;
+  }
+
+  @container (min-width: 40rem) {
+    .track-visuals:not(.is-stacked) {
+      @apply grid items-center gap-4;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+
+      &.is-wide-left {
+        grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+      }
+
+      &.is-wide-right {
+        grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+      }
+
+      .track-profile {
+        @apply mt-0;
+      }
+    }
+  }
+
   .track-map {
     /* Keeps the map's own layers below everything else on the page. */
     @apply isolate overflow-hidden rounded-lg border border-border bg-muted;
@@ -382,6 +406,7 @@
 
   .track-profile {
     @apply mt-4;
+    container-type: inline-size;
   }
 
   .profile-heading {
@@ -390,6 +415,17 @@
 
   .profile-readout {
     @apply font-medium text-foreground tabular-nums;
+  }
+
+  /* Reserve the readout line so pointing at a narrow chart never moves it. */
+  @container (max-width: 18rem) {
+    .profile-heading {
+      @apply flex-col gap-0;
+    }
+
+    .profile-readout {
+      min-height: 1lh;
+    }
   }
 
   .profile-chart {
