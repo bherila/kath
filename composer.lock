@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "7567f20bcfd63e05e982dc6bdc5f37ff",
+    "content-hash": "52b42b57ca56dbdb039a370d8f13a35a",
     "packages": [
         {
             "name": "aws/aws-crt-php",
@@ -273,16 +273,16 @@
         },
         {
             "name": "bherila/ui",
-            "version": "v0.3.1",
+            "version": "v0.4.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/bherila/ui.git",
-                "reference": "792bb89f1fb96897529fda8d6f8fba5d2e1d27e2"
+                "reference": "b4a04cd09eb61f96a3828406963d3a1f641590a7"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/bherila/ui/zipball/792bb89f1fb96897529fda8d6f8fba5d2e1d27e2",
-                "reference": "792bb89f1fb96897529fda8d6f8fba5d2e1d27e2",
+                "url": "https://api.github.com/repos/bherila/ui/zipball/b4a04cd09eb61f96a3828406963d3a1f641590a7",
+                "reference": "b4a04cd09eb61f96a3828406963d3a1f641590a7",
                 "shasum": ""
             },
             "require": {
@@ -317,8 +317,8 @@
                 "issues": "https://github.com/bherila/ui/issues",
                 "source": "https://github.com/bherila/ui"
             },
-            "time": "2026-12-28T07:21:23+00:00",
-            "published-time": "2026-12-28T07:58:54+00:00"
+            "time": "2026-12-31T09:07:36+00:00",
+            "published-time": "2026-12-31T09:07:41+00:00"
         },
         {
             "name": "brick/math",

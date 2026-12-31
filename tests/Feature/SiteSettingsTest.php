@@ -180,9 +180,9 @@ class SiteSettingsTest extends TestCase
         $trip = Post::factory()->create();
         $this->actingAs($this->editor);
         $this->put('/admin/settings', ['palette' => 'invented'] + $this->changes())->assertSessionHasErrors('palette');
-        $this->put('/admin/settings', ['palette' => 'plum'] + $this->changes())->assertSessionHasNoErrors();
+        $this->put('/admin/settings', ['palette' => 'orchid'] + $this->changes())->assertSessionHasNoErrors();
         foreach (['/', '/admin/settings', route('admin.posts.editor', $trip)] as $path) {
-            $this->get($path)->assertOk()->assertSee('data-accent="plum"', false)->assertSee('prefers-color-scheme: dark')->assertSee('--primary: var(--ui-heading)', false);
+            $this->get($path)->assertOk()->assertSee('data-accent="orchid"', false)->assertSee('prefers-color-scheme: dark')->assertSee('--primary: var(--ui-heading)', false);
         }
         $this->assertSame('#144933', SiteSettings::read()['accent_light']);
     }
