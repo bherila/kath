@@ -207,6 +207,21 @@ page's nonce, so the editor has the same security policy as every other page. Pu
 yet at 1.0, so its version is pinned. After upgrading it, drag a few blocks and check the
 browser console for policy errors.
 
+## Shared display presets
+
+Select a Gallery or GPX track in the editor. Open **Display presets**, enter a
+name, and choose **Save current settings**. Editors on this site can open the
+panel on any device while online, choose a preset and click **Apply**. The
+choices are copied into the selected block. Publishing still takes a separate step.
+
+- A gallery preset remembers the layout, thumbnail shape and fit.
+- A track preset remembers the map height, chart visibility, layout, units and
+  which statistics to show. Start and end visibility and downloads stay as set
+  on each track.
+- Presets never copy files, captions, image descriptions or focal points. Deleting
+  a preset removes it for all editors on this site. Existing blocks keep their
+  settings. Each site can save up to 40 names per block type.
+
 ## Photos and attachments
 
 **Trip covers.** Use **Cover image** on a saved trip to choose an optional
@@ -262,6 +277,11 @@ choose stacked (the default), equal columns or a wider map or chart. The map com
 first. Narrow blocks stack automatically. If the chart is hidden or the file has no
 elevations, the map uses the full width. Readers can select **Expand map** to fill
 the screen with the map and its linked elevation chart.
+
+Choose miles or kilometers for distance and feet or meters for elevations on each
+track. The chart and its readout use those units too. You can hide any of the
+three figures below the map independently. Hiding a figure changes its display
+only. It does not remove data from the route or download.
 
 **The start and end are hidden by default**, so a run from home does not reveal an address.
 Everything near them is left out, even where the track passes there again. The hidden area

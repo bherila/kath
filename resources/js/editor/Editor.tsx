@@ -2,6 +2,7 @@ import { type Content, Puck, type UiState } from '@puckeditor/core';
 import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 
 import { push, saveLocal } from '../offline/drafts';
+import { BlockPresets } from './BlockPresets';
 import { config } from './blocks';
 import { DraftSaver } from './DraftSaver';
 import { EditorBar, VIEWPORTS } from './EditorBar';
@@ -138,5 +139,5 @@ interface SettingsPanelProps {
 }
 
 function SettingsPanel({ children, itemSelector }: SettingsPanelProps) {
-  return itemSelector ? <>{children}</> : <p className="editor-help">Click a block in the toolbox to add it, or drag it onto the page. Select a block to change it here.</p>;
+  return itemSelector ? <><BlockPresets />{children}</> : <p className="editor-help">Click a block in the toolbox to add it, or drag it onto the page. Select a block to change it here.</p>;
 }
