@@ -122,6 +122,7 @@ final class BlockTree
                     'photo' => $this->upload($item['photo'] ?? null, 'photo', $where),
                     'alt' => $this->text($item['alt'] ?? null, $field['textMax'], $where),
                     'caption' => $this->text($item['caption'] ?? null, $field['textMax'], $where),
+                    ...$this->focus($item['focus'] ?? null, $field['focus']),
                 ], array_values($value ?? []));
 
             case 'trips':
@@ -177,6 +178,21 @@ final class BlockTree
             default:
                 return $this->text($value, $field['max'], $where);
         }
+    }
+
+    /** @param list<string> $positions
+     * @return array{focus?:string}
+     */
+    private function focus(mixed $value, array $positions): array
+    {
+        if ($value === null || $value === 'center') {
+            return [];
+        }
+        if (! in_array($value, $positions, true)) {
+            throw new InvalidArgumentException('Choose a focal point on the photo.');
+        }
+
+        return ['focus' => $value];
     }
 
     private function text(mixed $value, int $max, string $where): string

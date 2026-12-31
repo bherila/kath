@@ -63,6 +63,17 @@ test('stacked photos keep their natural proportions regardless of the thumbnail 
   expect(element.querySelector('.is-contain')).toBeNull();
 });
 
+test('only cropped gallery thumbnails use the chosen focus', () => {
+  const gallery = (ratio: string, fit = 'cover') => page([{ type: 'Gallery', props: {
+    id: 'g', layout: 'three', ratio, fit, photos: [{ photo, alt: '', caption: '', focus: 'top-right' }],
+  } }]);
+
+  expect(gallery('wide').querySelector('.shape-wide .focus-top-right img')).not.toBeNull();
+  expect(gallery('landscape', 'contain').querySelector('.focus-top-right')).toBeNull();
+  expect(gallery('natural').querySelector('.shape-natural img')).not.toBeNull();
+  expect(gallery('natural').querySelector('.focus-top-right')).toBeNull();
+});
+
 test('a file link says what it is', () => {
   const file = { key: 'k', name: 'Packing list.pdf', size: 2048 };
   const link = (text: string) => page([{ type: 'File', props: { id: 'f', file, text } }]);

@@ -114,20 +114,23 @@ function Photo({ photo, alt, caption, position, size, content: Content, puck }: 
 interface GalleryProps extends EditingProps {
   layout: string;
   fit?: 'cover' | 'contain';
+  ratio?: string;
   photos: GalleryItem[];
 }
 
-function Gallery({ layout, fit, photos, puck }: GalleryProps) {
+function Gallery({ layout, fit, ratio = 'square', photos, puck }: GalleryProps) {
   const fill = useTags(puck.isEditing);
   if (photos.length === 0) {
     return <EmptyHint puck={puck}>Empty gallery. Select it to choose photos.</EmptyHint>;
   }
 
-  const contain = layout !== 'one' && fit === 'contain';
+  const cropped = layout !== 'one' && ratio !== 'natural';
+  const contain = cropped && fit === 'contain';
+  const shape = layout !== 'one' && ratio !== 'square' ? ` shape-${ratio}` : '';
   return (
-    <ul className={`block-gallery is-${layout}${contain ? ' is-contain' : ''}`}>
-      {photos.map(({ photo, alt, caption }, index) => (
-        <li key={`${photo.key}-${index}`}>
+    <ul className={`block-gallery is-${layout}${shape}${contain ? ' is-contain' : ''}`}>
+      {photos.map(({ photo, alt, caption, focus }, index) => (
+        <li key={`${photo.key}-${index}`} className={cropped && !contain && focus ? `focus-${focus}` : undefined}>
           <figure>
             <a href={photoUrl(photo, photo.width)}>
               <Picture photo={photo} alt={alt.trim() || `Photo ${index + 1}`} sizes={layout === 'one' ? '(min-width: 48rem) 48rem, 100vw' : '(min-width: 48rem) 24rem, 50vw'} />

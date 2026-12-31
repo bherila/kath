@@ -134,6 +134,22 @@ class UploadTest extends TestCase
         $this->assertSame($file, $attachment['props']['file']);
     }
 
+    public function test_gallery_keeps_a_valid_crop_position_and_shape(): void
+    {
+        $photo = $this->uploadPhoto(UploadedFile::fake()->image('a.jpg', 600, 400))->json();
+        $post = Post::factory()->draft()->create();
+        $save = fn (string $focus, string $ratio = 'wide') => $this->saveBlocks($post, [
+            ['type' => 'Gallery', 'props' => ['id' => 'g', 'ratio' => $ratio, 'photos' => [['photo' => $photo, 'focus' => $focus]]]],
+        ]);
+
+        $save('other')->assertUnprocessable();
+        $save('top', 'other')->assertUnprocessable();
+        $save('bottom-right')->assertOk();
+        $props = $post->refresh()->draft[0]['props'];
+        $this->assertSame('bottom-right', $props['photos'][0]['focus']);
+        $this->assertSame('wide', $props['ratio']);
+    }
+
     public function test_blocks_cannot_use_uploads_the_site_does_not_have(): void
     {
         $post = Post::factory()->draft()->create();

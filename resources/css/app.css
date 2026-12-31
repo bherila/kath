@@ -307,6 +307,20 @@
       }
     }
 
+    &.shape-landscape img { aspect-ratio: 4 / 3; }
+    &.shape-wide img { aspect-ratio: 16 / 9; }
+    &.shape-portrait img { aspect-ratio: 3 / 4; }
+    &.shape-natural img { aspect-ratio: auto; }
+
+    .focus-top-left img { object-position: left top; }
+    .focus-top img { object-position: top; }
+    .focus-top-right img { object-position: right top; }
+    .focus-left img { object-position: left; }
+    .focus-right img { object-position: right; }
+    .focus-bottom-left img { object-position: left bottom; }
+    .focus-bottom img { object-position: bottom; }
+    .focus-bottom-right img { object-position: right bottom; }
+
     &.is-contain img {
       @apply object-contain;
     }
