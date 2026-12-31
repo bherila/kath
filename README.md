@@ -178,6 +178,14 @@ on the device even if the article is later unpublished.
 
 ## How the editor works
 
+Click a tile in **Toolbox** to add it below the selection, or drag it into place.
+When a new block needs content, its settings open automatically. On a phone, tap
+**Toolbox** to add another block, or tap **Settings** again to close the panel.
+Rotating into the phone layout restores the phone preview.
+
+**Recently used** shows up to three block types per editor and site on this browser.
+It remembers only their names. Search always shows each matching block once.
+
 Each block type has three parts:
 
 1. **An entry in `resources/js/editor/blocks.json`**: its name, the fields an editor can

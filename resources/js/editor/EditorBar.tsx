@@ -1,12 +1,13 @@
-import { type Content, createUsePuck, Render, type Viewports } from '@puckeditor/core';
+import { type Content, createUsePuck, Render, useGetPuck, type Viewports } from '@puckeditor/core';
 import { Icon } from 'bwh-ui';
 import { installNavMenu } from 'bwh-ui/nav-menu';
-import { type ReactNode, type RefObject, useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { type ReactNode, type RefObject, useContext, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 
 import { enabled, getJson } from '../offline/drafts';
 import { config } from './blocks';
 import type { DraftSaver, SaveState } from './DraftSaver';
 import type { EditorSettings } from './Editor';
+import { settingsFor, ToolHistoryContext } from './toolHistory';
 import { useIsUploading } from './uploadProgress';
 
 const PHASE_TEXT: Record<SaveState['phase'], string> = {
@@ -178,6 +179,16 @@ function useOnline(): boolean {
 /** Undo, redo and page widths. */
 function PageTools() {
   const dispatch = usePuck((puck) => puck.dispatch);
+  const getPuck = useGetPuck();
+  const { inserted } = useContext(ToolHistoryContext);
+
+  // Wait for Puck to finish the insert and selection before switching panels.
+  useEffect(() => {
+    if (!inserted || getPuck().selectedItem?.props.id !== inserted.id) return;
+    const ui = settingsFor(inserted.type, window.innerWidth < SIDEBAR_WIDTH);
+    if (ui) dispatch({ type: 'setUi', ui, recordHistory: false });
+  }, [dispatch, getPuck, inserted]);
+
   // Keep explicit width choices until the controls disappear or reappear.
   useEffect(() => {
     const layout = window.matchMedia(`(min-width: ${SIDEBAR_WIDTH}px)`);

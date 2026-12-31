@@ -12,6 +12,7 @@ import { signStyles } from './signStyles';
 import type { TagChoice } from './tagField';
 import { TagContext } from './TagInput';
 import { Toolbox } from './Toolbox';
+import { ToolHistoryContext, useToolHistory } from './toolHistory';
 import { TripContext, type TripSettings } from './TripLists';
 import { isUploading } from './uploadProgress';
 import type { UploadSettings } from './uploads';
@@ -113,6 +114,7 @@ export function Editor({ settings, nonce, recover }: EditorProps) {
   );
   const data = useMemo(() => ({ root: {}, content: settings.blocks }), [settings]);
   const [view] = useState(startingView);
+  const { history, onAction } = useToolHistory(settings.owner);
 
   return (
     <Targets.Provider value={settings.targets}>
@@ -122,7 +124,19 @@ export function Editor({ settings, nonce, recover }: EditorProps) {
             <div className="editor-shell">
               <DraftAlert saver={saver} settings={settings} />
               <div className="editor-workspace">
-                <Puck height="100%" config={config} data={data} onChange={onChange} overrides={overrides} viewports={VIEWPORTS} ui={view} dictionary={LABELS} />
+                <ToolHistoryContext.Provider value={history}>
+                  <Puck
+                    height="100%"
+                    config={config}
+                    data={data}
+                    onChange={onChange}
+                    onAction={onAction}
+                    overrides={overrides}
+                    viewports={VIEWPORTS}
+                    ui={view}
+                    dictionary={LABELS}
+                  />
+                </ToolHistoryContext.Provider>
               </div>
             </div>
           </TagContext.Provider>
