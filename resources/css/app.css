@@ -307,6 +307,20 @@
       }
     }
 
+    &.shape-landscape img { aspect-ratio: 4 / 3; }
+    &.shape-wide img { aspect-ratio: 16 / 9; }
+    &.shape-portrait img { aspect-ratio: 3 / 4; }
+    &.shape-natural img { aspect-ratio: auto; }
+
+    .focus-top-left img { object-position: left top; }
+    .focus-top img { object-position: top; }
+    .focus-top-right img { object-position: right top; }
+    .focus-left img { object-position: left; }
+    .focus-right img { object-position: right; }
+    .focus-bottom-left img { object-position: left bottom; }
+    .focus-bottom img { object-position: bottom; }
+    .focus-bottom-right img { object-position: right bottom; }
+
     &.is-contain img {
       @apply object-contain;
     }
@@ -314,6 +328,43 @@
     &.is-three {
       @apply sm:grid-cols-3;
     }
+  }
+
+  html:has(.media-viewer[open]) {
+    overflow: hidden;
+  }
+
+  .media-viewer[open] {
+    @apply fixed inset-0 m-0 flex max-h-none max-w-none flex-col gap-3 bg-background p-3 text-foreground;
+    width: 100%;
+    height: 100dvh;
+    padding-top: max(.75rem, env(safe-area-inset-top));
+    padding-bottom: max(.75rem, env(safe-area-inset-bottom));
+  }
+
+  .viewer-toolbar {
+    @apply flex shrink-0 items-center gap-2 text-sm font-medium tabular-nums;
+
+    button {
+      @apply min-h-11 cursor-pointer rounded-lg bg-muted px-3 hover:bg-border disabled:cursor-default disabled:opacity-50;
+    }
+
+    button:last-child {
+      @apply ml-auto;
+    }
+  }
+
+  .viewer-photo {
+    @apply min-h-0 flex-1;
+    touch-action: pan-y pinch-zoom;
+
+    img {
+      @apply size-full select-none object-contain;
+    }
+  }
+
+  .viewer-caption {
+    @apply max-h-[20dvh] shrink-0 overflow-auto text-center text-sm wrap-anywhere empty:hidden;
   }
 
   .block-file {
@@ -364,6 +415,31 @@
 
     &.is-large {
       height: min(36rem, 80vh);
+    }
+  }
+
+  .track-expand {
+    @apply absolute top-2 right-2 z-[900] min-h-11 cursor-pointer rounded-lg bg-card px-3 text-sm font-medium text-foreground shadow;
+  }
+
+  .expanded-track {
+    @apply grid min-h-0 flex-1 gap-3;
+    grid-template-rows: minmax(10rem, 1fr) auto;
+
+    .track-map:is(.is-small, .is-medium, .is-large) {
+      height: 100%;
+    }
+
+    .track-profile {
+      @apply m-0 min-w-0;
+    }
+
+    @media (orientation: landscape) and (max-height: 32rem) {
+      &:has(.track-profile) {
+        grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+        grid-template-rows: minmax(14rem, 1fr);
+        align-items: center;
+      }
     }
   }
 

@@ -49,6 +49,17 @@
           { "value": "one", "label": "One below another" }
         ]
       },
+      "ratio": {
+        "type": "select",
+        "label": "Thumbnail shape",
+        "options": [
+          { "value": "square", "label": "Square (1:1)" },
+          { "value": "landscape", "label": "Landscape (4:3)" },
+          { "value": "wide", "label": "Widescreen (16:9)" },
+          { "value": "portrait", "label": "Portrait (3:4)" },
+          { "value": "natural", "label": "Original proportions" }
+        ]
+      },
       "fit": {
         "type": "select",
         "label": "Thumbnail fit (two or three across)",
@@ -57,7 +68,10 @@
           { "value": "contain", "label": "Contain (show whole photo)" }
         ]
       },
-      "photos": { "type": "photos", "label": "Images", "max": 60, "textMax": 500 }
+      "photos": {
+        "type": "photos", "label": "Images", "max": 60, "textMax": 500,
+        "focus": ["top-left", "top", "top-right", "left", "center", "right", "bottom-left", "bottom", "bottom-right"]
+      }
     }
   },
   "File": {

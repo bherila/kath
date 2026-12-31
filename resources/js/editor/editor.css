@@ -1,3 +1,5 @@
+@import "./gallery-controls.css";
+
 /* Puck draws this arrow from an embedded image, which the security policy blocks. */
 #editor [class*='zoomSelect'] {
   background-image: url('./chevron.svg?no-inline');

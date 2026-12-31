@@ -1,3 +1,5 @@
+import { supportsViewer } from '../viewer';
+import { expandTrack } from './expand';
 import { drawMap, type TrackMap } from './map';
 import { drawProfile } from './profile';
 import { fetchTrack } from './track';
@@ -11,6 +13,7 @@ export function showTrack(block: HTMLElement, isPreview = false): () => void {
   const profileElement = block.querySelector<HTMLElement>('.track-profile');
   let map: TrackMap | undefined;
   let removeProfile: (() => void) | undefined;
+  let removeExpand: (() => void) | undefined;
   let isGone = false;
 
   void (async () => {
@@ -20,6 +23,9 @@ export function showTrack(block: HTMLElement, isPreview = false): () => void {
         return;
       }
       map = drawMap(mapElement, lines, isPreview);
+      if (!isPreview && supportsViewer()) {
+        removeExpand = expandTrack(mapElement, profileElement);
+      }
       removeProfile = profileElement ? drawProfile(profileElement, lines, map.mark) : undefined;
     } catch {
       const note = block.querySelector('.track-note');
@@ -32,6 +38,7 @@ export function showTrack(block: HTMLElement, isPreview = false): () => void {
 
   return () => {
     isGone = true;
+    removeExpand?.();
     removeProfile?.();
     map?.remove();
   };

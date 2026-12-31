@@ -1,6 +1,7 @@
 import { FieldLabel, useGetPuck } from '@puckeditor/core';
 import type { ChangeEvent } from 'react';
 
+import { GalleryControls } from './GalleryControls';
 import { MediaPicker } from './MediaPicker';
 import { TagInput } from './TagInput';
 import { runUploads, useProgress } from './uploadProgress';
@@ -10,6 +11,7 @@ export interface GalleryItem {
   photo: Photo;
   alt: string;
   caption: string;
+  focus?: string;
 }
 
 interface FieldProps<T> {
@@ -106,25 +108,28 @@ export function PhotosField({ field, name, value: items, onChange }: FieldProps<
   const { waiting, problem, start, insert } = useUploadInto<Photo, GalleryItem[]>(name, uploadPhoto, (old, photo) => [...old, { photo, alt: '', caption: '' }]);
 
   const change = (index: number, text: Partial<GalleryItem>) => onChange(items.map((item, at) => (at === index ? { ...item, ...text } : item)));
-  const move = (index: number, by: -1 | 1) => {
+  const move = (from: number, to: number) => {
+    const item = items[from];
+    if (!item || from === to || !items[to]) return;
     const next = [...items];
-    next.splice(index + by, 0, ...next.splice(index, 1));
+    next.splice(from, 1);
+    next.splice(to, 0, item);
     onChange(next);
   };
 
   return (
     <FieldLabel label={field.label ?? ''} el="div">
       <ol className="upload-list">
-        {items.map(({ photo, alt, caption }, index) => (
+        {items.map(({ photo, alt, caption, focus }, index) => (
           <li key={`${photo.key}-${index}`} className="upload-item">
-            <img src={thumbnail(photo)} alt="" className="upload-photo" />
+            <GalleryControls index={index} src={thumbnail(photo)} focus={focus} onFocus={(focus) => change(index, { focus })} move={move} />
             <input type="text" className="field" aria-label={`Description of photo ${index + 1}`} placeholder="Describe it for blind readers" value={alt} onChange={(event) => change(index, { alt: event.target.value })} />
             <TagInput label={`Caption of photo ${index + 1}`} isLabelHidden placeholder="Caption (optional)" max={500} isOneLine value={caption} onChange={(text) => change(index, { caption: text })} />
             <div className="upload-row">
-              <button type="button" className="upload-button" disabled={index === 0} aria-label={`Move photo ${index + 1} earlier`} onClick={() => move(index, -1)}>
+              <button type="button" className="upload-button" disabled={index === 0} aria-label={`Move photo ${index + 1} earlier`} onClick={() => move(index, index - 1)}>
                 Up
               </button>
-              <button type="button" className="upload-button" disabled={index === items.length - 1} aria-label={`Move photo ${index + 1} later`} onClick={() => move(index, 1)}>
+              <button type="button" className="upload-button" disabled={index === items.length - 1} aria-label={`Move photo ${index + 1} later`} onClick={() => move(index, index + 1)}>
                 Down
               </button>
               <button type="button" className="upload-button" aria-label={`Remove photo ${index + 1}`} onClick={() => onChange(items.filter((_item, at) => at !== index))}>
