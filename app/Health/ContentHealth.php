@@ -57,7 +57,7 @@ final class ContentHealth
         $issues = $this->report();
         $ignored = array_fill_keys(DB::table('ignored_health_issues')->where('site_id', Site::currentId())->pluck('fingerprint')->all(), true);
         $open = array_diff_key($issues, $ignored);
-        Cache::put(self::countKey(), count($open), now()->addDay());
+        Cache::put(self::countKey(), count($open), now()->addDays(2));
 
         return ['open' => $open, 'ignored' => array_intersect_key($issues, $ignored)];
     }

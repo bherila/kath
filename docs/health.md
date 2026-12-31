@@ -2,7 +2,7 @@
 
 Open **Health** in the editing menu. Each issue links to the editor, menu or review screen that can resolve it. **Ignore** hides one finding for all editors while keeping it in the Ignored list. **Undo ignore** brings it back.
 
-The number beside **Health** in the editing menu is the count of open issues when they were last checked, by an editor opening the screen or by the scheduled link check.
+The number beside **Health** in the editing menu is the count of open issues at the last check. It refreshes when an editor opens Health or the last scheduled batch of the day finishes. The previous count stays available for up to two days so a longer batch can finish.
 
 Local checks run when an editor opens or refreshes the screen. No requests to other sites are made by the screen.
 

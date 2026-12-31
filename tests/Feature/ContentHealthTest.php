@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Health\ContentHealth;
 use App\Health\ExternalProbe;
 use App\Health\PublicTransport;
 use App\Models\Post;
@@ -23,6 +24,22 @@ class ContentHealthTest extends TestCase
         config(['site.editors' => ['writer'], 'bherila-auth.oauth_client.provider' => 'bherila']);
         $this->editor = User::factory()->create(['oauth_subject' => 'writer']);
         $this->mock(PublicTransport::class)->shouldNotReceive('addresses', 'head');
+    }
+
+    public function test_the_scheduled_badge_refresh_skips_completed_days_and_manual_reviews_still_refresh(): void
+    {
+        Post::factory()->create(['html' => '<img src="/photo" alt="">']);
+        $this->artisan('health:check-links')->assertSuccessful();
+        $count = ContentHealth::openCount();
+        $this->assertGreaterThan(0, $count);
+
+        Post::factory()->create(['html' => '<img src="/second" alt="">']);
+        $this->travel(15)->minutes();
+        $this->artisan('health:check-links')->assertSuccessful();
+        $this->assertSame($count, ContentHealth::openCount());
+
+        $this->actingAs($this->editor)->get('/admin/health')->assertOk();
+        $this->assertSame($count + 1, ContentHealth::openCount());
     }
 
     public function test_only_editors_can_read_ignore_and_restore_an_issue(): void
@@ -102,6 +119,7 @@ class ContentHealthTest extends TestCase
         }
         $this->travel(1)->day();
         $this->artisan('health:check-links')->assertSuccessful();
+        $this->assertSame(2, ContentHealth::openCount());
         $this->get('/admin/health')->assertSee('public.example.test/missing')->assertSee('3 days')->assertSee('Last external check');
         $this->assertDatabaseCount('external_link_checks', 1);
         $this->travel(1)->day();
