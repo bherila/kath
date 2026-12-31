@@ -13,7 +13,7 @@
         "ext-gd": "*",
         "ext-xmlreader": "*",
         "ext-xmlwriter": "*",
-        "bherila/auth-laravel": "^0.35.4",
+        "bherila/auth-laravel": "^0.35.7",
         "bherila/mcp-laravel-bridge": "^0.8.0",
         "bherila/ui": "0.4.0",
         "laravel/framework": "^13.45.0",
