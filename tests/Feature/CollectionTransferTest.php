@@ -9,6 +9,7 @@ use App\Models\CmsItem;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use Tests\TestCase;
 
@@ -196,6 +197,14 @@ class CollectionTransferTest extends TestCase
         $this->post($url, ['items' => [$items[0]->id => 2, $items[1]->id => 2, $items[2]->id => 2]])->assertSessionHasNoErrors();
         $this->assertSame([$items[3]->id], $this->collection->items()->whereNull('live')->pluck('id')->all());
         $this->assertSame([$items[1]->id], array_map(fn (string $url) => (int) basename($url), array_keys(Catalog::incoming($items[0]))));
+    }
+
+    public function test_a_batch_locks_the_site_before_it_reads(): void
+    {
+        $draft = $this->catalog->saveItem($this->collection, null, ['values' => ['title' => 'Hut']], 0, $this->editor);
+        DB::enableQueryLog();
+        $this->catalog->publishItems($this->collection, [$draft->id => 1], $this->editor);
+        $this->assertMatchesRegularExpression('/^select \\* from .sites. /', DB::getQueryLog()[0]['query']);
     }
 
     public function test_an_import_is_picked_out_only_in_its_own_collection(): void

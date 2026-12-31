@@ -98,6 +98,8 @@ final class Catalog
     public function publishItems(CmsCollection $collection, array $revisions, User $user): void
     {
         DB::transaction(function () use ($collection, $revisions, $user): void {
+            // Lock before the first read, or the batch could be checked against fields that just changed.
+            Site::query()->lockForUpdate()->findOrFail(Site::currentId());
             $waiting = $collection->items()->whereKey(array_keys($revisions))->orderBy('id')->get();
             if ($waiting->count() !== count($revisions)) {
                 throw ValidationException::withMessages(['items' => 'An item is no longer in this collection. Reload and choose again.']);
