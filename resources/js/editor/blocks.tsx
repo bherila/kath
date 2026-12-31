@@ -166,10 +166,11 @@ interface TrackProps extends EditingProps {
   ends: string;
   height: string;
   profile: string;
+  layout?: string;
   download: string;
 }
 
-function Track({ track, ends, height, profile, download, puck }: TrackProps) {
+function Track({ track, ends, height, profile, layout = 'stacked', download, puck }: TrackProps) {
   if (!track) {
     return <EmptyHint puck={puck}>No track yet. Select this to choose a GPX file.</EmptyHint>;
   }
@@ -178,7 +179,16 @@ function Track({ track, ends, height, profile, download, puck }: TrackProps) {
     return <EmptyHint puck={puck}>This track never gets far from its start and end, so hiding them leaves nothing to show.</EmptyHint>;
   }
 
-  const view = <TrackView version={version} isWhole={ends === 'shown'} height={height} hasProfile={profile === 'shown'} hasDownload={download === 'yes'} />;
+  const view = (
+    <TrackView
+      version={version}
+      isWhole={ends === 'shown'}
+      height={height}
+      layout={layout}
+      hasProfile={profile === 'shown' && version.gain !== null}
+      hasDownload={download === 'yes'}
+    />
+  );
   return puck.isEditing ? <TrackPreview key={[version.key, height, profile].join()}>{view}</TrackPreview> : view;
 }
 
@@ -186,18 +196,21 @@ interface TrackViewProps {
   version: TrackVersion;
   isWhole: boolean;
   height: string;
+  layout: string;
   hasProfile: boolean;
   hasDownload: boolean;
 }
 
 /** resources/js/track draws the map and the elevations into this. */
-function TrackView({ version: { key, distance, gain, high }, isWhole, height, hasProfile, hasDownload }: TrackViewProps) {
+function TrackView({ version: { key, distance, gain, high }, isWhole, height, layout, hasProfile, hasDownload }: TrackViewProps) {
   return (
     <div className="block-track" data-track={key}>
-      <div className={`track-map is-${height}`}>
-        <p className="track-note">The map needs JavaScript.</p>
+      <div className={`track-visuals is-${hasProfile ? layout : 'stacked'}`}>
+        <div className={`track-map is-${height}`}>
+          <p className="track-note">The map needs JavaScript.</p>
+        </div>
+        {hasProfile && <div className="track-profile" />}
       </div>
-      {hasProfile && gain !== null && <div className="track-profile" />}
       <dl className="track-facts">
         <Fact label="Distance" value={formatMiles(distance)} />
         {gain !== null && <Fact label="Elevation gain" value={formatFeet(gain)} />}

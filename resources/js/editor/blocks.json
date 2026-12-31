@@ -88,6 +88,16 @@
           { "value": "hidden", "label": "Hide" }
         ]
       },
+      "layout": {
+        "type": "select",
+        "label": "Map and elevation chart",
+        "options": [
+          { "value": "stacked", "label": "Stacked (map above chart)" },
+          { "value": "wide-left", "label": "Map ⅔ · Chart ⅓" },
+          { "value": "equal", "label": "Map ½ · Chart ½" },
+          { "value": "wide-right", "label": "Map ⅓ · Chart ⅔" }
+        ]
+      },
       "download": {
         "type": "radio",
         "label": "Let readers download the track",

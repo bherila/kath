@@ -1,3 +1,4 @@
+import { defaultProps, definitions } from '@/editor/fields';
 import { toHtml } from '@/editor/toHtml';
 import { drawProfile, ticks } from '@/track/profile';
 import { type Line, spotAt } from '@/track/track';
@@ -25,14 +26,30 @@ test('a track says nothing about its hidden ends unless they are shown', () => {
   expect(whole.querySelector('.track-hint, a')).toBeNull();
 });
 
+test('old and new tracks stack the map above the elevation chart by default', () => {
+  expect(defaultProps(definitions.Track).layout).toBe('stacked');
+  expect(block({}).querySelector('.track-visuals.is-stacked > .track-map + .track-profile')).not.toBeNull();
+});
+
+test.each(['wide-left', 'equal', 'wide-right'])('the %s layout pairs just the map and chart', (layout) => {
+  const html = block({ layout, download: 'yes' });
+  const visuals = html.querySelector(`.track-visuals.is-${layout}`);
+  expect(visuals?.querySelector('.track-map + .track-profile')).toBeTruthy();
+  expect(visuals?.children).toHaveLength(2);
+  expect(html.querySelector('.track-visuals + .track-facts + .track-hint + .track-download')).not.toBeNull();
+});
+
 test('a track without elevations has no elevation chart', () => {
   const facts = (element: HTMLElement) => [...element.querySelectorAll('dt')].map((label) => label.textContent);
 
   expect(facts(block({}))).toEqual(['Distance', 'Elevation gain', 'Highest point']);
-  const flat = block({ track: { ...track, hidden: { ...hidden, gain: null, high: null } } });
+  const flat = block({ layout: 'wide-left', track: { ...track, hidden: { ...hidden, gain: null, high: null } } });
   expect(facts(flat)).toEqual(['Distance']);
   expect(flat.querySelector('.track-profile')).toBeNull();
-  expect(block({ profile: 'hidden' }).querySelector('.track-profile')).toBeNull();
+  expect(flat.querySelector('.track-visuals.is-stacked')).not.toBeNull();
+  const hiddenProfile = block({ profile: 'hidden', layout: 'equal' });
+  expect(hiddenProfile.querySelector('.track-profile')).toBeNull();
+  expect(hiddenProfile.querySelector('.track-visuals.is-stacked')).not.toBeNull();
 });
 
 test('a track with nothing to show publishes nothing, rather than its ends', () => {
@@ -62,6 +79,20 @@ test('places between points are worked out, and gaps are not crossed', () => {
 test('axis labels are round numbers inside the range', () => {
   expect(ticks(9843, 14433, 3)).toEqual([10000, 12000, 14000]);
   expect(ticks(0, 1.2, 6)).toEqual([0, 0.2, 0.4, 0.6, 0.8, 1, 1.2]);
+});
+
+test('a narrow chart leaves room for distance labels and aligns the last label inward', () => {
+  const width = jest.spyOn(Element.prototype, 'clientWidth', 'get').mockReturnValue(208);
+  try {
+    const element = document.createElement('div');
+    const stop = drawProfile(element, [[{ lat: 0, lon: 0, elevation: 100, at: 0 }, { lat: 1, lon: 1, elevation: 200, at: 16093.44 }]], () => {});
+    const labels = [...element.querySelectorAll('.profile-label')].filter((label) => label.textContent?.endsWith(' mi'));
+    expect(labels.map((label) => label.textContent)).toEqual(['5 mi', '10 mi']);
+    expect(labels.at(-1)?.getAttribute('text-anchor')).toBe('end');
+    stop();
+  } finally {
+    width.mockRestore();
+  }
 });
 
 test('the elevation chart works from the keyboard', () => {

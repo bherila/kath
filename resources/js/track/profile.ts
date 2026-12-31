@@ -111,8 +111,12 @@ function drawPlot(chart: HTMLElement, lines: Line[], length: number): Plot {
     );
   }
   const miles = toMiles(length);
-  for (const value of ticks(0, miles, width < 480 ? 4 : 6)) {
-    svg.append(draw('text', { class: 'profile-label', x: x((value / miles) * length), y: HEIGHT - 6, 'text-anchor': 'middle' }, value === 0 ? '0' : `${value.toLocaleString('en-US')} mi`));
+  // On narrow profiles, leave room for the units and keep the last label inside the SVG.
+  const intervals = Math.max(2, Math.min(6, Math.floor((right - left) / 64)));
+  for (const value of ticks(0, miles, intervals)) {
+    const position = x((value / miles) * length);
+    const anchor = position > width - 32 ? 'end' : 'middle';
+    svg.append(draw('text', { class: 'profile-label', x: position, y: HEIGHT - 6, 'text-anchor': anchor }, value === 0 ? '0' : `${value.toLocaleString('en-US')} mi`));
   }
   for (const line of lines) {
     const path = line.map(place).join('L');
