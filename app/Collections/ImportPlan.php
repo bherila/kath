@@ -87,13 +87,17 @@ final class ImportPlan
         return compact('token', 'plan', 'unchanged');
     }
 
-    /** Only the opaque receipt comes back from the browser. Recheck all dependencies and revisions. */
-    public function apply(CmsCollection $collection, User $user, string $token): int
+    /**
+     * Only the opaque receipt comes back from the browser. Recheck all dependencies and revisions.
+     *
+     * @return list<int> The items that were saved
+     */
+    public function apply(CmsCollection $collection, User $user, string $token): array
     {
         $this->check($collection, $user);
         $key = $this->key($collection, $user, $token);
 
-        return DB::transaction(function () use ($key, $collection, $user): int {
+        return DB::transaction(function () use ($key, $collection, $user): array {
             Site::query()->lockForUpdate()->findOrFail(Site::currentId());
             $pending = Cache::pull($key);
             if (! $pending) {
@@ -104,15 +108,16 @@ final class ImportPlan
                 Exchange::fail('The collection changed. Preview the file again.');
             }
             $items = $current->items()->whereKey(array_column($pending['rows'], 'id'))->lockForUpdate()->get()->keyBy('id');
+            $saved = [];
             foreach ($pending['rows'] as $row) {
                 $item = $items->get($row['id']);
                 if ($row['id'] && ! $item) {
                     Exchange::fail('An item has been removed. Nothing was imported.');
                 }
-                $this->catalog->saveItem($current, $item, $row['draft'], $row['revision'], $user);
+                $saved[] = $this->catalog->saveItem($current, $item, $row['draft'], $row['revision'], $user)->id;
             }
 
-            return count($pending['rows']);
+            return $saved;
         });
     }
 }

@@ -2,6 +2,7 @@
 @section('private','true')
 @section('title',$collection->draft['name'].' items')
 @section('actions')
+    @if ($drafts)<a href="{{ route('admin.collections.drafts',$collection) }}" class="button-quiet min-h-11">Publish drafts ({{ $drafts }})</a>@endif
     @if ($collection->live)<a href="{{ route('admin.collections.items.create',$collection) }}" class="button min-h-11">New item</a>@endif
 @endsection
 @section('content')
