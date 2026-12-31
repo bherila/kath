@@ -40,6 +40,17 @@ test.each(['wide-left', 'equal', 'wide-right'])('the %s layout pairs just the ma
   expect(html.querySelector('.track-visuals + .track-facts + .track-hint + .track-download')).not.toBeNull();
 });
 
+test('track facts use independent units, respect hidden ends and can be turned off separately', () => {
+  const facts = (props: object) => [...block(props).querySelectorAll('dd')].map((item) => item.textContent);
+  expect(facts({ distanceUnit: 'km', elevationUnit: 'm' })).toEqual(['8 km', '610 m', '4,401 m']);
+  expect(facts({ distanceUnit: 'km', showHigh: 'hidden' })).toEqual(['8 km', '2,001 ft']);
+  expect(facts({ elevationUnit: 'm', showGain: 'hidden' })).toEqual(['5 miles', '4,401 m']);
+  const bare = block({ showHigh: 'hidden', showGain: 'hidden', showDistance: 'hidden' });
+  expect(bare.querySelector('dl')).toBeNull();
+  expect(bare.querySelector('.track-profile')).not.toBeNull();
+  expect(bare.querySelector('.track-hint')).not.toBeNull();
+});
+
 test('a track without elevations has no elevation chart', () => {
   const facts = (element: HTMLElement) => [...element.querySelectorAll('dt')].map((label) => label.textContent);
 
@@ -134,4 +145,17 @@ test('expanding and closing restores the same linked map and chart and returns f
   expect(document.activeElement).toBe(button);
   remove();
   root.remove();
+});
+
+test('the profile, keyboard and accessible readouts follow the chosen units', () => {
+  const element = block({ distanceUnit: 'km', elevationUnit: 'm' }).querySelector<HTMLElement>('.track-profile')!;
+  const stop = drawProfile(element, lines, () => {});
+  const chart = element.querySelector('[role=slider]');
+  chart?.dispatchEvent(new KeyboardEvent('keydown', { key: 'End' }));
+  expect(chart?.getAttribute('aria-valuetext')).toBe('2 km, 3,000 m');
+  expect(element.querySelector('.profile-readout')?.textContent).toBe('2 km, 3,000 m');
+  expect(chart?.textContent).toContain('2 km');
+  expect(chart?.textContent).toContain('3,000 m');
+  expect(chart?.textContent).not.toMatch(/ mi| ft/);
+  stop();
 });

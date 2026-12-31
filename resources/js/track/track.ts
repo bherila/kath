@@ -1,4 +1,4 @@
-/** Meters, as the server measures. Readers see miles and feet. */
+/** Meters, as the server measures. Display units are a property of each track block. */
 export interface Spot {
   lat: number;
   lon: number;
@@ -42,18 +42,18 @@ export function spotAt(lines: Line[], at: number): Spot | undefined {
 const METERS_PER_MILE = 1609.344;
 const METERS_PER_FOOT = 0.3048;
 
-export function toMiles(meters: number): number {
-  return meters / METERS_PER_MILE;
-}
-
-export function toFeet(meters: number): number {
-  return meters / METERS_PER_FOOT;
-}
-
-export function formatMiles(meters: number): string {
-  return `${toMiles(meters).toLocaleString('en-US', { maximumFractionDigits: 1 })} miles`;
-}
-
-export function formatFeet(meters: number): string {
-  return `${Math.round(toFeet(meters)).toLocaleString('en-US')} ft`;
+export function trackUnits(distanceUnit: 'mi' | 'km' = 'mi', elevationUnit: 'ft' | 'm' = 'ft') {
+  const distance = (meters: number) => meters / (distanceUnit === 'km' ? 1000 : METERS_PER_MILE);
+  const elevation = (meters: number) => elevationUnit === 'm' ? meters : meters / METERS_PER_FOOT;
+  return {
+    distance, elevation, distanceUnit, elevationUnit,
+    minimumRange: elevation(200 * METERS_PER_FOOT),
+    formatDistance(meters: number) {
+      const value = distance(meters).toLocaleString('en-US', { maximumFractionDigits: 1 });
+      return `${value} ${distanceUnit === 'km' ? 'km' : value === '1' ? 'mile' : 'miles'}`;
+    },
+    formatElevation(meters: number) {
+      return `${Math.round(elevation(meters)).toLocaleString('en-US')} ${elevationUnit}`;
+    },
+  };
 }

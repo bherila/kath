@@ -1,12 +1,12 @@
-import { formatFeet, formatMiles, type Line, type Spot, spotAt, toFeet, toMiles } from './track';
+import { type Line, type Spot, spotAt, trackUnits } from './track';
 
 const HEIGHT = 180;
 const MARGIN = { top: 10, right: 12, bottom: 24, left: 60 };
-/** In feet. Without it, a flat walk would look like a mountain range. */
-const SMALLEST_RANGE = 200;
 
 /** Draws elevation against distance, and reports the place being pointed at. */
 export function drawProfile(element: HTMLElement, lines: Line[], onPoint: (spot: Spot | undefined) => void): () => void {
+  // Older saved blocks have no unit classes.
+  const units = trackUnits(element.classList.contains('distance-km') ? 'km' : 'mi', element.classList.contains('elevation-m') ? 'm' : 'ft');
   const length = lines.at(-1)?.at(-1)?.at ?? 0;
   const { ownerDocument: page } = element;
 
@@ -26,11 +26,11 @@ export function drawProfile(element: HTMLElement, lines: Line[], onPoint: (spot:
   chart.setAttribute('aria-valuemin', '0');
   chart.setAttribute('aria-valuemax', '100');
   chart.setAttribute('aria-valuenow', '0');
-  chart.setAttribute('aria-valuetext', formatMiles(0));
+  chart.setAttribute('aria-valuetext', units.formatDistance(0));
   element.replaceChildren(heading, chart);
 
   let at = 0;
-  let plot = drawPlot(chart, lines, length);
+  let plot = drawPlot(chart, lines, length, units);
 
   const point = (to: number) => {
     at = Math.min(length, Math.max(0, to));
@@ -40,7 +40,7 @@ export function drawProfile(element: HTMLElement, lines: Line[], onPoint: (spot:
     }
     plot.mark(spot);
     onPoint(spot);
-    const text = `${formatMiles(at)}, ${formatFeet(spot.elevation)}`;
+    const text = `${units.formatDistance(at)}, ${units.formatElevation(spot.elevation)}`;
     readout.textContent = text;
     chart.setAttribute('aria-valuenow', String(Math.round((at / length) * 100)));
     chart.setAttribute('aria-valuetext', text);
@@ -68,7 +68,7 @@ export function drawProfile(element: HTMLElement, lines: Line[], onPoint: (spot:
   const resized = new ResizeObserver(() => {
     if (chart.clientWidth !== plot.width) {
       clear();
-      plot = drawPlot(chart, lines, length);
+      plot = drawPlot(chart, lines, length, units);
     }
   });
   resized.observe(chart);
@@ -81,20 +81,20 @@ interface Plot {
   mark: (spot: Spot | undefined) => void;
 }
 
-function drawPlot(chart: HTMLElement, lines: Line[], length: number): Plot {
+function drawPlot(chart: HTMLElement, lines: Line[], length: number, units: ReturnType<typeof trackUnits>): Plot {
   const width = chart.clientWidth;
   const left = MARGIN.left;
   const right = Math.max(left + 1, width - MARGIN.right);
   const bottom = HEIGHT - MARGIN.bottom;
 
-  const feet = lines.flat().map(({ elevation }) => toFeet(elevation ?? 0));
-  const lowest = feet.reduce((low, value) => Math.min(low, value), Infinity);
-  const highest = Math.max(lowest + SMALLEST_RANGE, feet.reduce((high, value) => Math.max(high, value), -Infinity));
+  const elevations = lines.flat().map(({ elevation }) => units.elevation(elevation ?? 0));
+  const lowest = elevations.reduce((low, value) => Math.min(low, value), Infinity);
+  const highest = Math.max(lowest + units.minimumRange, elevations.reduce((high, value) => Math.max(high, value), -Infinity));
   const heightTicks = ticks(lowest, highest, 4);
 
   const x = (at: number) => left + (at / length) * (right - left);
   const y = (value: number) => bottom - ((value - lowest) / (highest - lowest)) * (bottom - MARGIN.top);
-  const place = ({ at, elevation }: Spot) => `${x(at).toFixed(1)},${y(toFeet(elevation ?? 0)).toFixed(1)}`;
+  const place = ({ at, elevation }: Spot) => `${x(at).toFixed(1)},${y(units.elevation(elevation ?? 0)).toFixed(1)}`;
 
   const draw = (name: string, attributes: Record<string, string | number>, text = '') => {
     const shape = chart.ownerDocument.createElementNS('http://www.w3.org/2000/svg', name);
@@ -107,16 +107,16 @@ function drawPlot(chart: HTMLElement, lines: Line[], length: number): Plot {
   for (const value of heightTicks) {
     svg.append(
       draw('line', { class: 'profile-grid', x1: left, x2: right, y1: y(value), y2: y(value) }),
-      draw('text', { class: 'profile-label', x: left - 8, y: y(value) + 4, 'text-anchor': 'end' }, `${value.toLocaleString('en-US')} ft`),
+      draw('text', { class: 'profile-label', x: left - 8, y: y(value) + 4, 'text-anchor': 'end' }, `${value.toLocaleString('en-US')} ${units.elevationUnit}`),
     );
   }
-  const miles = toMiles(length);
+  const distance = units.distance(length);
   // On narrow profiles, leave room for the units and keep the last label inside the SVG.
   const intervals = Math.max(2, Math.min(6, Math.floor((right - left) / 64)));
-  for (const value of ticks(0, miles, intervals)) {
-    const position = x((value / miles) * length);
+  for (const value of ticks(0, distance, intervals)) {
+    const position = x((value / distance) * length);
     const anchor = position > width - 32 ? 'end' : 'middle';
-    svg.append(draw('text', { class: 'profile-label', x: position, y: HEIGHT - 6, 'text-anchor': anchor }, value === 0 ? '0' : `${value.toLocaleString('en-US')} mi`));
+    svg.append(draw('text', { class: 'profile-label', x: position, y: HEIGHT - 6, 'text-anchor': anchor }, value === 0 ? '0' : `${value.toLocaleString('en-US')} ${units.distanceUnit}`));
   }
   for (const line of lines) {
     const path = line.map(place).join('L');
@@ -140,7 +140,7 @@ function drawPlot(chart: HTMLElement, lines: Line[], length: number): Plot {
       cursor.setAttribute('x1', String(x(spot.at)));
       cursor.setAttribute('x2', String(x(spot.at)));
       dot.setAttribute('cx', String(x(spot.at)));
-      dot.setAttribute('cy', String(y(toFeet(spot.elevation))));
+      dot.setAttribute('cy', String(y(units.elevation(spot.elevation))));
       svg.append(cursor, dot);
     },
   };
