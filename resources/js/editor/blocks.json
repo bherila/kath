@@ -49,6 +49,14 @@
           { "value": "one", "label": "One below another" }
         ]
       },
+      "fit": {
+        "type": "select",
+        "label": "Thumbnail fit (two or three across)",
+        "options": [
+          { "value": "cover", "label": "Cover (crop to fill)" },
+          { "value": "contain", "label": "Contain (show whole photo)" }
+        ]
+      },
       "photos": { "type": "photos", "label": "Images", "max": 60, "textMax": 500 }
     }
   },

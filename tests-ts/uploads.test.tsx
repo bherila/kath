@@ -1,5 +1,6 @@
 import type { Content } from '@puckeditor/core';
 
+import { defaultProps, definitions } from '@/editor/fields';
 import { toHtml } from '@/editor/toHtml';
 import { isUploading, runUploads } from '@/editor/uploadProgress';
 import { fitWithin, formatSize } from '@/editor/uploads';
@@ -40,6 +41,26 @@ test('gallery photos open the largest copy, and always have a name', () => {
 
   expect([...element.querySelectorAll('a')].map((link) => link.getAttribute('href'))).toEqual(['/media/k/2000.webp', '/media/k/2000.webp']);
   expect([...element.querySelectorAll('img')].map((image) => image.getAttribute('alt'))).toEqual(['A lake', 'Photo 2']);
+});
+
+test.each(['two', 'three'])('galleries %s across default to cover and can show whole photos in their thumbnails', (layout) => {
+  const gallery = (fit?: string) => page([{ type: 'Gallery', props: { id: 'g', layout, fit, photos: [{ photo, alt: 'Lake', caption: 'June' }] } }]);
+
+  expect(defaultProps(definitions.Gallery).fit).toBe('cover');
+  expect(gallery().innerHTML).toBe(gallery('cover').innerHTML);
+  expect(gallery().querySelector('.is-contain')).toBeNull();
+  const contained = gallery('contain');
+  expect(contained.querySelector(`.block-gallery.is-${layout}.is-contain img`)?.getAttribute('alt')).toBe('Lake');
+  expect(contained.querySelector('a')?.getAttribute('href')).toBe('/media/k/2000.webp');
+  expect(contained.querySelector('figcaption')?.textContent).toBe('June');
+});
+
+test('stacked photos keep their natural proportions regardless of the thumbnail choice', () => {
+  const photos = [{ photo, alt: 'Lake', caption: '' }];
+  const element = page([{ type: 'Gallery', props: { id: 'g', layout: 'one', fit: 'contain', photos } }]);
+
+  expect(element.querySelector('.block-gallery.is-one img')).not.toBeNull();
+  expect(element.querySelector('.is-contain')).toBeNull();
 });
 
 test('a file link says what it is', () => {

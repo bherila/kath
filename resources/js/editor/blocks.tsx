@@ -113,21 +113,22 @@ function Photo({ photo, alt, caption, position, size, content: Content, puck }: 
 
 interface GalleryProps extends EditingProps {
   layout: string;
+  fit?: 'cover' | 'contain';
   photos: GalleryItem[];
 }
 
-function Gallery({ layout, photos, puck }: GalleryProps) {
+function Gallery({ layout, fit, photos, puck }: GalleryProps) {
   const fill = useTags(puck.isEditing);
   if (photos.length === 0) {
     return <EmptyHint puck={puck}>Empty gallery. Select it to choose photos.</EmptyHint>;
   }
 
+  const contain = layout !== 'one' && fit === 'contain';
   return (
-    <ul className={`block-gallery is-${layout}`}>
+    <ul className={`block-gallery is-${layout}${contain ? ' is-contain' : ''}`}>
       {photos.map(({ photo, alt, caption }, index) => (
         <li key={`${photo.key}-${index}`}>
           <figure>
-            {/* Opens the whole photo, because rows of photos are cropped to line up. */}
             <a href={photoUrl(photo, photo.width)}>
               <Picture photo={photo} alt={alt.trim() || `Photo ${index + 1}`} sizes={layout === 'one' ? '(min-width: 48rem) 48rem, 100vw' : '(min-width: 48rem) 24rem, 50vw'} />
             </a>

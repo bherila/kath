@@ -307,6 +307,10 @@
       }
     }
 
+    &.is-contain img {
+      @apply object-contain;
+    }
+
     &.is-three {
       @apply sm:grid-cols-3;
     }
