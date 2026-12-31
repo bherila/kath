@@ -3,6 +3,7 @@
 namespace App\Http\Requests;
 
 use App\Models\Site;
+use App\Models\SiteSettings;
 use App\Models\Upload;
 use App\Rules\AccentColor;
 use App\Rules\MetaTags;
@@ -34,7 +35,9 @@ final class SaveSettingsRequest extends FormRequest
             'categories' => ['sometimes', 'required', 'array', 'list', 'max:50'],
             'categories.*' => ['array:slug,label,page_id'],
             'categories.*.page_id' => ['nullable', 'integer', Rule::exists('posts', 'id')->where('site_id', Site::currentId())
-                ->where(fn ($query) => $query->whereNotNull('published_at')->where('page_path', '!=', '/'))],
+                // A page that goes offline keeps its category, so publishing it again brings it back.
+                ->where(fn ($query) => $query->where('page_path', '!=', '/')
+                    ->where(fn ($query) => $query->whereNotNull('published_at')->orWhereIn('id', array_values(SiteSettings::categoryPages()))))],
             'categories.*.slug' => ['required', 'string', 'max:60', 'distinct:strict', 'regex:/^(?=.*[a-z])[a-z0-9]+(?:-[a-z0-9]+)*$/D'],
             'categories.*.label' => ['required', 'string', 'max:80'],
         ];

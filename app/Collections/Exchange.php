@@ -152,7 +152,7 @@ final class Exchange
                 if (str_starts_with($value, "'") && self::special(substr($value, 1))) {
                     $value = substr($value, 1);
                 }
-                if ($value !== '' && (($field['multiple'] ?? false) || in_array($field['type'], ['image', 'file', 'gallery', 'link', 'multi_choice'], true))) {
+                if ($value !== '' && (($field['multiple'] ?? false) || in_array($field['type'], ['image', 'file', 'gallery', 'track', 'link', 'multi_choice'], true))) {
                     $value = json_decode($value, true, 16, JSON_THROW_ON_ERROR | JSON_BIGINT_AS_STRING);
                 }
                 $values[$id] = $value;

@@ -230,6 +230,12 @@ class CollectionMapTest extends TestCase
         $this->get('/routes/loop')->assertSee('data-track="'.$track['whole']['key'].'"', false);
         $this->assertDatabaseMissing('published_media', ['asset' => $track['hidden']['key']]);
 
+        // An export can be brought back unchanged, also with a location that starts like a formula.
+        $this->catalog->saveItem($routes, $item->refresh(), ['slug' => 'loop', 'values' => [$place => '-33.8568, 151.2153'] + $item->draft['values']], 4, $this->editor);
+        $file = $this->get("$base/export/csv")->assertOk()->streamedContent();
+        $this->assertStringContainsString($track['key'], $file);
+        $this->post("$base/transfer", ['file' => UploadedFile::fake()->createWithContent('routes.csv', $file)])->assertOk()->assertSee('0 new · 0 changed · 1 unchanged');
+
         $upload = Upload::sole();
         $this->get('/admin/media/'.$upload->id)->assertOk()->assertSee('Loop');
         $this->delete('/admin/media/'.$upload->id, ['confirm' => '1', 'history' => '1'])->assertSessionHasErrors('media');
@@ -256,8 +262,13 @@ class CollectionMapTest extends TestCase
         // Taking the page offline brings the list of posts back at once.
         $page->fresh()->withdraw();
         $this->get('/14ers')->assertOk()->assertSee('A climb');
+        // Saving other settings meanwhile keeps the page, so publishing it brings it back.
+        $this->actingAs($this->editor)->get('/admin/settings/categories')->assertSee('<option value="'.$page->id.'" selected>Page (offline)</option>', false)->assertDontSee('value="'.$draft->id.'"', false);
+        $this->put('/admin/settings', ['revision' => 1, 'categories' => $categories($page->id)])->assertSessionHasNoErrors();
+        $this->put('/admin/settings', ['revision' => 2, 'categories' => $categories($draft->id)])->assertSessionHasErrors('categories.0.page_id');
         $page->fresh()->publish($this->editor);
-        $this->actingAs($this->editor)->put('/admin/settings', ['revision' => 1, 'categories' => $categories(null)])->assertSessionHasNoErrors();
+        $this->get('/14ers')->assertSee('Mine');
+        $this->put('/admin/settings', ['revision' => 2, 'categories' => $categories(null)])->assertSessionHasNoErrors();
         $this->get('/14ers')->assertSee('A climb');
         $this->get('/my-peaks')->assertOk()->assertSee('Mine');
     }
