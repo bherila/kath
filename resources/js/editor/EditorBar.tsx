@@ -1,12 +1,13 @@
-import { type Content, createUsePuck, Render, type Viewports } from '@puckeditor/core';
+import { type Content, createUsePuck, Render, useGetPuck, type Viewports } from '@puckeditor/core';
 import { Icon } from 'bwh-ui';
 import { installNavMenu } from 'bwh-ui/nav-menu';
-import { type ReactNode, type RefObject, useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { type ReactNode, type RefObject, useContext, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 
 import { enabled, getJson } from '../offline/drafts';
 import { config } from './blocks';
 import type { DraftSaver, SaveState } from './DraftSaver';
 import type { EditorSettings } from './Editor';
+import { settingsFor, ToolHistoryContext } from './toolHistory';
 import { useIsUploading } from './uploadProgress';
 
 const PHASE_TEXT: Record<SaveState['phase'], string> = {
@@ -17,14 +18,25 @@ const PHASE_TEXT: Record<SaveState['phase'], string> = {
   conflict: 'Conflicting changes · Review required',
   refused: '',
   failed: '',
+  'storage-error': '',
 };
 
 // The widest matches the site's widest layout, so the page is shown larger.
+const PHONE_WIDTH = 390;
 export const VIEWPORTS = [
-  { width: 390, height: 'auto', label: 'Phone width', icon: <Draw path="M8 2h8q2 0 2 2v16q0 2-2 2H8q-2 0-2-2V4q0-2 2-2zM12 18h.01" /> },
+  { width: PHONE_WIDTH, height: 'auto', label: 'Phone width', icon: <Draw path="M8 2h8q2 0 2 2v16q0 2-2 2H8q-2 0-2-2V4q0-2 2-2zM12 18h.01" /> },
   { width: 768, height: 'auto', label: 'Tablet width', icon: <Draw path="M6 2h12q2 0 2 2v16q0 2-2 2H6q-2 0-2-2V4q0-2 2-2zM12 18h.01" /> },
   { width: 1056, height: 'auto', label: 'Computer width', icon: <Draw path="M4 3h16q2 0 2 2v10q0 2-2 2H4q-2 0-2-2V5q0-2 2-2zM8 21h8M12 17v4" /> },
 ] satisfies Viewports;
+
+// Puck switches from the bottom panel to sidebars at this width.
+export const SIDEBAR_WIDTH = 638;
+
+export function previewWidth(screen: number): number {
+  if (screen < SIDEBAR_WIDTH) return PHONE_WIDTH;
+  const distance = (width: number) => Math.abs(screen - width);
+  return VIEWPORTS.reduce((best, next) => (distance(next.width) < distance(best.width) ? next : best)).width;
+}
 
 const usePuck = createUsePuck();
 
@@ -33,19 +45,20 @@ interface EditorBarProps {
   settings: EditorSettings;
 }
 
-export function EditorBar({ saver, settings }: EditorBarProps) {
+function useSaveStatus(saver: DraftSaver<Content>) {
   const { phase, message } = useSyncExternalStore(saver.subscribe, saver.getState);
-  const uploading = useIsUploading();
   const online = useOnline();
+  const problem = phase === 'storage-error' || phase === 'refused' || phase === 'conflict' || (phase === 'failed' && online);
+  const local = phase === 'local' || phase === 'failed';
+  const status = !online && local ? 'Offline · Saved here' : !online && phase === 'saved' ? 'Offline' : PHASE_TEXT[phase];
+  return { phase, message, online, problem, status };
+}
+
+// Puck collapses its entire header when a mobile panel is open.
+export function DraftAlert({ saver, settings }: EditorBarProps) {
+  const { phase, message, online, problem } = useSaveStatus(saver);
   const dialog = useRef<HTMLDialogElement>(null);
   const [latest, setLatest] = useState<EditorSettings>();
-  const [edited, setEdited] = useState(settings.changed ?? false);
-  if (!edited && phase !== 'saved') setEdited(true);
-
-  const offline = !online && (phase === 'saved' || phase === 'local' || phase === 'failed');
-  const problem = !offline && (phase === 'conflict' || phase === 'refused' || phase === 'failed');
-  const busy = uploading || phase === 'conflict';
-  const status = uploading ? 'Uploading…' : offline ? 'Offline · Saved here' : PHASE_TEXT[phase];
 
   async function compare() {
     try {
@@ -57,6 +70,32 @@ export function EditorBar({ saver, settings }: EditorBarProps) {
       alert('Unable to load this draft. Check your connection and sign-in. Your local copy is kept.');
     }
   }
+
+  return (
+    <>
+      {problem && (
+        <div className="editor-problem" role="alert">
+          <p>{message || PHASE_TEXT[phase]}</p>
+          {phase === 'conflict' && (
+            <button type="button" className="button" disabled={!online} onClick={() => void compare()}>
+              Compare drafts
+            </button>
+          )}
+        </div>
+      )}
+      <CompareDrafts dialog={dialog} latest={latest} saver={saver} onClose={() => setLatest(undefined)} />
+    </>
+  );
+}
+
+export function EditorBar({ saver, settings }: EditorBarProps) {
+  const { phase, online, problem, status: saveStatus } = useSaveStatus(saver);
+  const uploading = useIsUploading();
+  const [edited, setEdited] = useState(settings.changed ?? false);
+  if (!edited && phase !== 'saved') setEdited(true);
+
+  const busy = uploading || phase === 'conflict';
+  const status = uploading ? 'Uploading…' : saveStatus;
 
   async function preview() {
     // Opened before waiting, or the browser would block it as a pop-up.
@@ -119,17 +158,6 @@ export function EditorBar({ saver, settings }: EditorBarProps) {
           </MoreMenu>
         </div>
       </div>
-      {problem && (
-        <div className="editor-problem" role="alert">
-          <p>{message || PHASE_TEXT[phase]}</p>
-          {phase === 'conflict' && (
-            <button type="button" className="button" disabled={!online} onClick={() => void compare()}>
-              Compare drafts
-            </button>
-          )}
-        </div>
-      )}
-      <CompareDrafts dialog={dialog} latest={latest} saver={saver} onClose={() => setLatest(undefined)} />
     </header>
   );
 }
@@ -151,6 +179,36 @@ function useOnline(): boolean {
 /** Undo, redo and page widths. */
 function PageTools() {
   const dispatch = usePuck((puck) => puck.dispatch);
+  const getPuck = useGetPuck();
+  const { inserted } = useContext(ToolHistoryContext);
+
+  // Wait for Puck to finish the insert and selection before switching panels.
+  useEffect(() => {
+    if (!inserted || getPuck().selectedItem?.props.id !== inserted.id) return;
+    const ui = settingsFor(inserted.type, window.innerWidth < SIDEBAR_WIDTH);
+    if (ui) dispatch({ type: 'setUi', ui, recordHistory: false });
+  }, [dispatch, getPuck, inserted]);
+
+  // Keep explicit width choices until the controls disappear or reappear.
+  useEffect(() => {
+    const layout = window.matchMedia(`(min-width: ${SIDEBAR_WIDTH}px)`);
+    function resize() {
+      const width = previewWidth(window.innerWidth);
+      dispatch({
+        type: 'setUi',
+        recordHistory: false,
+        ui: (ui) => ({
+          viewports: { ...ui.viewports, current: { width, height: 'auto' } },
+          // The Settings tab exists only on phones. Restore the desktop panels on rotation.
+          ...(layout.matches && ui.plugin.current === 'fields'
+            ? { plugin: { current: 'blocks' }, leftSideBarVisible: false, rightSideBarVisible: ui.leftSideBarVisible }
+            : {}),
+        }),
+      });
+    }
+    layout.addEventListener('change', resize);
+    return () => layout.removeEventListener('change', resize);
+  }, [dispatch]);
   const back = usePuck((puck) => puck.history.back);
   const forward = usePuck((puck) => puck.history.forward);
   const hasPast = usePuck((puck) => puck.history.hasPast);

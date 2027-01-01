@@ -32,7 +32,6 @@ class CheckLinks extends Command
     {
         $prefix = 'site.'.Site::currentId().'.';
         $now = now('UTC');
-        $health->review();
         if (Cache::get($prefix.'health.completed-day') === $now->toDateString()) {
             return self::SUCCESS;
         }
@@ -61,6 +60,8 @@ class CheckLinks extends Command
             DB::table('external_link_checks')->where('site_id', Site::currentId())->whereIn('url_hash', $removed)->delete();
         }
         if (count($changed) === count($due)) {
+            // Scan drafts once, with today's final external link results.
+            $health->review();
             Cache::put($prefix.'health.completed-day', $now->toDateString(), $today->copy()->addDay());
         }
         Cache::forever($prefix.'health.last-check', $now->toDateTimeString());

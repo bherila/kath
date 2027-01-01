@@ -5,13 +5,14 @@ import { push, saveLocal } from '../offline/drafts';
 import { BlockPresets } from './BlockPresets';
 import { config } from './blocks';
 import { DraftSaver } from './DraftSaver';
-import { EditorBar, VIEWPORTS } from './EditorBar';
+import { DraftAlert, EditorBar, previewWidth, VIEWPORTS } from './EditorBar';
 import { type PageTarget, Targets } from './PageLinks';
 import { type LayoutSettings, SharedContext } from './SharedPart';
 import { signStyles } from './signStyles';
 import type { TagChoice } from './tagField';
 import { TagContext } from './TagInput';
 import { Toolbox } from './Toolbox';
+import { ToolHistoryContext, useToolHistory } from './toolHistory';
 import { TripContext, type TripSettings } from './TripLists';
 import { isUploading } from './uploadProgress';
 import type { UploadSettings } from './uploads';
@@ -38,12 +39,11 @@ export interface EditorSettings {
   layout: LayoutSettings;
 }
 
-const LABELS = { 'plugin-blocks': 'Toolbox' };
+const LABELS = { 'plugin-blocks': 'Toolbox', 'plugin-fields': 'Settings' };
 
 /** Puck's own row of page widths is hidden, because the bar has them. */
 function startingView(): Partial<UiState> {
-  const distance = (width: number) => Math.abs(window.innerWidth - width);
-  const { width } = VIEWPORTS.reduce((best, next) => (distance(next.width) < distance(best.width) ? next : best));
+  const width = previewWidth(window.innerWidth);
   return { viewports: { current: { width, height: 'auto' }, controlsVisible: false, options: [] } };
 }
 
@@ -114,13 +114,31 @@ export function Editor({ settings, nonce, recover }: EditorProps) {
   );
   const data = useMemo(() => ({ root: {}, content: settings.blocks }), [settings]);
   const [view] = useState(startingView);
+  const { history, onAction } = useToolHistory(settings.owner);
 
   return (
     <Targets.Provider value={settings.targets}>
       <TripContext.Provider value={settings.tripLists}>
         <SharedContext.Provider value={settings.layout}>
           <TagContext.Provider value={settings.tags}>
-            <Puck config={config} data={data} onChange={onChange} overrides={overrides} viewports={VIEWPORTS} ui={view} dictionary={LABELS} />
+            <div className="editor-shell">
+              <DraftAlert saver={saver} settings={settings} />
+              <div className="editor-workspace">
+                <ToolHistoryContext.Provider value={history}>
+                  <Puck
+                    height="100%"
+                    config={config}
+                    data={data}
+                    onChange={onChange}
+                    onAction={onAction}
+                    overrides={overrides}
+                    viewports={VIEWPORTS}
+                    ui={view}
+                    dictionary={LABELS}
+                  />
+                </ToolHistoryContext.Provider>
+              </div>
+            </div>
           </TagContext.Provider>
         </SharedContext.Provider>
       </TripContext.Provider>

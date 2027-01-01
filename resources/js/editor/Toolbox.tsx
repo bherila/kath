@@ -2,6 +2,7 @@ import { type Content, createUsePuck, Drawer, useGetPuck } from '@puckeditor/cor
 import { createContext, type ReactNode, useContext, useState } from 'react';
 
 import { type BlockType, definitions } from './fields';
+import { ToolHistoryContext } from './toolHistory';
 
 interface Tool {
   name: string;
@@ -223,7 +224,9 @@ export function Toolbox() {
   const [added, setAdded] = useState('');
   const dispatch = usePuck((puck) => puck.dispatch);
   const getPuck = useGetPuck();
+  const { recent } = useContext(ToolHistoryContext);
   const found = find(search);
+  if (recent.length && !search.trim()) found.unshift(['Recently used', recent]);
 
   function add(type: BlockType): void {
     const { appState, getItemById, getSelectorForId } = getPuck();
