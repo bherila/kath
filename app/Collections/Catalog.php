@@ -54,7 +54,8 @@ final class Catalog
         }, 3);
     }
 
-    public function itemDraft(CmsCollection $collection, array $draft, bool $publishing): array
+    /** @param  list<int>  $together  Items being published at the same time, which this one may link to */
+    public function itemDraft(CmsCollection $collection, array $draft, bool $publishing, array $together = []): array
     {
         if (! $collection->live || $collection->archived_at) {
             Fields::error('Publish the collection fields first.');
@@ -62,7 +63,7 @@ final class Catalog
         if (! is_array($draft['values'] ?? null)) {
             Fields::error('Item values are missing.');
         }
-        $values = FieldValues::normalize($collection->live['fields'], $draft['values'], $publishing);
+        $values = FieldValues::normalize($collection->live['fields'], $draft['values'], $publishing, $together);
         $slug = $draft['slug'] ?? Str::limit(Str::slug($values['title']), 120, '');
         if (! is_string($slug) || ! preg_match('/^(?=.{1,150}$)[a-z0-9]+(?:-[a-z0-9]+)*$/D', $slug)) {
             throw ValidationException::withMessages(['slug' => 'Use lowercase letters, numbers and single hyphens for the address.']);
@@ -71,21 +72,50 @@ final class Catalog
         return compact('slug', 'values');
     }
 
-    public function publish(CmsCollection|CmsItem $record, int $revision, User $user): void
+    /** @param  list<int>  $together  Items being published at the same time, which this one may link to */
+    public function publish(CmsCollection|CmsItem $record, int $revision, User $user, array $together = []): void
     {
-        DB::transaction(function () use ($record, $revision, $user): void {
+        DB::transaction(function () use ($record, $revision, $user, $together): void {
             $current = $this->lock($record, $revision, $user);
             if ($current instanceof CmsCollection) {
                 $current->draft = Fields::definition($current, $current->draft);
                 Fields::compatible($current, $current->draft['fields'], true);
             } else {
-                $current->draft = $this->itemDraft($current->collection, $current->draft, true);
+                $current->draft = $this->itemDraft($current->collection, $current->draft, true, $together);
             }
             $current->live = $current->draft;
             $current->published_revision = $revision + 1;
             $this->commit($current, 'publish', $user);
         }, 3);
         $record->refresh();
+    }
+
+    /**
+     * Publish the drafts an editor picked, all together or not at all.
+     *
+     * @param  array<int, int>  $revisions  The revision the editor saw, by item ID
+     */
+    public function publishItems(CmsCollection $collection, array $revisions, User $user): void
+    {
+        DB::transaction(function () use ($collection, $revisions, $user): void {
+            // Lock before the first read, or the batch could be checked against fields that just changed.
+            Site::query()->lockForUpdate()->findOrFail(Site::currentId());
+            $waiting = $collection->items()->whereKey(array_keys($revisions))->orderBy('id')->get();
+            if ($waiting->count() !== count($revisions)) {
+                throw ValidationException::withMessages(['items' => 'An item is no longer in this collection. Reload and choose again.']);
+            }
+            $problems = [];
+            foreach ($waiting as $item) {
+                try {
+                    $this->publish($item, $revisions[$item->id], $user, array_keys($revisions));
+                } catch (ValidationException $invalid) {
+                    $problems[] = $item->draft['values']['title'].' · '.collect($invalid->errors())->flatten()->first();
+                }
+            }
+            if ($problems) {
+                throw ValidationException::withMessages(['items' => array_slice($problems, 0, 20)]);
+            }
+        }, 3);
     }
 
     public function withdraw(CmsCollection|CmsItem $record, int $revision, User $user): void

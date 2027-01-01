@@ -3,8 +3,8 @@
 namespace App\Blocks;
 
 use App\Collections\Fields;
-use App\Collections\Presentation;
 use App\Collections\Reader;
+use App\Collections\TripRecords;
 use App\Models\CmsCollection;
 use App\Models\Post;
 use App\Models\Site;
@@ -15,6 +15,13 @@ use InvalidArgumentException;
 
 final class CollectionLists
 {
+    /** A Map block shows either a GPX track, which is fixed in the page, or places from a collection. */
+    public static function isBound(string $type, array $props): bool
+    {
+        return in_array($type, ['CollectionList', 'Progress'], true) || ($type === 'Track' && ($props['show'] ?? null) === 'places');
+    }
+
+    /** @return array<string, array<string, mixed>> The settings of each block that shows a collection, by block ID */
     public static function bindings(array $tree): array
     {
         $uses = [];
@@ -22,8 +29,8 @@ final class CollectionLists
             if (! is_array($block)) {
                 continue;
             }
-            if (($block['type'] ?? null) === 'CollectionList') {
-                $uses[$block['props']['id']] = $block['props'];
+            if (is_string($block['type'] ?? null) && self::isBound($block['type'], $block['props'] ?? [])) {
+                $uses[$block['props']['id']] = ['type' => $block['type']] + $block['props'];
             } else {
                 $uses += self::bindings($block);
             }
@@ -34,20 +41,31 @@ final class CollectionLists
 
     public static function check(array $tree, bool $publish = false): array
     {
-        $ids = array_unique(array_column(self::bindings($tree), 'collection'));
+        $bindings = self::bindings($tree);
+        $ids = array_unique(array_column($bindings, 'collection'));
         $wanted = array_filter($ids);
         if (! $ids) {
             return [];
         }
-        $available = CmsCollection::whereKey($wanted)->whereNotNull('live')->whereNull('archived_at')->when($publish, fn ($query) => $query->lockForUpdate())->pluck('id')->all();
-        if ($publish && array_diff($ids, $available)) {
-            Fields::error('Choose a published collection for every collection list.');
+        $available = CmsCollection::whereKey($wanted)->whereNotNull('live')->whereNull('archived_at')->when($publish, fn ($query) => $query->lockForUpdate())->get(['id', 'live'])->keyBy('id');
+        if ($publish && array_diff($ids, $available->keys()->all())) {
+            Fields::error('Choose a published collection for every list, map of places and progress block.');
         }
-        if (array_diff($wanted, $available)) {
+        if (array_diff($wanted, $available->keys()->all())) {
             throw new InvalidArgumentException('Choose a collection from this site.');
         }
 
-        return $available;
+        foreach ($publish ? $bindings : [] as $block) {
+            $collection = $available[$block['collection']];
+            if ($block['type'] === 'Track' && CollectionView::locationField($collection, $block['place'] ?? '') === null) {
+                Fields::error("Add a map location field to {$collection->live['name']}, or choose another collection for the map.");
+            }
+            if ($block['type'] === 'Progress' && ! TripRecords::linksTo($collection)) {
+                Fields::error("Progress counts items that trips choose. Add a field for {$collection->live['name']} to Trips, or choose another collection.");
+            }
+        }
+
+        return $available->keys()->all();
     }
 
     public static function publish(Post $post, array $tree): void
@@ -65,6 +83,9 @@ final class CollectionLists
     {
         return CmsCollection::whereNotNull('live')->whereNull('archived_at')->get(['id', 'live'])->map(fn ($c) => [
             'id' => (string) $c->id, 'title' => $c->live['name'], 'url' => route('admin.collections.items', $c, false),
+            'counted' => TripRecords::linksTo($c),
+            'fields' => array_values(array_map(fn (array $field) => ['id' => $field['id'], 'label' => $field['label'], 'type' => $field['type']],
+                array_filter($c->live['fields'], fn (array $field) => $field['id'] !== 'title' && in_array($field['type'], ['choice', 'text', 'location'], true)))),
         ])->all();
     }
 
@@ -76,7 +97,7 @@ final class CollectionLists
         $bindings = self::bindings($blocks ?? $source->liveVersion()?->blocks ?? []);
         $collections = CmsCollection::whereNotNull('live')->whereNull('archived_at')->whereKey(array_filter(array_column($bindings, 'collection')))->get()->keyBy('id');
         $reader = app(Reader::class);
-        $rendered = [];
+        $views = [];
         $doc = HTMLDocument::createFromString('<!doctype html><html><body>'.$html.'</body></html>', LIBXML_NOERROR, 'UTF-8');
         foreach ($doc->querySelectorAll('div[data-collection-list]') as $node) {
             $instance = $node->getAttribute('data-collection-list');
@@ -88,16 +109,15 @@ final class CollectionLists
 
                 continue;
             }
-            $id = $collection->id;
-            $design = Presentation::current($id);
-            $rows = $rendered[$id] ??= $reader->rows($collection, $reader->items($collection, $design), $design, true);
-            if (! $rows) {
+            $views[$collection->id] ??= new CollectionView($collection, $reader);
+            $text = $views[$collection->id]->html($props, Tags::inPost($source, $props['heading'] ?? ''), Tags::inPost($source, $props['words'] ?? ''));
+            if ($text === '') {
                 $node->remove();
 
                 continue;
             }
             $node->removeAttribute('data-collection-list');
-            $node->innerHTML = view('collections.cards', ['rows' => $rows, 'heading' => Tags::inPost($source, $props['heading'] ?? '')])->render();
+            $node->innerHTML = $text;
         }
 
         return $doc->body->innerHTML;

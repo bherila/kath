@@ -8,6 +8,7 @@ use App\Models\Post;
 use App\Models\Site;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 /** Trip stories retain their editor, address and history. The directory uses ordinary item IDs. */
@@ -109,6 +110,8 @@ final class TripRecords
                 'post','reference' => implode(', ', array_map(fn ($id) => ($labels[$id] ?? 'Unavailable').' (#'.$id.')', (array) $value)),
                 'boolean' => $value ? 'Yes' : 'No',
                 'choice', 'multi_choice' => ChoiceLabels::display($field, $value),
+                'track' => ($choices['uploads']->get('track')?->firstWhere('key', $value['key'])->name ?? 'Unavailable track')
+                    .($value['ends'] === 'shown' ? ' · Whole track' : ' · Start and end hidden'),
                 default => is_array($value) ? json_encode($value, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) : (string) $value,
             };
             $out[] = $field['label'].' · '.$text;
@@ -137,6 +140,58 @@ final class TripRecords
         }
 
         return $result;
+    }
+
+    /** Whether trips have a field for choosing items of this collection. */
+    public static function linksTo(CmsCollection $collection): bool
+    {
+        return self::linkFields($collection->id) !== [];
+    }
+
+    /** @return list<string> */
+    private static function linkFields(int $collection): array
+    {
+        return array_column(array_filter(self::trips()->live['fields'], fn (array $field) => ($field['collection_id'] ?? null) === $collection), 'id');
+    }
+
+    /**
+     * Published trips by the item they chose, newest first. Nobody marks an item as done by hand.
+     *
+     * @return array<int, list<Post>>
+     */
+    public static function byItem(CmsCollection $collection): array
+    {
+        $links = DB::table('cms_references as r')->join('cms_items as t', 't.id', '=', 'r.source_id')
+            ->join('cms_items as i', 'i.id', '=', 'r.item_id')
+            ->where('r.site_id', Site::currentId())->where('i.collection_id', $collection->id)
+            ->where('t.collection_id', self::trips()->id)->whereIn('r.field_id', self::linkFields($collection->id))
+            ->whereNotNull('t.live')->whereNotNull('t.post_id')
+            ->distinct()->get(['t.post_id', 'i.id'])->groupBy('post_id');
+        $names = $collection->system_key === 'peaks' ? self::namesOfOlderPeaks($collection) : [];
+        $trips = [];
+        foreach (Post::published()->whereNull('page_path')->newestFirst()->get(['id', 'slug', 'title', 'page_path', 'happened_on', 'peaks', 'collection_values']) as $post) {
+            // Trips from before collections keep only the names of their peaks.
+            $ids = $post->collection_values === null
+                ? array_map(fn (array $peak) => $names[Str::lower($peak['name'])] ?? null, $post->peaks ?? [])
+                : $links->get($post->id, collect())->pluck('id')->all();
+            foreach (array_unique(array_filter($ids)) as $id) {
+                $trips[$id][] = $post;
+            }
+        }
+
+        return $trips;
+    }
+
+    /** @return array<string, int> Without names that several peaks share */
+    private static function namesOfOlderPeaks(CmsCollection $peaks): array
+    {
+        if (! Post::published()->whereNull('page_path')->whereNull('collection_values')->exists()) {
+            return [];
+        }
+
+        return $peaks->items()->whereNotNull('live')->get(['id', 'live'])
+            ->groupBy(fn (CmsItem $item) => Str::lower($item->live['values']['title']))
+            ->filter(fn ($items) => $items->count() === 1)->map(fn ($items) => $items[0]->id)->all();
     }
 
     /** Hydrate the reverse links and all peaks with bounded queries, keeping equal names distinct. */

@@ -119,6 +119,71 @@
     @apply relative z-10 inline-block rounded-full bg-muted px-3 py-1 text-sm text-muted-foreground hover:text-foreground;
   }
 
+  .block-progress {
+    @apply mx-auto my-6 w-full max-w-3xl;
+
+    > p {
+      @apply text-lg text-muted-foreground;
+    }
+
+    strong {
+      @apply text-4xl font-semibold tracking-tight text-foreground;
+    }
+
+    ul {
+      @apply mt-4 grid gap-3;
+    }
+
+    li {
+      @apply flex flex-wrap justify-between gap-x-3 text-sm;
+    }
+
+    li span:last-of-type {
+      @apply text-muted-foreground tabular-nums;
+    }
+
+    progress {
+      @apply mt-1 block h-2 w-full appearance-none overflow-hidden rounded-full border-0 bg-muted;
+    }
+
+    progress::-webkit-progress-bar {
+      @apply bg-muted;
+    }
+
+    progress::-webkit-progress-value {
+      @apply rounded-full bg-primary;
+    }
+
+    progress::-moz-progress-bar {
+      @apply rounded-full bg-primary;
+    }
+  }
+
+  .item-list {
+    @apply mx-auto my-6 w-full max-w-3xl;
+  }
+
+  .item-table {
+    @apply w-full text-left;
+
+    th,
+    td {
+      @apply border-b border-border py-2 pr-4 align-top font-normal;
+    }
+
+    thead th {
+      @apply text-sm text-muted-foreground;
+    }
+
+    th[scope='rowgroup'] {
+      @apply pt-6 font-semibold;
+    }
+
+    td {
+      @apply tabular-nums;
+    }
+  }
+
   .peaks {
     @apply mt-3 w-full max-w-2xl text-left;
 
@@ -487,6 +552,57 @@
   .track-map .track-dot {
     fill: #c2185b;
     stroke: #fff;
+  }
+
+  /* Also light in both themes, like the map under them. */
+  .map-pin {
+    @apply rounded-full;
+    border: 3px solid #c2185b;
+    background: #fff;
+    box-shadow: 0 0 0 2px #fff;
+
+    &.is-done {
+      background: #c2185b;
+    }
+
+    &:focus-visible {
+      outline: 3px solid #111827;
+      outline-offset: 3px;
+    }
+  }
+
+  .map-places {
+    @apply mt-2;
+
+    summary {
+      @apply min-h-11 cursor-pointer py-2.5 text-sm font-medium;
+    }
+
+    ul {
+      @apply divide-y divide-border border-t border-border;
+    }
+
+    li {
+      @apply py-2 wrap-anywhere;
+    }
+
+    span {
+      @apply ml-2 text-sm text-muted-foreground;
+    }
+  }
+
+  .track-map .leaflet-popup-content {
+    @apply font-sans text-sm;
+
+    strong,
+    span {
+      @apply block;
+    }
+
+    /* The popup is white in both themes. */
+    span {
+      color: #4b5563;
+    }
   }
 
   .track-profile {

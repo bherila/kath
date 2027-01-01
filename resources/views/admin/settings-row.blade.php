@@ -9,6 +9,12 @@
                 required maxlength="60" name="categories[{{ $index }}][slug]" value="{{ $row['slug'] ?? '' }}"
                 @readonly(isset($site['categories'][$row['slug'] ?? ''])) placeholder="day-hikes">
         </label>
+        <label class="min-w-40 flex-1 text-sm">Shows
+            <select class="field min-h-[2.625rem] text-base" data-field="page_id" name="categories[{{ $index }}][page_id]">
+                <option value="">List of its posts</option>
+                @foreach ($pages as $id => $title)<option value="{{ $id }}" @selected((string) $id === (string) ($row['page_id'] ?? ''))>{{ $title }}</option>@endforeach
+            </select>
+        </label>
     @else
         <label class="min-w-40 flex-1 text-sm">Address
             <input class="field text-base" data-field="url" type="url" name="social[{{ $index }}][url]"

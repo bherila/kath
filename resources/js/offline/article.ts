@@ -8,7 +8,7 @@ export interface Article {
 
 type Part = string | { tag: string; children: Part[]; file?: string; alt?: string; href?: string };
 const tags = new Set(
-  'article header section div dl dt dd p h1 h2 h3 h4 h5 h6 strong em b i code pre blockquote ol ul li br hr figure figcaption table thead th tbody tr td time span a img'.split(
+  'article header section div dl dt dd p h1 h2 h3 h4 h5 h6 strong em b i code pre blockquote ol ul li br hr figure figcaption table thead th tbody tr td time span a img details summary'.split(
     ' ',
   ),
 );
@@ -29,7 +29,7 @@ export function extract(html: string, path: string): { body: Part[]; title: stri
     const tag = node.nodeName.toLowerCase();
     if (!tags.has(tag)) return [];
     const element = node as Element;
-    if (element.classList.contains('track-map')) return [];
+    if (element.classList.contains('track-map') || element.hasAttribute('hidden')) return [];
     const children = [...node.childNodes].flatMap(walk);
     if (tag === 'img' || tag === 'a') {
       const address = element.getAttribute(tag === 'img' ? 'src' : 'href');

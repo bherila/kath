@@ -1,7 +1,7 @@
 import { control, viewer } from '../viewer';
 
 /** Move the existing, linked map and chart together, including in older saved HTML. */
-export function expandTrack(map: HTMLElement, profile: HTMLElement | null) {
+export function expandTrack(map: HTMLElement, profile: HTMLElement | null, label = 'Route map and elevation') {
   const open = control('Expand map', () => {
     const area = document.createElement('div');
     area.className = 'expanded-track';
@@ -12,7 +12,7 @@ export function expandTrack(map: HTMLElement, profile: HTMLElement | null) {
       area.append(element);
       return [{ element, placeholder }];
     });
-    const { dialog } = viewer('Route map and elevation', open, () => {
+    const { dialog } = viewer(label, open, () => {
       for (const { element, placeholder } of places) placeholder.parentNode?.replaceChild(element, placeholder);
       open.hidden = false;
     });

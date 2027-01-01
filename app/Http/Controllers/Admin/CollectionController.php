@@ -5,14 +5,17 @@ namespace App\Http\Controllers\Admin;
 use App\Collections\Catalog;
 use App\Collections\ChoiceLabels;
 use App\Collections\Choices;
+use App\Collections\Exchange;
 use App\Collections\Fields;
 use App\Collections\FieldValues;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\CollectionRequest;
+use App\Http\Requests\PublishItemsRequest;
 use App\Models\CmsCollection;
 use App\Models\CmsItem;
 use App\Models\Post;
 use Illuminate\Contracts\View\View;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
@@ -102,7 +105,41 @@ final class CollectionController extends Controller
         }
         $items = $query->paginate(25)->withQueryString();
 
-        return view('admin.collections.items', compact('collection', 'items', 'filter', 'search', 'choice', 'selected'));
+        $drafts = $collection->live && $collection->system_key !== 'trips' ? self::unpublished($collection)->count() : 0;
+
+        return view('admin.collections.items', compact('collection', 'items', 'filter', 'search', 'choice', 'selected', 'drafts'));
+    }
+
+    /** Items with something that readers don't see yet. */
+    private static function unpublished(CmsCollection $collection): HasMany
+    {
+        return $collection->items()->whereNull('archived_at')
+            ->where(fn ($query) => $query->whereNull('live')->orWhereColumn('revision', '<>', 'published_revision'));
+    }
+
+    public function drafts(CmsCollection $collection): View
+    {
+        $this->editable($collection);
+        abort_unless($collection->live && ! $collection->archived_at, 404);
+        // Only a new import is ticked. Other drafts may be unfinished, or offline on purpose.
+        $key = 'imported-'.$collection->id;
+        $imported = session($key, []);
+        session()->keep($key);
+        $query = self::unpublished($collection)->when($imported, fn ($query) => $query->whereKey($imported));
+
+        return view('admin.collections.drafts', [
+            'collection' => $collection, 'items' => $query->orderBy('id')->paginate(Exchange::LIMIT),
+            'ticked' => old('items', array_fill_keys($imported, true)), 'fields' => $collection->live['fields'], 'choices' => Choices::forFields($collection->live['fields']),
+        ]);
+    }
+
+    public function publishDrafts(PublishItemsRequest $request, CmsCollection $collection): RedirectResponse
+    {
+        $this->editable($collection);
+        $revisions = array_map(intval(...), $request->validated('items'));
+        $this->catalog->publishItems($collection, $revisions, $request->user());
+
+        return to_route('admin.collections.items', $collection)->with('status', count($revisions).' published.');
     }
 
     private function editable(CmsCollection $collection): void

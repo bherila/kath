@@ -104,6 +104,6 @@ final class MetaPattern
 
     public static function isText(array $field): bool
     {
-        return ! in_array($field['type'], ['image', 'gallery', 'file'], true);
+        return ! in_array($field['type'], ['image', 'gallery', 'file', 'location', 'track'], true);
     }
 }

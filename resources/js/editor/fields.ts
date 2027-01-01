@@ -1,7 +1,7 @@
 import type { Field } from '@puckeditor/core';
 
 import blocks from './blocks.json';
-import { CollectionField } from './CollectionList';
+import { CollectionField, CollectionFieldField } from './CollectionList';
 import { LineField, MarkdownField } from './PageLinks';
 import { SharedField } from './SharedPart';
 import { CategoryField, FeaturedField } from './TripLists';
@@ -49,7 +49,21 @@ interface TripDefinition {
   max?: number;
 }
 
-export type FieldDefinition = TripDefinition | UploadDefinition | TextDefinition | NumberDefinition | ChoiceDefinition | SlotDefinition;
+/** A field of the collection chosen in the same block. */
+interface CollectionFieldDefinition {
+  type: 'collection-field';
+  label: string;
+  /** What leaving it empty means. */
+  empty: string;
+  types: string[];
+}
+
+export type FieldDefinition = (
+  TripDefinition | UploadDefinition | TextDefinition | NumberDefinition | ChoiceDefinition | SlotDefinition | CollectionFieldDefinition
+) & {
+  /** The value another setting needs for this one to matter. */
+  when?: Record<string, string>;
+};
 
 export interface BlockDefinition {
   label: string;
@@ -62,7 +76,10 @@ export const definitions = blocks as unknown as Record<BlockType, BlockDefinitio
 
 export function buildFields({ fields }: BlockDefinition): Record<string, Field> {
   return Object.fromEntries(
-    Object.entries(fields).map(([name, field]) => {
+    Object.entries(fields).map(([name, { when: _when, ...field }]) => {
+      if (field.type === 'collection-field') {
+        return [name, { ...field, type: 'custom', key: field.type, render: CollectionFieldField } as unknown as Field];
+      }
       if (field.type === 'collection') {
         return [name, { ...field, type: 'custom', key: field.type, render: CollectionField } as unknown as Field];
       }
@@ -89,6 +106,17 @@ export function buildFields({ fields }: BlockDefinition): Record<string, Field> 
       }
       return [name, field as Field];
     }),
+  );
+}
+
+/** Leaves out settings that do nothing with the block's other settings. Older blocks may lack a setting. */
+export function relevantFields({ fields }: BlockDefinition, built: Record<string, Field>, props: Record<string, unknown>): Record<string, Field> {
+  return Object.fromEntries(
+    Object.entries(built).filter(([name]) => Object.entries(fields[name]?.when ?? {}).every(([other, needed]) => {
+      const setting = fields[other];
+      const first = setting && 'options' in setting ? setting.options[0]?.value : undefined;
+      return (props[other] ?? first) === needed;
+    })),
   );
 }
 

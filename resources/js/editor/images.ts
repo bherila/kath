@@ -1,4 +1,4 @@
-import { explain, type Photo, uploadPhoto } from './uploads';
+import { explain, type Photo, uploadPhoto, uploadTrack } from './uploads';
 
 interface LibraryItem {
   name: string;
@@ -78,8 +78,8 @@ function picker(element: HTMLDetailsElement, choose: (item: LibraryItem) => void
   more.addEventListener('click', () => void load(page + 1));
 }
 
-/** Upload a new image. The fieldset is disabled meanwhile, so the form must wait for it. */
-function uploader(root: HTMLFieldSetElement, choose: (item: LibraryItem) => void) {
+/** Upload a new file. The fieldset is disabled meanwhile, so the form must wait for it. */
+function uploader(root: HTMLFieldSetElement, noun: string, send: (file: File) => Promise<void>) {
   const upload = root.querySelector<HTMLInputElement>('[data-upload]')!;
   const message = root.querySelector<HTMLElement>('[data-message]')!;
   let uploading = false;
@@ -87,7 +87,7 @@ function uploader(root: HTMLFieldSetElement, choose: (item: LibraryItem) => void
   root.form!.addEventListener('submit', (event) => {
     if (uploading && root.isConnected) {
       event.preventDefault();
-      message.textContent = 'Wait for the image to finish uploading before saving.';
+      message.textContent = `Wait for the ${noun} to finish uploading before saving.`;
     }
   });
   upload.addEventListener('change', async () => {
@@ -96,21 +96,39 @@ function uploader(root: HTMLFieldSetElement, choose: (item: LibraryItem) => void
     upload.value = '';
     uploading = true;
     root.disabled = true;
-    message.textContent = 'Preparing and uploading image…';
+    message.textContent = `Preparing and uploading ${noun}…`;
     try {
-      const block = await uploadPhoto(file, {
-        photosUrl: root.dataset.url!,
-        maxPhotoSide: Number(root.dataset.side),
-        maxBytes: Number(root.dataset.bytes),
-      });
-      root.disabled = false;
-      choose({ name: file.name, block });
+      await send(file);
     } catch (error) {
       message.textContent = explain(error);
     } finally {
       root.disabled = false;
       uploading = false;
     }
+  });
+}
+
+function imageUploader(root: HTMLFieldSetElement, choose: (item: LibraryItem) => void) {
+  uploader(root, 'image', async (file) => {
+    const block = await uploadPhoto(file, {
+      photosUrl: root.dataset.url!,
+      maxPhotoSide: Number(root.dataset.side),
+      maxBytes: Number(root.dataset.bytes),
+    });
+    root.disabled = false;
+    choose({ name: file.name, block });
+  });
+}
+
+/** A GPX track in a collection field. */
+function trackField(root: HTMLFieldSetElement) {
+  const library = root.querySelector('select')!;
+  uploader(root, 'track', async (file) => {
+    const { key, name } = await uploadTrack(file, { tracksUrl: root.dataset.url!, maxBytes: Number(root.dataset.bytes) });
+    root.disabled = false;
+    library.add(new Option(name, key, false, true));
+    root.querySelector('[data-message]')!.textContent = 'Selected ' + name + '.';
+    library.focus();
   });
 }
 
@@ -137,7 +155,7 @@ function imageField(root: HTMLFieldSetElement) {
 
   chosen.querySelector('[data-clear]')?.addEventListener('click', () => select(null));
   picker(library, select);
-  uploader(root, select);
+  imageUploader(root, select);
 }
 
 function tripCover(root: HTMLFieldSetElement, library: HTMLDetailsElement) {
@@ -211,12 +229,13 @@ function tripCover(root: HTMLFieldSetElement, library: HTMLDetailsElement) {
     select({ ...block, alt: '', focus: 'center' });
   };
   picker(library, use);
-  uploader(root, use);
+  imageUploader(root, use);
   select(JSON.parse(root.dataset.initial!) as Cover | null, false);
 }
 
 export function initImages() {
   document.querySelectorAll<HTMLFieldSetElement>('[data-image]').forEach(imageField);
+  document.querySelectorAll<HTMLFieldSetElement>('[data-track-field]').forEach(trackField);
   document.addEventListener('image-added', (event) => imageField(event.target as HTMLFieldSetElement));
 
   const library = document.querySelector<HTMLDetailsElement>('#photo-picker');

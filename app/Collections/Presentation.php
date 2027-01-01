@@ -6,6 +6,7 @@ use App\Models\CmsCollection;
 use App\Models\Post;
 use App\Models\Site;
 use App\Models\SiteSettings;
+use App\Models\Upload;
 use App\Models\User;
 use App\Rules\PagePath;
 use App\Uploads\PublishedMedia;
@@ -191,6 +192,13 @@ final class Presentation
         }
         $keys = [];
         $values = $record->live['values'] ?? [];
+        // A track's own key opens nothing. Publish only the version readers get.
+        $tracks = array_filter(array_column($values ? $record->collection->live['fields'] : [], 'type', 'id'), fn (string $type) => $type === 'track');
+        $uploads = Upload::whereIn('key', array_column(array_intersect_key($values, $tracks), 'key'))->get()->keyBy('key');
+        foreach (array_intersect_key($values, $tracks) as $id => $track) {
+            $keys[] = $uploads->get($track['key'])?->shownTrack($track['ends'])['key'] ?? null;
+            unset($values[$id]);
+        }
         array_walk_recursive($values, static function ($value, $key) use (&$keys) {
             if ($key === 'key') {
                 $keys[] = $value;

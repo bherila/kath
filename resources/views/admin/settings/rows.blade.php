@@ -18,7 +18,7 @@
             const add = section.querySelector('[data-add]');
             const update = () => {
                 [...rows.children].forEach((row, i) => {
-                    for (const input of row.querySelectorAll('input')) {
+                    for (const input of row.querySelectorAll('[data-field]')) {
                         input.name = section.dataset.group + '[' + i + '][' + input.dataset.field + ']';
                     }
                     row.querySelector('[data-up]').disabled = !i;

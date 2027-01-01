@@ -6,6 +6,8 @@ import { ToolHistoryContext } from './toolHistory';
 
 interface Tool {
   name: string;
+  /** Other words that find it. */
+  words?: string;
   /** Drawn on a 48 by 32 grid. "is-fill" is tinted and "is-solid" is filled in. */
   drawing: ReactNode;
 }
@@ -70,7 +72,8 @@ export const tools: Record<BlockType, Tool> = {
     ),
   },
   Track: {
-    name: 'GPX track',
+    name: 'Map',
+    words: 'gpx track route places pins',
     drawing: (
       <>
         <path strokeDasharray="1 4" d="M8 26c8 2 6-10 13-10s6 6 11 4 2-10 8-12" />
@@ -138,13 +141,22 @@ export const tools: Record<BlockType, Tool> = {
       </>
     ),
   },
+  Progress: {
+    name: 'Progress',
+    drawing: (
+      <>
+        <rect className="is-fill" x="4" y="13" width="40" height="8" rx="4" />
+        <path d="M8 17h18" strokeWidth="8" strokeLinecap="round" />
+      </>
+    ),
+  },
 };
 
 export const groups: Record<string, BlockType[]> = {
   'Text and media': ['Markdown', 'Photo', 'Gallery', 'File'],
   Layout: ['Columns', 'Section', 'SharedPart'],
   Trips: ['Track', 'TripFacts', 'LatestPosts', 'FeaturedTrips', 'CategoryPosts', 'RelatedPosts'],
-  Collections: ['CollectionList'],
+  Collections: ['CollectionList', 'Progress'],
 };
 
 /** Searches the names on the tiles, the full names and the groups. */
@@ -153,7 +165,7 @@ export function find(search: string): [string, BlockType[]][] {
   return Object.entries(groups)
     .map(([group, types]): [string, BlockType[]] => [
       group,
-      types.filter((type) => `${tools[type].name} ${definitions[type].label} ${group}`.toLowerCase().includes(words)),
+      types.filter((type) => `${tools[type].name} ${tools[type].words ?? ''} ${definitions[type].label} ${group}`.toLowerCase().includes(words)),
     ])
     .filter(([, types]) => types.length > 0);
 }

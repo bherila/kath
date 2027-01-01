@@ -33,7 +33,7 @@ final class FieldValues
             }
             if ($field['type'] === 'gallery') {
                 $input[$id] = array_values(array_filter($value, fn ($row) => ! empty($row['key'])));
-            } elseif (in_array($field['type'], ['image', 'file'], true) && empty($value['key'])) {
+            } elseif (in_array($field['type'], ['image', 'file', 'track'], true) && empty($value['key'])) {
                 unset($input[$id]);
             } elseif ($field['type'] === 'link') {
                 $input[$id] = array_filter($value, fn ($part) => ! self::blank($part));
@@ -43,14 +43,19 @@ final class FieldValues
         return $input;
     }
 
-    /** Normalize transport values once. Empty optional values are absent, never placeholders. */
-    public static function normalize(array $fields, array $input, bool $publishing): array
+    /**
+     * Normalize transport values once. Empty optional values are absent, never placeholders.
+     *
+     * @param  list<int>  $together  Items being published at the same time, which these values may link to
+     */
+    public static function normalize(array $fields, array $input, bool $publishing, array $together = []): array
     {
         if (array_diff_key($input, array_column($fields, null, 'id'))) {
             Fields::error('The fields have changed. Reload before saving. No values were changed.');
         }
         $values = [];
         $media = [];
+        $tracks = [];
         $posts = [];
         $targets = [];
         foreach ($fields as $field) {
@@ -79,6 +84,12 @@ final class FieldValues
                 'gallery' => ['array', 'list', 'max:60'],
                 'file' => ['array:key'],
                 'link' => ['array:post_id,url', 'size:1'],
+                'location' => ['string', 'max:100', function (string $attribute, mixed $value, \Closure $fail): void {
+                    if (Location::parse($value) === null) {
+                        $fail('Enter latitude, longitude, such as 39.1178, -106.4454.');
+                    }
+                }],
+                'track' => ['array:key,ends'],
                 'reference','post' => $multiple ? ['array', 'list', 'max:200'] : ['integer', 'min:1'],
             };
             $checks = ['value' => ['required', ...$rules]];
@@ -95,11 +106,12 @@ final class FieldValues
             if ($type === 'gallery') {
                 $checks['value.*'] = ['array:key,alt'];
             }
-            if (in_array($type, ['image', 'gallery', 'file'], true)) {
+            if (in_array($type, ['image', 'gallery', 'file', 'track'], true)) {
                 $prefix = $type === 'gallery' ? 'value.*.' : 'value.';
                 $checks[$prefix.'key'] = ['required', 'string', 'regex:/^'.Upload::KEY_PATTERN.'$/D'];
                 $checks[$prefix.'alt'] = ['nullable', 'string', 'max:500'];
                 $checks[$prefix.'focus'] = ['sometimes', Rule::in(['start', 'center', 'end'])];
+                $checks[$prefix.'ends'] = ['sometimes', Rule::in(['hidden', 'shown'])];
             }
             $validator = Validator::make(['value' => $value], $checks);
             if ($validator->fails()) {
@@ -123,6 +135,16 @@ final class FieldValues
                             (isset($image['focus']) ? ['focus' => $image['focus']] : []);
                     }
                     $value = $type === 'gallery' ? $images : $images[0];
+                    break;
+                case 'location':
+                    $value = Location::text(Location::parse($value));
+                    break;
+                case 'track':
+                    $media[$value['key']]['track'] = true;
+                    $value = ['key' => $value['key'], 'ends' => $value['ends'] ?? 'hidden'];
+                    if ($publishing) {
+                        $tracks[$value['key']][$value['ends']] = $field;
+                    }
                     break;
                 case 'link':
                     if (isset($value['post_id'])) {
@@ -151,7 +173,9 @@ final class FieldValues
         }
         if ($targets) {
             $ids = array_unique(array_merge(...array_map('array_keys', $targets)));
-            $found = CmsItem::whereNull('archived_at')->whereKey($ids)->when($publishing, fn ($q) => $q->whereNotNull('live'))->orderBy('id')->lockForUpdate()->get(['id', 'collection_id'])->groupBy('collection_id');
+            $found = CmsItem::whereNull('archived_at')->whereKey($ids)
+                ->when($publishing, fn ($q) => $q->where(fn ($q) => $q->whereNotNull('live')->orWhereIn('id', $together)))
+                ->orderBy('id')->lockForUpdate()->get(['id', 'collection_id'])->groupBy('collection_id');
             foreach ($targets as $collection => $needed) {
                 if (array_diff(array_keys($needed), $found->get($collection, collect())->pluck('id')->all())) {
                     Fields::error('A related item is missing, in another collection or unpublished. Check its status.');
@@ -159,13 +183,18 @@ final class FieldValues
             }
         }
         if ($media) {
-            foreach (Upload::whereIn('key', array_keys($media))->orderBy('id')->lockForUpdate()->get(['key', 'kind']) as $upload) {
+            foreach (Upload::whereIn('key', array_keys($media))->orderBy('id')->lockForUpdate()->get(['key', 'kind', 'track']) as $upload) {
+                foreach ($tracks[$upload->key] ?? [] as $ends => $field) {
+                    if ($upload->kind === 'track' && ! $upload->shownTrack($ends)) {
+                        self::invalid($field, 'never gets far from its start and end, so hiding them leaves nothing to show.');
+                    }
+                }
                 if (isset($media[$upload->key][$upload->kind]) && count($media[$upload->key]) === 1) {
                     unset($media[$upload->key]);
                 }
             }
             if ($media) {
-                Fields::error('Choose an available image or attachment from this site’s library.');
+                Fields::error('Choose an available image, attachment or track from this site’s library.');
             }
         }
 

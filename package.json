@@ -57,7 +57,7 @@
         "@tiptap/extension-text": "3.35.3",
         "@tiptap/pm": "3.35.3",
         "@tiptap/suggestion": "3.35.3",
-        "bwh-ui": "https://github.com/bherila/ui/releases/download/v0.3.1/bwh-ui-0.3.1.tgz",
+        "bwh-ui": "https://github.com/bherila/ui/releases/download/v0.4.0/bwh-ui-0.4.0.tgz",
         "leaflet": "1.9.4",
         "react": "^19.3.1",
         "react-dom": "^19.3.1",

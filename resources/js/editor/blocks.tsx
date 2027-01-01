@@ -1,11 +1,11 @@
-import type { Config, SlotComponent } from '@puckeditor/core';
+import type { Config, Field, SlotComponent } from '@puckeditor/core';
 import { type ReactNode, useEffect, useRef } from 'react';
 import ReactMarkdown, { defaultUrlTransform } from 'react-markdown';
 
 import { showTrack } from '../track/showTrack';
 import { trackUnits } from '../track/track';
-import { CollectionList } from './CollectionList';
-import { type BlockType, buildFields, defaultProps, definitions } from './fields';
+import { CollectionList, Places, Progress } from './CollectionList';
+import { type BlockType, buildFields, defaultProps, definitions, relevantFields } from './fields';
 import { escapeLabel } from './PageLinks';
 import { SharedPart } from './SharedPart';
 import { useTags } from './TagInput';
@@ -179,10 +179,25 @@ interface TrackProps extends EditingProps {
   download: string;
 }
 
+interface MapProps extends TrackProps {
+  id: string;
+  show?: string;
+  collection?: string;
+  place?: string;
+}
+
+/** Saved as "Track", its name from before it could show places, so that older posts and versions stay as they are. */
+function MapBlock({ show, collection = '', place = '', id, ...track }: MapProps) {
+  if (show === 'places') {
+    return <Places id={id} collection={collection} place={place} height={track.height} puck={track.puck} />;
+  }
+  return <Track {...track} />;
+}
+
 function Track(props: TrackProps) {
   const { track, ends, height, profile, layout = 'stacked', distanceUnit, elevationUnit, download, puck } = props;
   if (!track) {
-    return <EmptyHint puck={puck}>No track yet. Select this to choose a GPX file.</EmptyHint>;
+    return <EmptyHint puck={puck}>No track yet. Select this to choose a GPX file, or places from a collection.</EmptyHint>;
   }
   const version = ends === 'shown' ? track.whole : track.hidden;
   if (!version) {
@@ -345,7 +360,7 @@ function Page({ children, puck }: PageProps) {
   return <div className={puck.isEditing ? 'post-body is-editing' : 'post-body'}>{children}</div>;
 }
 
-const renderers = { Markdown, Photo, Gallery, File, Track, Columns, Section, TripFacts, SharedPart, CollectionList, ...tripRenderers } satisfies Record<BlockType, unknown>;
+const renderers = { Markdown, Photo, Gallery, File, Track: MapBlock, Columns, Section, TripFacts, SharedPart, CollectionList, Progress, ...tripRenderers } satisfies Record<BlockType, unknown>;
 
 export const config = {
   components: Object.fromEntries(
@@ -356,6 +371,9 @@ export const config = {
         fields: buildFields(definition),
         defaultProps: defaultProps(definition),
         render: renderers[type as BlockType],
+        ...(Object.values(definition.fields).some((field) => field.when)
+          ? { resolveFields: ({ props }: Block, { fields }: { fields: Record<string, Field> }) => relevantFields(definition, fields, props) }
+          : {}),
         ...(type === 'Columns' ? { resolveData: keepThirdColumn } : {}),
       },
     ]),

@@ -40,6 +40,9 @@ class BlogController extends Controller
         if (! isset(SiteSettings::categories()[$category])) {
             return $this->page($request, $category);
         }
+        if ($page = Post::published()->find(SiteSettings::categoryPages()[$category] ?? null)) {
+            return $this->content($request, $page);
+        }
 
         return view('blog.category', [
             'name' => SiteSettings::categories()[$category],
@@ -60,6 +63,11 @@ class BlogController extends Controller
         $address = '/'.$path;
         $page = Post::where('page_path', $address)->first();
         if ($page) {
+            if ($page->publicPath() !== $address && ! $request->has('draft')) {
+                // Temporary, because the category can go back to listing its posts.
+                return new RedirectResponse($page->publicPath(), 302, ['Cache-Control' => 'no-store']);
+            }
+
             return $this->content($request, $page);
         }
 

@@ -35,7 +35,7 @@ final class SiteSettings
             'palette' => 'custom',
             'accent_light' => self::LIGHT, 'accent_dark' => self::DARK,
             'social' => [], 'description' => null, 'preview_width' => null,
-            'title_format' => '{page} · {site}', 'tags' => [],
+            'title_format' => '{page} · {site}', 'tags' => [], 'category_pages' => [],
         ];
         request()->attributes->set(self::class.':'.Site::currentId(), $settings);
 
@@ -46,6 +46,12 @@ final class SiteSettings
     public static function categories(): array
     {
         return self::read()['categories'];
+    }
+
+    /** @return array<string,int> Category address to the page that is shown there instead of its posts */
+    public static function categoryPages(): array
+    {
+        return self::read()['category_pages'];
     }
 
     public static function previewKey(): ?string
@@ -80,6 +86,7 @@ final class SiteSettings
             }
             $data += $saved;
             if (array_is_list($data['categories'])) {
+                $data['category_pages'] = array_map(intval(...), array_filter(array_column($data['categories'], 'page_id', 'slug')));
                 $data['categories'] = array_column($data['categories'], 'label', 'slug');
                 CategoryChanges::check($saved['categories'], $data['categories']);
             }
@@ -88,6 +95,7 @@ final class SiteSettings
                 'palette' => $data['palette'],
                 'accent_light' => $data['accent_light'], 'accent_dark' => $data['accent_dark'],
                 'social' => $data['social'] ?? [], 'categories' => $data['categories'],
+                'category_pages' => $data['category_pages'],
                 'preview_width' => $data['preview_width'],
                 'title_format' => $data['title_format'],
                 'tags' => array_key_exists('meta_tags', $data) ? MetaTags::parse($data['meta_tags']) : $saved['tags'],

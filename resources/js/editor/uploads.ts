@@ -71,13 +71,12 @@ export async function uploadAttachment(file: File): Promise<Attachment> {
   return send<Attachment>(uploadSettings().filesUrl, 'file', file, file.name);
 }
 
-export async function uploadTrack(file: File): Promise<Track> {
-  checkSize(file);
-  return send<Track>(uploadSettings().tracksUrl, 'track', file, file.name);
+export async function uploadTrack(file: File, options: Pick<UploadSettings, 'tracksUrl' | 'maxBytes'> = uploadSettings()): Promise<Track> {
+  checkSize(file, options.maxBytes);
+  return send<Track>(options.tracksUrl, 'track', file, file.name);
 }
 
-function checkSize(file: File): void {
-  const { maxBytes } = uploadSettings();
+function checkSize(file: File, maxBytes = uploadSettings().maxBytes): void {
   if (file.size > maxBytes) {
     throw new UploadError(`That file is over ${formatSize(maxBytes)}.`);
   }

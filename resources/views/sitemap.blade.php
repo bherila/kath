@@ -6,7 +6,9 @@
     @continue($loop->first && $posts->contains(fn ($post) => $post->page_path === '/' && $hidden($post)))
     <url><loc>{{ $url }}</loc></url>
 @endforeach
+@php($pages = $posts->map->publicPath())
 @foreach (\App\Models\SiteSettings::categories() as $slug => $name)
+    @continue($pages->contains('/'.$slug))
 @if ($posts->contains(fn ($post) => in_array($slug, $post->categories, true)))
     <url><loc>{{ route('category', $slug) }}</loc></url>
 @endif

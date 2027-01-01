@@ -63,7 +63,13 @@ class Post extends Model
 
     public function publicPath(): string
     {
-        return $this->page_path ?? route('blog.show', $this, false);
+        if (! $this->isPage()) {
+            return route('blog.show', $this, false);
+        }
+        $category = array_search($this->id, SiteSettings::categoryPages(), true);
+
+        // Settings can put a page at a category's address. While the page is offline, the category lists its posts again.
+        return $category !== false && self::query()->published()->whereKey($this->id)->exists() ? '/'.$category : $this->page_path;
     }
 
     public function incoming(): BelongsToMany

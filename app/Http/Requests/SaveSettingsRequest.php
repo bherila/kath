@@ -2,12 +2,15 @@
 
 namespace App\Http\Requests;
 
+use App\Models\Site;
+use App\Models\SiteSettings;
 use App\Models\Upload;
 use App\Rules\AccentColor;
 use App\Rules\MetaTags;
 use BWH\Ui\Accent;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\Validator;
 
 final class SaveSettingsRequest extends FormRequest
 {
@@ -30,10 +33,24 @@ final class SaveSettingsRequest extends FormRequest
             'social.*.label' => ['required', 'string', 'max:60'],
             'social.*.url' => ['required', 'string', 'max:1024', 'url:https'],
             'categories' => ['sometimes', 'required', 'array', 'list', 'max:50'],
-            'categories.*' => ['array:slug,label'],
+            'categories.*' => ['array:slug,label,page_id'],
+            'categories.*.page_id' => ['nullable', 'integer', Rule::exists('posts', 'id')->where('site_id', Site::currentId())
+                // A page that goes offline keeps its category, so publishing it again brings it back.
+                ->where(fn ($query) => $query->where('page_path', '!=', '/')
+                    ->where(fn ($query) => $query->whereNotNull('published_at')->orWhereIn('id', array_values(SiteSettings::categoryPages()))))],
             'categories.*.slug' => ['required', 'string', 'max:60', 'distinct:strict', 'regex:/^(?=.*[a-z])[a-z0-9]+(?:-[a-z0-9]+)*$/D'],
             'categories.*.label' => ['required', 'string', 'max:80'],
         ];
+    }
+
+    public function after(): array
+    {
+        return [function (Validator $validator): void {
+            $pages = array_filter(array_column((array) $this->input('categories'), 'page_id'));
+            if (count($pages) !== count(array_unique($pages))) {
+                $validator->errors()->add('categories', 'Use each page for one category only.');
+            }
+        }];
     }
 
     public function messages(): array
@@ -43,6 +60,7 @@ final class SaveSettingsRequest extends FormRequest
             'categories.required' => 'Keep at least one category so editors can create posts.',
             'categories.*.slug.regex' => 'Use lowercase letters, digits and single hyphens in category addresses. Include at least one letter.',
             'categories.*.slug.distinct' => 'Use each category address only once.',
+            'categories.*.page_id.exists' => 'Choose a published page for the category, or its list of posts.',
             'social.*.url.url' => 'Enter an HTTPS address for each social link.',
         ];
     }
