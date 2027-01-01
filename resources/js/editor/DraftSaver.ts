@@ -152,14 +152,16 @@ export class DraftSaver<T> {
       }
       if (result.kind === 'conflict') {
         this.conflict = true;
-        this.update('conflict');
+        // A later successful checkpoint will surface the conflict once the edit is safe.
+        if (this.stored) this.update('conflict');
         return;
       }
       // Something newer was written meanwhile, and may be fine.
       if (result.kind === 'refused' && this.pending !== sending) {
         continue;
       }
-      this.update(result.kind, result.message);
+      // Offline, a network failure implies a local copy. A newer edit may lack one.
+      if (this.stored) this.update(result.kind, result.message);
       if (result.kind === 'failed') {
         this.schedule(this.retryDelay);
       }

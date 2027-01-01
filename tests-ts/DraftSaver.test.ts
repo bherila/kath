@@ -155,3 +155,24 @@ test('a reply after leaving the editor cannot clear work from the next tab', asy
   await jest.advanceTimersByTimeAsync(1000);
   expect(store.mock.calls).toEqual([['old', 1, true]]);
 });
+
+test.each(['failed', 'conflict'] as const)('a late %s response cannot hide a newer device write failure', async (kind) => {
+  const replies: ((result: SaveResult) => void)[] = [];
+  const store = jest.fn().mockResolvedValueOnce(undefined).mockRejectedValueOnce(new Error('full')).mockResolvedValue(undefined);
+  const saver = new DraftSaver<string>(() => new Promise((resolve) => replies.push(resolve)), 1, 800, 5000, store);
+  saver.change('first');
+  await jest.advanceTimersByTimeAsync(800);
+  saver.change('second');
+  await jest.advanceTimersByTimeAsync(1);
+  expect(saver.getState().phase).toBe('storage-error');
+
+  replies[0]?.(kind === 'failed' ? { kind, message: 'No connection' } : { kind });
+  await jest.advanceTimersByTimeAsync(1);
+  expect(saver.getState().phase).toBe('storage-error');
+  expect(saver.safeToLeave()).toBe(false);
+
+  saver.change('third');
+  await jest.advanceTimersByTimeAsync(1);
+  expect(saver.safeToLeave()).toBe(true);
+  expect(saver.getState().phase).toBe(kind === 'conflict' ? 'conflict' : 'local');
+});
